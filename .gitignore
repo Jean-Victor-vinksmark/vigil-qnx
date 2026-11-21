@@ -1,0 +1,10 @@
+build/
+*.o
+*.d
+*.sym
+*.map
+.vscode/
+.idea/
+*.swp
+.DS_Store
+node_modules/

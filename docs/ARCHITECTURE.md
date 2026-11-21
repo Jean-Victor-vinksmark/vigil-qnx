@@ -1,0 +1,84 @@
+# Vigil architecture
+
+## 1. Goals
+
+| # | Goal | How we prove it in the demo |
+|---|---|---|
+| G1 | The critical loop never misses its 4 ms deadline | `vitals-core` prints and streams `worst_jitter` and `missed`. The dashboard shows `missed = 0` during the chaos. |
+| G2 | Any non-kernel component can crash without hurting the patient | `chaos.sh` kills the sensor, the AI and telemetry. The ECG keeps flowing. |
+| G3 | Recovery is fast and measured | `guardian` logs each restart in milliseconds. The dashboard shows a timeline. |
+| G4 | AI adds value without adding risk | `anomaly` runs at low priority and is never on the critical path. |
+| G5 | Anyone can reproduce it | It runs on QEMU with no hardware. A codelab explains each QNX concept. |
+
+## 2. Processes
+
+| Process | Role | Priority / policy | Criticality | Talks to |
+|---|---|---|---|---|
+| `sensor-rm` | Resource manager at `/dev/vigil/vitals`. Produces samples (synthetic now; MAX30102 over I2C on the Pi later). | SCHED_FIFO 52 (just above the core, so it answers the core's request without delay) | Critical | Served to `vitals-core` and `anomaly` |
+| `vitals-core` | 250 Hz loop: fetches a sample, detects R-peaks, computes HR, evaluates alarms, measures jitter | SCHED_FIFO 50 | **Critical** | `sensor-rm` (devctl), `telemetry` (state) |
+| `guardian` | Spawns everything, detects death or hang, restarts, logs restart latency | SCHED_FIFO 60 | Critical | All processes |
+| `anomaly` | On-device arrhythmia detection (rules, then a tiny model) | SCHED_OTHER / low | Non-critical | `sensor-rm` (read), `telemetry` |
+| `telemetry` | Aggregates state and streams JSON to the host | Low | Non-critical | Everyone → host dashboard |
+| `dashboard` | Web UI on the host: ECG trace, jitter gauge, restarts, alarms | n/a (host) | n/a | `telemetry` over TCP |
+
+> Priorities are a first draft. Workstream W1 tunes them and documents the final values.
+
+## 3. Interfaces
+
+### 3.1 `sensor-rm` → clients
+
+- `open("/dev/vigil/vitals", O_RDONLY)`
+- `read()` returns **one human-readable line** per `open()`. This is useful for `cat` during the demo.
+- `devctl(fd, DCMD_VIGIL_GET_SAMPLE, &sample, sizeof sample, NULL)` returns the latest `vigil_sample_t` in binary form. This is the hot path.
+
+`vigil_sample_t` is defined in `include/vigil/protocol.h`. **Any change to it must be agreed by the whole team** because every process depends on it.
+
+### 3.2 `vitals-core` → `telemetry` (to define, W2/W4)
+
+The proposal is that `vitals-core` registers a name with `name_attach("vigil/core")`, and `telemetry` sends a `GET_STATE` message at 20 Hz to get:
+
+```c
+typedef struct {
+    uint64_t seq;
+    int32_t  ecg_uv;
+    uint16_t hr_bpm;
+    uint8_t  alarm;            /* vigil_alarm_t */
+    uint32_t worst_jitter_us;  /* over the last second */
+    uint64_t missed_total;
+} vigil_core_state_t;
+```
+
+The ECG trace for the dashboard comes from a small ring buffer that is sent in batches.
+
+### 3.3 `telemetry` → `dashboard` (W4)
+
+`telemetry` streams newline-delimited JSON over TCP port 7070 (or WebSocket):
+
+```json
+{"t":123.456,"type":"core","hr":72,"alarm":0,"jitter_us":41,"missed":0,"ecg":[812,790,...]}
+{"t":123.460,"type":"restart","proc":"sensor-rm","signal":9,"ms":0.42,"count":3}
+{"t":123.500,"type":"anomaly","label":"AFib suspected","confidence":0.81}
+```
+
+### 3.4 `guardian` heartbeats (W3)
+
+Each supervised process sends a pulse to `guardian` every 100 ms. If no pulse arrives for 300 ms, the process is considered hung, killed and restarted. This complements `waitpid()`, which only catches crashes.
+
+## 4. Failure modes we demonstrate
+
+| Fault injected | Expected behaviour |
+|---|---|
+| `kill -9 sensor-rm` | `vitals-core` gets an error from `devctl` and reopens the device. `guardian` restarts the driver in under 1 ms. At most a couple of samples are lost, and the gap is shown on the dashboard. |
+| Sensor crash storm (50 kills) | Same as above, repeated. `missed` stays at 0 for the core's own timing. |
+| CPU hog in a non-critical process | `vitals-core` jitter stays bounded thanks to its priority. The AI slows down, the heart loop doesn't. |
+| `anomaly` crash / infinite loop | Restarted by `guardian`. The alarms from `vitals-core` are unaffected. |
+| `telemetry` crash | The dashboard freezes briefly, then reconnects. The patient-side loop is unaffected. |
+
+**Stretch goal: Linux comparison.** Run the same loop on stock Linux under the same CPU hog and show the jitter histogram side by side.
+
+## 5. Why QNX (judging: technological implementation)
+
+- **The microkernel**: drivers are user-space processes, so a driver crash is a process restart, not a kernel panic.
+- **Message passing with priority inheritance** avoids priority inversion between the critical loop and the driver.
+- **Pulses from timers** are the idiomatic deterministic periodic loop on QNX.
+- **Resource managers** give us a clean POSIX path (`/dev/vigil/vitals`) that any tool (`cat`, scripts) can use, plus a fast binary `devctl` path.

@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  Vigil dashboard — placeholder layout (owned by W4).
+  TODO: connect to telemetry (JSON lines, see docs/ARCHITECTURE.md §3.3)
+  and draw the live ECG on the canvas.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vigil Monitor</title>
+  <style>
+    :root { --bg:#0b0f14; --panel:#121a23; --text:#e6edf3; --muted:#7d8b99; --ok:#2ee59d; --alarm:#ff4d5e; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui, sans-serif; }
+    header { display:flex; justify-content:space-between; padding:16px 24px; border-bottom:1px solid #1f2a36; }
+    main { display:grid; grid-template-columns: 3fr 1fr; gap:16px; padding:16px 24px; }
+    .panel { background:var(--panel); border-radius:12px; padding:16px; }
+    canvas { width:100%; height:260px; display:block; }
+    .metric { font-size:2.5rem; font-variant-numeric: tabular-nums; color:var(--ok); }
+    .label { color:var(--muted); font-size:.85rem; text-transform:uppercase; letter-spacing:.06em; }
+    @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header><strong>VIGIL</strong><span class="label">QNX OS 8.0 · disconnected</span></header>
+  <main>
+    <section class="panel"><div class="label">ECG lead II</div><canvas id="ecg"></canvas></section>
+    <aside class="panel">
+      <div class="label">Heart rate</div><div class="metric" id="hr">--</div>
+      <div class="label">Worst jitter (1 s)</div><div class="metric" id="jitter">-- µs</div>
+      <div class="label">Missed deadlines</div><div class="metric" id="missed">--</div>
+    </aside>
+    <section class="panel" style="grid-column:1/-1"><div class="label">Restarts timeline</div><ul id="restarts"></ul></section>
+  </main>
+</body>
+</html>

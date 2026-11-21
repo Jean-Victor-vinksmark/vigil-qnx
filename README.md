@@ -1,0 +1,129 @@
+# Vigil
+
+**A bedside patient monitor that keeps beating when everything around it breaks. Built on QNX OS 8.0.**
+
+> QNX Global Hackathon 2026: *Robotics & Medical* category.
+> Also aiming for the *Best use of QNX-specific technologies* and *Best Codelab / Tutorial* bonus prizes.
+
+---
+
+## The problem
+
+A patient monitor runs two very different kinds of software side by side:
+
+- **Life-critical code.** It samples the ECG, computes the heart rate and raises alarms. It has to run on time, every time.
+- **"Nice-to-have" code.** It runs AI anomaly detection, the UI, networking and logging. This code is bigger, changes often and is more likely to crash or hog the CPU.
+
+On a monolithic OS, a bug in the nice-to-have code can delay or crash the critical loop. A missed alarm in an ICU can cost a life. Recalls of medical devices for software faults happen every year.
+
+## The idea
+
+Vigil is a reference patient-monitor architecture that shows, **live and with numbers**, how QNX keeps the critical path safe:
+
+1. **Every component is its own process.** The sensor driver is a QNX **resource manager** (`/dev/vigil/vitals`). The vital-signs loop, the AI and the telemetry run as separate processes that talk over **message passing** (`devctl`, pulses).
+2. **The critical loop runs on a hard 250 Hz period.** A QNX timer delivers a **pulse** every 4 ms. The loop measures its own jitter and counts every missed deadline.
+3. **A guardian restarts anything that dies**, in well under a millisecond, while the critical loop keeps running.
+4. **A chaos tool breaks things on purpose during the demo.** It kills the sensor driver, floods the CPU and crashes the AI. The dashboard shows the ECG still flowing, `missed deadlines = 0` and every restart time.
+5. **On-device AI** (arrhythmia detection) runs as a *non-critical* process. It adds value, but it can never put the patient at risk.
+
+**Pitch in one line:** *"We tried to kill our heart monitor 1,000 times during the demo. The heartbeat never skipped."*
+
+## Architecture
+
+```
+            ┌─────────────────────────── QNX OS 8.0 target (QEMU or Raspberry Pi 5) ──────────────────────────┐
+            │                                                                                                   │
+            │   ┌──────────────┐   devctl(DCMD_VIGIL_GET_SAMPLE)   ┌───────────────┐                              │
+            │   │  sensor-rm   │ ◄──────────────────────────────── │  vitals-core  │  SCHED_FIFO prio 50          │
+            │   │ resource mgr │                                   │ 250 Hz pulses │  jitter + deadline misses    │
+            │   │/dev/vigil/...│ ◄───────┐                         └───────┬───────┘                              │
+            │   └──────────────┘         │ read()                          │ state                                │
+            │          ▲                 │                                 ▼                                      │
+            │          │ spawn/restart ┌─┴────────────┐            ┌───────────────┐      TCP / JSON         ┌────┴─────────┐
+            │   ┌──────┴───────┐       │   anomaly    │ ─────────► │   telemetry   │ ──────────────────────► │  dashboard   │
+            │   │   guardian   │──────►│ (AI, low prio│  findings  └───────────────┘                         │ (host, web)  │
+            │   │  supervisor  │       │ non-critical)│                                                      └──────────────┘
+            │   └──────────────┘       └──────────────┘                                                           │
+            │          ▲                                                                                          │
+            │          └──── chaos.sh: kill / CPU hog / crash storm                                               │
+            └───────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers the IPC contract, priorities, failure modes and what each QNX feature proves.
+
+## Repository layout
+
+| Path | What it is | Status |
+|---|---|---|
+| `include/vigil/protocol.h` | Shared types: `vigil_sample_t`, `DCMD_VIGIL_GET_SAMPLE`, constants | ✅ v0 |
+| `src/sensor-rm/` | Resource manager serving `/dev/vigil/vitals` (synthetic ECG, SpO2, BP) | ✅ v0 skeleton |
+| `src/vitals-core/` | 250 Hz critical loop: timer pulses, `devctl`, jitter / deadline stats | ✅ v0 skeleton |
+| `src/guardian/` | Supervisor: spawns everything, restarts dead processes, times restarts | ✅ v0 (tested on Linux) |
+| `src/anomaly/` | On-device arrhythmia detection (non-critical) | 🚧 stub |
+| `src/telemetry/` | Streams system state to the dashboard | 🚧 stub |
+| `dashboard/` | Live web dashboard: ECG, jitter, restarts, alarms | 🚧 placeholder |
+| `tools/chaos/` | Fault injection for the demo | 🚧 v0 script |
+| `docs/` | Architecture, setup, roadmap, demo script, codelab, submission checklist | ✅ |
+
+## Quick start
+
+Full instructions for installing the QNX SDP and booting the target are in [docs/SETUP.md](docs/SETUP.md).
+
+```sh
+# 1. Load the QNX 8.0 toolchain
+source ~/qnx800/qnxsdp-env.sh
+
+# 2. Build
+make                    # x86_64 target (QEMU)
+make ARCH=aarch64le     # Raspberry Pi 5
+
+# 3. Copy build/<arch>/* to the target, then on the target:
+./guardian /path/to/bins &
+cat /dev/vigil/vitals   # human-readable snapshot from the resource manager
+
+# 4. Break things and watch "missed=0"
+./chaos.sh kill sensor-rm
+./chaos.sh storm 50
+```
+
+To work on the portable parts without QNX, run `make host`. It builds `guardian` and the stubs with your Linux compiler.
+
+## QNX technologies used
+
+| QNX feature | Where | Why it matters |
+|---|---|---|
+| Resource manager (`resmgr_attach`, `iofunc_*`, `dispatch_*`) | `sensor-rm` | The driver is a normal unprivileged process with its own path. If it crashes, the kernel survives. |
+| `devctl()` custom commands | `sensor-rm` ↔ `vitals-core` | A typed, synchronous binary interface with no parsing in the hot loop. |
+| Synchronous message passing and pulses (`ChannelCreate`, `MsgReceivePulse`) | `vitals-core` | Deterministic wake-ups with priority inheritance. |
+| POSIX timers delivering pulses (`timer_create` + `SIGEV_PULSE_INIT`) | `vitals-core` | A hard 4 ms period, measured and reported. |
+| Real-time scheduling (`SCHED_FIFO`, priorities) | `vitals-core`, `anomaly` | The critical loop beats the AI and the UI, by design. |
+| Microkernel process isolation and fast restart | `guardian` | A fault stays contained, and recovery takes milliseconds. |
+| *(planned)* `slog2`, CPU budget isolation, Raspberry Pi 5 I2C sensor | see roadmap | Production-grade logging, guaranteed CPU budget, a real sensor |
+
+## Team
+
+Built by five students from Epitech Bénin:
+
+- Jean-Victor BRUN
+- Yanis LOKOSSA
+- Shalom AHOUANVOEBLA
+- Darel DAH-ZOUNDJI
+- Raoul PRINCE AGBODJAN
+
+## Docs
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Setup: QNX SDP 8.0, QEMU, Raspberry Pi 5](docs/SETUP.md)
+- [Roadmap and task split](docs/ROADMAP.md)
+- [Demo video script](docs/DEMO.md)
+- [Codelab outline](docs/CODELAB.md)
+- [Submission checklist](docs/SUBMISSION.md)
+- [Contributing](CONTRIBUTING.md)
+
+## Disclaimer
+
+Vigil is a hackathon prototype for educational purposes. It is **not** a certified medical device and must not be used on patients. All physiological signals are synthetic.
+
+## License
+
+[Apache License 2.0](LICENSE)
