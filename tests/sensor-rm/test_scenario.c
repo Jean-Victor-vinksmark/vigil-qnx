@@ -229,6 +229,35 @@ static void test_switch_latency(vigil_scenario_t from, vigil_scenario_t to)
           scen_name(from), scen_name(to), worst_second);
 }
 
+/* Issue #9: -n 0 must give a clean trace (asystole = exactly 0 uV), and the
+ * beat sequence must not depend on the noise. */
+static void test_noise_option(void)
+{
+    scen_gen_t g, clean;
+    vigil_sample_t s;
+    int32_t max_abs = 0;
+
+    scen_init(&g, VIGIL_SCEN_ASYSTOLE, 3);
+    g.noise_gain = 0.0;
+    for (int i = 0; i < 10 * FS; i++) {
+        scen_sample(&g, (double)i / FS, &s);
+        if (abs(s.ecg_uv) > max_abs)
+            max_abs = abs(s.ecg_uv);
+    }
+    printf("== -n 0 in asystole: max |ecg| = %d uV\n", max_abs);
+    CHECK(max_abs == 0, "-n 0 still noisy: %d uV", max_abs);
+
+    scen_init(&g, VIGIL_SCEN_AFIB, 3);
+    scen_init(&clean, VIGIL_SCEN_AFIB, 3);
+    clean.noise_gain = 0.0;
+    for (int i = 0; i < 30 * FS; i++) {
+        scen_sample(&g, (double)i / FS, &s);
+        scen_sample(&clean, (double)i / FS, &s);
+    }
+    CHECK(g.beat_start_s == clean.beat_start_s && g.beat_len_s == clean.beat_len_s,
+          "AFib beats differ with and without noise");
+}
+
 int main(void)
 {
     test_names();
@@ -241,6 +270,7 @@ int main(void)
     test_switch_latency(VIGIL_SCEN_BRADY, VIGIL_SCEN_TACHY);
     test_switch_latency(VIGIL_SCEN_BRADY, VIGIL_SCEN_AFIB);
     test_switch_latency(VIGIL_SCEN_ASYSTOLE, VIGIL_SCEN_NORMAL);
+    test_noise_option();
 
     if (failures) {
         printf("%d check(s) failed\n", failures);

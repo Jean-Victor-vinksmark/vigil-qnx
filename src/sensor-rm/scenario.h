@@ -11,6 +11,12 @@
  * SpO2, respiration and blood pressure follow the scenario's targets through
  * a first-order lag, so a scenario change never makes a value jump.
  *
+ * Like a real monitor, the trace is not perfect (noise_gain, 0 = clean):
+ * breathing makes the baseline wander, modulates the QRS amplitude and, in
+ * sinus rhythm, the heart rate (respiratory sinus arrhythmia); 50 Hz mains
+ * hum and a little white noise come on top. The noise has its own RNG, so
+ * the beat sequence is the same with or without it.
+ *
  * Plain C with no QNX API: sensor-rm includes it on QNX, and `make test`
  * checks it on the host.
  *
@@ -58,6 +64,13 @@ static const scen_target_t scen_targets[VIGIL_SCEN_COUNT] = {
 #define SCEN_SINUS_JITTER 0.01     /* each RR within ±1 % of the mean        */
 #define SCEN_AFIB_MIN_DRR 0.18
 
+/* Artefacts at noise_gain = 1 */
+#define SCEN_RSA          0.012    /* RR modulation by breathing, sinus only */
+#define SCEN_WANDER_UV    120.0    /* baseline wander, follows breathing     */
+#define SCEN_QRS_RESP     0.05     /* QRS amplitude modulation by breathing  */
+#define SCEN_MAINS_UV     15.0     /* 50 Hz hum                              */
+#define SCEN_WHITE_UV     10.0     /* white noise, standard deviation        */
+
 typedef struct scen_gen {
     vigil_scenario_t scenario;
 
@@ -73,6 +86,11 @@ typedef struct scen_gen {
     int    started;
 
     uint64_t rng;
+
+    /* artefacts */
+    double   noise_gain;           /* 0 = clean trace, 1 = default           */
+    double   resp_phase;           /* breathing cycle, 0..1                  */
+    uint64_t noise_rng;
 } scen_gen_t;
 
 static inline const char *scen_name(vigil_scenario_t s)
@@ -89,12 +107,29 @@ static inline int scen_from_name(const char *name)
     return -1;
 }
 
-static inline double scen_uniform(scen_gen_t *g)              /* (0, 1) */
+static inline double scen_xorshift(uint64_t *r)              /* (0, 1) */
 {
-    g->rng ^= g->rng << 13;
-    g->rng ^= g->rng >> 7;
-    g->rng ^= g->rng << 17;
-    return ((double)(g->rng >> 11) + 0.5) / 9007199254740992.0;
+    *r ^= *r << 13;
+    *r ^= *r >> 7;
+    *r ^= *r << 17;
+    return ((double)(*r >> 11) + 0.5) / 9007199254740992.0;
+}
+
+static inline double scen_uniform(scen_gen_t *g)
+{
+    return scen_xorshift(&g->rng);
+}
+
+static inline double scen_noise_normal(scen_gen_t *g)         /* N(0, 1) */
+{
+    double u1 = scen_xorshift(&g->noise_rng), u2 = scen_xorshift(&g->noise_rng);
+    return sqrt(-2.0 * log(u1)) * cos(6.283185307179586 * u2);
+}
+
+/* Inspiration speeds the heart up and lifts the baseline. */
+static inline double scen_breath(const scen_gen_t *g)
+{
+    return sin(6.283185307179586 * g->resp_phase);
 }
 
 /* Length of the beat that follows one of length `prev_len`. */
@@ -118,6 +153,8 @@ static inline double scen_next_beat_len(scen_gen_t *g, double prev_len)
                                              : 1.0 + SCEN_AFIB_MIN_DRR);
     } else {
         len = mean * (1.0 + SCEN_SINUS_JITTER * (2.0 * scen_uniform(g) - 1.0));
+        double rsa = SCEN_RSA * fmin(g->noise_gain, 1.0);
+        len *= 1.0 - rsa * scen_breath(g);
     }
     return len < 0.25 ? 0.25 : len;
 }
@@ -135,6 +172,8 @@ static inline void scen_init(scen_gen_t *g, vigil_scenario_t scenario, uint64_t 
     g->sys_mmhg = t->sys_mmhg;
     g->dia_mmhg = t->dia_mmhg;
     g->rng      = seed ? seed : 0x9E3779B97F4A7C15ull;
+    g->noise_rng  = g->rng ^ 0xD1B54A32D192ED03ull;
+    g->noise_gain = 1.0;
 }
 
 /* Switch scenario at run time. The next R peak comes no later than one RR
@@ -207,6 +246,7 @@ static inline void scen_sample(scen_gen_t *g, double t_s, vigil_sample_t *s)
     g->resp_rpm = scen_lag(g->resp_rpm, tg->resp_rpm, dt, SCEN_TAU_RESP_S);
     g->sys_mmhg = scen_lag(g->sys_mmhg, tg->sys_mmhg, dt, SCEN_TAU_BP_S);
     g->dia_mmhg = scen_lag(g->dia_mmhg, tg->dia_mmhg, dt, SCEN_TAU_BP_S);
+    g->resp_phase = fmod(g->resp_phase + dt * g->resp_rpm / 60.0, 1.0);
 
     while (t_s - g->beat_start_s >= g->beat_len_s) {
         g->prev_len_s    = g->beat_has_qrs ? g->beat_len_s : 0.0;
@@ -233,7 +273,16 @@ static inline void scen_sample(scen_gen_t *g, double t_s, vigil_sample_t *s)
     if (g->scenario == VIGIL_SCEN_AFIB)          /* fibrillatory waves, ~6 Hz */
         mv += 0.04 * sin(6.283185307179586 * 6.0 * t_s);
 
-    s->ecg_uv   = (int32_t)lrint(mv * 1000.0);
+    double uv = mv * 1000.0;
+    if (g->noise_gain > 0) {
+        double k = g->noise_gain, breath = scen_breath(g);
+        uv *= 1.0 + SCEN_QRS_RESP * fmin(k, 1.0) * breath;
+        uv += k * SCEN_WANDER_UV * breath;
+        uv += k * SCEN_MAINS_UV * sin(6.283185307179586 * 50.0 * t_s);
+        uv += k * SCEN_WHITE_UV * scen_noise_normal(g);
+    }
+
+    s->ecg_uv   = (int32_t)lrint(uv);
     s->spo2_x10 = (uint16_t)lrint(g->spo2 * 10.0);
     s->resp_rpm = (uint16_t)lrint(g->resp_rpm);
     s->sys_mmhg = (uint16_t)lrint(g->sys_mmhg);

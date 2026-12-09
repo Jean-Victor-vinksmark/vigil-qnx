@@ -28,7 +28,7 @@
 
 #define VIGIL_STATE_SHM     "/vigil-sensor-state"
 #define VIGIL_STATE_MAGIC   0x56494731u            /* "VIG1"               */
-#define VIGIL_STATE_VERSION 1u
+#define VIGIL_STATE_VERSION 2u                 /* 2: noise fields  */
 
 typedef struct sensor_state {
     uint32_t   magic;       /* written last: a half-initialised object is  */
@@ -49,7 +49,9 @@ static inline int state_gen_valid(const scen_gen_t *g)
         && isfinite(g->sys_mmhg) && isfinite(g->dia_mmhg)
         && isfinite(g->t_s) && isfinite(g->beat_start_s)
         && isfinite(g->beat_len_s) && g->beat_len_s > 0 && g->beat_len_s <= 5.0
-        && g->rng != 0;
+        && isfinite(g->noise_gain) && g->noise_gain >= 0
+        && isfinite(g->resp_phase)
+        && g->rng != 0 && g->noise_rng != 0;
 }
 
 /*

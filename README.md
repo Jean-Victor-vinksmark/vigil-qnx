@@ -90,7 +90,7 @@ To work on the portable parts without QNX, run `make host`. It builds `guardian`
 
 ### Choosing the patient's condition
 
-`sensor-rm` plays one clinical scenario at a time: `normal`, `tachy`, `brady`, `afib`, `desat` or `asystole`. Pick it at startup with `sensor-rm -s afib`, or switch it live:
+`sensor-rm` plays one clinical scenario at a time: `normal`, `tachy`, `brady`, `afib`, `desat` or `asystole`. The trace carries realistic artefacts (breathing, 50 Hz hum, white noise); `-n 0` turns them off for tests. Pick the scenario at startup with `sensor-rm -s afib`, or switch it live:
 
 ```sh
 echo afib > /dev/vigil/ctl    # the ECG becomes irregular within a second
