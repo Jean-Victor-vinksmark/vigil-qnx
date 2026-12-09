@@ -73,6 +73,7 @@ typedef struct rpeak {
     /* adaptive threshold */
     uint64_t t_first;              /* first sample (learning start)          */
     int      learned;
+    uint64_t t_learned;            /* when learning ended                    */
     int64_t  spk, npk, thr;
     uint64_t t_decay;              /* last time spk was lowered              */
 
@@ -195,6 +196,7 @@ static inline int rpeak_feed(rpeak_t *d, uint64_t t_ns, int32_t ecg_uv, uint32_t
             return 0;
         }
         d->learned = 1;
+        d->t_learned = t_ns;
         d->npk = d->spk / 16;
         d->t_decay = t_ns;
         rpeak_update_thr(d);

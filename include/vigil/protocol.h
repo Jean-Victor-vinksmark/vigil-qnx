@@ -30,6 +30,16 @@ typedef enum vigil_alarm {
     VIGIL_ALARM_HIGH   = 3,
 } vigil_alarm_t;
 
+/* Alarm conditions raised by vitals-core, as a bitmask. The overall level
+ * (vigil_alarm_t) is the highest level among the active conditions.
+ * Thresholds and delays: docs/VITALS-CORE.md, "Alarms". */
+#define VIGIL_ALM_ASYSTOLE     (1u << 0)   /* HIGH: no R peak for > 4 s       */
+#define VIGIL_ALM_SPO2_CRIT    (1u << 1)   /* HIGH: SpO2 < 85 %               */
+#define VIGIL_ALM_HR_LOW       (1u << 2)   /* MEDIUM: HR < 40 bpm             */
+#define VIGIL_ALM_HR_HIGH      (1u << 3)   /* MEDIUM: HR > 140 bpm            */
+#define VIGIL_ALM_SPO2_LOW     (1u << 4)   /* MEDIUM: SpO2 < 90 %             */
+#define VIGIL_ALM_SENSOR_LOST  (1u << 5)   /* LOW (technical): no sample > 250 ms */
+
 #ifdef __QNX__
 #include <devctl.h>
 /* devctl() command: fetch the latest sample in binary form. */
