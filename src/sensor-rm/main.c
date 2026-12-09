@@ -11,9 +11,14 @@
  * normal). A real I2C sensor (e.g. MAX30102 on a Raspberry Pi 5) can
  * replace vigil_fill_sample() later.
  *
+ * Samples sit on a fixed 250 Hz grid derived from CLOCK_MONOTONIC: every
+ * client asking during the same 4 ms period gets the same sample and seq.
+ *
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <errno.h>
+#include <pthread.h>
+#include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,7 +34,7 @@
 static resmgr_connect_funcs_t connect_funcs;
 static resmgr_io_funcs_t      io_funcs;
 static iofunc_attr_t          dev_attr;
-static uint64_t               g_seq;
+static vigil_sample_t         g_last;     /* sample of the current period */
 /* No lock needed: a single thread runs dispatch_block()/dispatch_handler(),
  * so read and devctl handlers never run at the same time. */
 static scen_gen_t             g_patient;
@@ -41,11 +46,25 @@ static uint64_t now_ns(void)
     return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
 }
 
+/* ARCHITECTURE §2: just above vitals-core (50), so the core's request is
+ * served without delay. */
+#define SENSOR_PRIO 52
+
+/*
+ * seq is the index of the current 4 ms period on CLOCK_MONOTONIC, not a
+ * request counter: vitals-core and anomaly can both read without making
+ * holes in each other's seq. CLOCK_MONOTONIC counts from boot for the whole
+ * system, so seq also keeps counting across a restart of sensor-rm.
+ */
 static void vigil_fill_sample(vigil_sample_t *s)
 {
-    s->seq  = ++g_seq;
-    s->t_ns = now_ns();
-    scen_sample(&g_patient, (double)s->t_ns / 1e9, s);
+    uint64_t seq = now_ns() / VIGIL_PERIOD_NS;
+    if (seq != g_last.seq) {
+        g_last.seq  = seq;
+        g_last.t_ns = seq * VIGIL_PERIOD_NS;
+        scen_sample(&g_patient, (double)g_last.t_ns / 1e9, &g_last);
+    }
+    *s = g_last;
 }
 
 static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
@@ -131,6 +150,18 @@ int main(int argc, char **argv)
         }
     }
     scen_init(&g_patient, scenario, now_ns());
+
+    /*
+     * Real-time priority. While it serves a message, QNX runs the thread at
+     * the client's priority and boosts it if a higher-priority client is
+     * waiting (priority inheritance): a request from the low-priority
+     * anomaly cannot hold vitals-core back.
+     */
+    struct sched_param sp = { .sched_priority = SENSOR_PRIO };
+    int rc = pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
+    if (rc != 0)
+        fprintf(stderr, "sensor-rm: cannot switch to SCHED_FIFO %d: %s\n",
+                SENSOR_PRIO, strerror(rc));
 
     dispatch_t *dpp = dispatch_create();
     if (dpp == NULL) {
