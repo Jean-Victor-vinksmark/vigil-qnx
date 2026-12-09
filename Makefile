@@ -33,7 +33,7 @@ host: $(addprefix build/host/,$(HOST_BINS))
 build/host/%: src/%/main.c $$(wildcard src/%/*.h) include/vigil/protocol.h | build/host
 	$(CC) $(CFLAGS) -o $@ $< -lm
 
-TESTS := build/test/test_rpeak
+TESTS := build/test/test_rpeak build/test/test_rules
 
 test: $(TESTS)
 	@for t in $(TESTS); do echo "== $$t"; ./$$t || exit 1; done

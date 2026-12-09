@@ -8,7 +8,8 @@
  * It reads the sensor itself (its own devctl() connection to sensor-rm),
  * so the critical path never depends on the AI. Pipeline:
  *
- *   sensor-rm --devctl 250 Hz--> rpeak.h (R peaks, RR intervals) --> report
+ *   sensor-rm --devctl 250 Hz--> rpeak.h (R peaks, RR intervals)
+ *             --> rules.h (AFib / tachy / brady, confidence) --> report
  *
  * On the host (`make host`) there is no /dev/vigil/vitals: the same
  * pipeline runs on a synthetic ECG (synth.h), e.g. `anomaly --hr 150`.
@@ -27,6 +28,7 @@
 
 #include "vigil/protocol.h"
 #include "rpeak.h"
+#include "rules.h"
 
 #ifndef __QNX__
 #include "synth.h"
@@ -35,6 +37,7 @@
 /* Low on purpose: below every critical process (vitals-core is 50). */
 #define ANOMALY_PRIORITY   10
 #define REOPEN_PERIOD_MS   100
+#define STALE_AFTER_S      5     /* sensor gone longer: forget the old RR */
 
 static uint64_t now_ns(void)
 {
@@ -170,10 +173,12 @@ int main(int argc, char **argv)
 
     rpeak_t det;
     rpeak_init(&det);
+    rules_t rules;
+    rules_init(&rules);
 
     uint64_t next  = now_ns() + VIGIL_PERIOD_NS;
     uint64_t last_seq = 0, lost = 0;
-    unsigned ticks = 0;
+    unsigned ticks = 0, missing_ticks = 0;
 
     for (;;) {
         sleep_until(next);
@@ -188,17 +193,29 @@ int main(int argc, char **argv)
         vigil_sample_t s;
         if (source_read(&src, &s) == 0 && s.seq != last_seq) {
             last_seq = s.seq;
+            missing_ticks = 0;
             uint32_t rr;
-            rpeak_feed(&det, s.t_ns, s.ecg_uv, &rr);
+            if (rpeak_feed(&det, s.t_ns, s.ecg_uv, &rr) && rr
+                && rules_feed(&rules, rr)) {
+                /* Report on change only (telemetry event comes with #30). */
+                printf("anomaly: rhythm -> %s (confidence %.2f)\n",
+                       rhythm_label(rules.state), rules.confidence);
+                fflush(stdout);
+            }
         } else {
             lost++;
+            if (++missing_ticks == STALE_AFTER_S * VIGIL_SAMPLE_HZ)
+                rules_reset(&rules);
         }
 
         if (++ticks == VIGIL_SAMPLE_HZ) {
             ticks = 0;
-            printf("anomaly: hr=%3u bpm  rr=%4u ms  beats=%llu  lost=%llu\n",
+            printf("anomaly: hr=%3u bpm  rr=%4u ms  beats=%llu  lost=%llu  "
+                   "%s (%.2f)  nRMSSD=%.3f CV=%.3f\n",
                    rpeak_hr_bpm(&det), (unsigned)rpeak_last_rr(&det),
-                   (unsigned long long)det.beats, (unsigned long long)lost);
+                   (unsigned long long)det.beats, (unsigned long long)lost,
+                   rhythm_label(rules.state), rules.confidence,
+                   rules.f.nrmssd, rules.f.cv);
             fflush(stdout);
         }
     }
