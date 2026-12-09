@@ -21,6 +21,15 @@
  * Ticks without a sample are counted in samples_lost: they are not missed
  * deadlines, the loop ran on time.
  *
+ * At the end of each tick the loop publishes its state and the ECG sample
+ * (publish.h: sequence lock and ring buffer, no lock the loop could wait
+ * on). Two lower-priority threads read them:
+ *
+ *   - server: answers GET_STATE on the QNX name "vigil/core" (telemetry);
+ *   - report: prints one status line per second and every alarm change on
+ *     the console. printf() can block on the console driver, so it has no
+ *     business in the critical loop.
+ *
  * The signal processing itself (heart rate, ...) is in core.h and the
  * headers it includes: plain C, tested on the host with `make test`.
  *
@@ -37,12 +46,15 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/dispatch.h>
+#include <sys/iomsg.h>
 #include <sys/neutrino.h>
 #include <sys/siginfo.h>
 
 #include "vigil/protocol.h"
 #include "timing.h"
 #include "core.h"
+#include "publish.h"
 
 #define PULSE_CODE_TICK    (_PULSE_CODE_MINAVAIL + 0)
 #define PULSE_CODE_WAKE    (_PULSE_CODE_MINAVAIL + 1)
@@ -52,6 +64,15 @@
  * Same priority as the loop (FIFO: it never preempts it), so nothing that
  * cannot starve the loop can starve the reconnection either. */
 #define LINK_PRIORITY      CORE_PRIORITY
+
+/* Console report: below the loop. printf() may block on the console. */
+#define REPORT_PRIORITY    (CORE_PRIORITY - 1)
+/* The vigil/core server thread runs at the priority of each client
+ * (QNX priority inheritance): telemetry's requests are served at
+ * telemetry's priority. Clients above this one are refused, so nobody can
+ * get work done above the critical loop through this channel. */
+#define SERVER_IDLE_PRIORITY  10
+#define SERVER_MAX_CLIENT_PRIO (CORE_PRIORITY - 1)
 
 /* sensor-rm answers a devctl in tens of microseconds. Past 1 ms it is hung:
  * give up on this tick's sample, the period is 4 ms. */
@@ -66,6 +87,9 @@ static _Atomic int      g_sensor_fd    = -1;
 static _Atomic int      g_sensor_stale = -1;
 static _Atomic uint64_t g_reconnects;
 static int              g_link_coid    = -1;
+
+/* Written by the loop only, read by the server and report threads. */
+static pub_t            g_pub;
 
 static uint64_t ts_to_ns(const struct timespec *ts)
 {
@@ -163,6 +187,138 @@ static void *link_thread(void *arg)
     return NULL;
 }
 
+/*
+ * Server thread: answers VIGIL_MSG_CORE_GET_STATE on "vigil/core".
+ * Stateless: each request says which ECG samples the client already has.
+ */
+static void *server_thread(void *arg)
+{
+    (void)arg;
+    /* QNX: name_attach() creates a channel and registers it under
+     * /dev/name/local/vigil/core, so clients find it with name_open(). */
+    name_attach_t *att = name_attach(NULL, VIGIL_CORE_NAME, 0);
+    if (att == NULL) {
+        perror("vitals-core: name_attach " VIGIL_CORE_NAME);
+        return NULL;
+    }
+    fprintf(stderr, "vitals-core: serving %s\n", VIGIL_CORE_NAME);
+
+    static vigil_core_state_reply_t reply;     /* only this thread uses it */
+    for (;;) {
+        union {
+            uint16_t         type;
+            struct _pulse    pulse;
+            vigil_core_msg_t req;
+        } msg;
+        struct _msg_info info;
+
+        rcvid_t rcvid = MsgReceive(att->chid, &msg, sizeof msg, &info);
+        if (rcvid == -1)
+            continue;
+        if (rcvid == 0) {                        /* pulse from the kernel */
+            if (msg.pulse.code == _PULSE_CODE_DISCONNECT)
+                ConnectDetach(msg.pulse.scoid);  /* a client went away     */
+            continue;
+        }
+        if (msg.type == _IO_CONNECT) {           /* name_open() handshake  */
+            MsgReply(rcvid, EOK, NULL, 0);
+            continue;
+        }
+        if (msg.type > _IO_BASE && msg.type <= _IO_MAX) {
+            MsgError(rcvid, ENOSYS);             /* other I/O: not a file  */
+            continue;
+        }
+        if (info.priority > SERVER_MAX_CLIENT_PRIO) {
+            MsgError(rcvid, EPERM);
+            continue;
+        }
+        if (msg.type != VIGIL_MSG_CORE_GET_STATE || info.msglen < sizeof msg.req) {
+            MsgError(rcvid, EINVAL);
+            continue;
+        }
+        if (pub_read_state(&g_pub, &reply.state) != 0) {
+            MsgError(rcvid, EAGAIN);
+            continue;
+        }
+        reply.ecg_count = pub_read_ecg(&g_pub, msg.req.ecg_after, msg.req.max_ecg,
+                                       reply.ecg, &reply.ecg_first, &reply.ecg_dropped);
+        MsgReply(rcvid, EOK, &reply, VIGIL_CORE_REPLY_SIZE(reply.ecg_count));
+    }
+    return NULL;
+}
+
+static const char *const alarm_names[] = {
+    "ASYSTOLE", "SPO2_CRIT", "HR_LOW", "HR_HIGH", "SPO2_LOW", "SENSOR_LOST"
+};
+
+/* Report thread: console output, away from the critical loop. */
+static void *report_thread(void *arg)
+{
+    (void)arg;
+    uint32_t prev_flags = 0;
+    uint64_t next_line  = 0;
+    uint64_t t = now_ns();
+
+    for (;;) {
+        t += 100000000ull;                            /* every 100 ms */
+        struct timespec ts = ns_to_ts(t);
+        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, NULL);
+
+        vigil_core_state_t st;
+        if (pub_read_state(&g_pub, &st) != 0 || st.seq == 0)
+            continue;
+
+        uint32_t changed = st.alarm_flags ^ prev_flags;
+        for (unsigned i = 0; i < sizeof alarm_names / sizeof alarm_names[0]; i++) {
+            if (!(changed & (1u << i)))
+                continue;
+            printf("vitals-core: ALARM %-11s %s  (hr=%u spo2=%u.%u%%)\n", alarm_names[i],
+                   (st.alarm_flags & (1u << i)) ? "RAISED " : "cleared",
+                   st.hr_bpm, st.spo2_x10 / 10, st.spo2_x10 % 10);
+        }
+        prev_flags = st.alarm_flags;
+
+        if (st.t_ns >= next_line) {
+            next_line = st.t_ns + 1000000000ull;
+            printf("vitals-core: hr=%3u bpm  spo2=%u.%u%%  alarm=%-6s  "
+                   "worst_jitter=%5u us  exec=%4u us  missed=%llu  lost=%llu  "
+                   "reconnects=%llu\n",
+                   st.hr_bpm, st.spo2_x10 / 10, st.spo2_x10 % 10,
+                   alarms_level_name(st.alarm), st.worst_jitter_us, st.worst_exec_us,
+                   (unsigned long long)st.missed_total,
+                   (unsigned long long)st.samples_lost,
+                   (unsigned long long)st.sensor_reconnects);
+        }
+        fflush(stdout);
+    }
+    return NULL;
+}
+
+/* Everything the loop knows, for the readers. */
+static void build_state(vigil_core_state_t *st, uint64_t seq, uint64_t t_ns,
+                        const tick_timing_t *tt, const core_t *c, int fresh)
+{
+    st->seq               = seq;
+    st->t_ns              = t_ns;
+    st->missed_total      = tt->missed;
+    st->samples_lost      = c->samples_lost;
+    st->sensor_reconnects = atomic_load_explicit(&g_reconnects, memory_order_relaxed);
+    st->beats             = c->rpeak.beats;
+    st->worst_jitter_us   = tt->last_late_ns / 1000u;
+    st->max_jitter_us     = tt->max_late_ns / 1000u;
+    st->worst_exec_us     = tt->last_exec_ns / 1000u;
+    st->alarm_flags       = c->alarms.flags;
+    st->ecg_uv            = c->last.ecg_uv;
+    st->last_rr_ms        = c->last_rr_ms;
+    st->hr_bpm            = c->hr_bpm;
+    st->spo2_x10          = c->last.spo2_x10;
+    st->resp_rpm          = c->last.resp_rpm;
+    st->sys_mmhg          = c->last.sys_mmhg;
+    st->dia_mmhg          = c->last.dia_mmhg;
+    st->alarm             = c->alarms.level;
+    st->sensor_ok         = (uint8_t)(fresh != 0);
+}
+
 static int start_thread(void *(*fn)(void *), void *arg, int prio)
 {
     pthread_attr_t attr;
@@ -195,11 +351,17 @@ int main(void)
         return EXIT_FAILURE;
     }
 
+    pub_init(&g_pub);
     int rc = start_thread(link_thread, (void *)(intptr_t)link_chid, LINK_PRIORITY);
     if (rc != EOK) {
         fprintf(stderr, "vitals-core: link thread: %s\n", strerror(rc));
         return EXIT_FAILURE;
     }
+    /* Not fatal: without them the loop still protects the patient. */
+    if ((rc = start_thread(server_thread, NULL, SERVER_IDLE_PRIORITY)) != EOK)
+        fprintf(stderr, "vitals-core: server thread: %s\n", strerror(rc));
+    if ((rc = start_thread(report_thread, NULL, REPORT_PRIORITY)) != EOK)
+        fprintf(stderr, "vitals-core: report thread: %s\n", strerror(rc));
 
     struct _clockperiod cp;
     if (ClockPeriod(CLOCK_REALTIME, NULL, &cp, 0) == 0)
@@ -232,8 +394,12 @@ int main(void)
 
     tick_timing_t tt;
     core_t core;
+    vigil_core_state_t st;
     tt_init(&tt, VIGIL_PERIOD_NS, VIGIL_SAMPLE_HZ);
     core_init(&core);
+    memset(&st, 0, sizeof st);
+    st.pid = (uint32_t)getpid();
+    uint64_t seq = 0;
 
     for (;;) {
         struct _pulse pulse;
@@ -257,17 +423,13 @@ int main(void)
         }
         core_tick(&core, got);
 
-        if (tt_done(&tt, wake, now_ns())) {
-            printf("vitals-core: hr=%3u bpm  spo2=%u.%u%%  alarm=%-6s 0x%02x  "
-                   "worst_jitter=%6u us  exec=%4u us  missed=%llu  lost=%llu  "
-                   "reconnects=%llu\n",
-                   core.hr_bpm, core.last.spo2_x10 / 10, core.last.spo2_x10 % 10,
-                   alarms_level_name(core.alarms.level), (unsigned)core.alarms.flags,
-                   tt.last_late_ns / 1000, tt.last_exec_ns / 1000,
-                   (unsigned long long)tt.missed,
-                   (unsigned long long)core.samples_lost,
-                   (unsigned long long)atomic_load(&g_reconnects));
-            fflush(stdout);
-        }
+        /* Publish: one ECG value per tick (a gap is marked), then the
+         * snapshot. Neither can block. */
+        seq++;
+        pub_push_ecg(&g_pub, seq, got ? got->ecg_uv : VIGIL_ECG_GAP);
+        build_state(&st, seq, wake, &tt, &core, got != NULL);
+        pub_write_state(&g_pub, &st);
+
+        tt_done(&tt, wake, now_ns());
     }
 }

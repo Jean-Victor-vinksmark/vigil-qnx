@@ -23,7 +23,11 @@ endif
 .PHONY: all host test clean
 # Lets each binary depend on the headers next to its main.c.
 .SECONDEXPANSION:
-all: $(addprefix $(OUT)/,$(QNX_BINS))
+all: $(addprefix $(OUT)/,$(QNX_BINS)) $(OUT)/core-probe
+
+# On-target test client for vitals-core's "vigil/core" server.
+$(OUT)/core-probe: tools/core-probe.c include/vigil/protocol.h | $(OUT)
+	$(QCC) $(CFLAGS) -o $@ $<
 
 $(OUT)/%: src/%/main.c $$(wildcard src/%/*.h) include/vigil/protocol.h | $(OUT)
 	$(QCC) $(CFLAGS) -o $@ $< -lm
@@ -44,7 +48,7 @@ test: $(TESTS)
 
 build/test/vitals-core/%: tests/vitals-core/%.c $(wildcard tests/vitals-core/*.h) \
                           $(wildcard src/vitals-core/*.h) include/vigil/protocol.h | build/test/vitals-core
-	$(CC) $(CFLAGS) -o $@ $< -lm
+	$(CC) $(CFLAGS) -pthread -o $@ $< -lm
 
 $(OUT) build/host build/test/vitals-core:
 	mkdir -p $@

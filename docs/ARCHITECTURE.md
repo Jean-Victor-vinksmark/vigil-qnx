@@ -33,22 +33,22 @@
 
 `vigil_sample_t` is defined in `include/vigil/protocol.h`. **Any change to it must be agreed by the whole team** because every process depends on it.
 
-### 3.2 `vitals-core` → `telemetry` (to define, W2/W4)
+### 3.2 `vitals-core` → `telemetry` (W1 #40, contract #19)
 
-The proposal is that `vitals-core` registers a name with `name_attach("vigil/core")`, and `telemetry` sends a `GET_STATE` message at 20 Hz to get:
+`vitals-core` registers the name `vigil/core` with `name_attach()`. `telemetry` sends a `VIGIL_MSG_CORE_GET_STATE` message at 20 Hz and gets back the state snapshot plus every ECG sample since its previous request (up to 2 s):
 
 ```c
-typedef struct {
-    uint64_t seq;
-    int32_t  ecg_uv;
-    uint16_t hr_bpm;
-    uint8_t  alarm;            /* vigil_alarm_t */
-    uint32_t worst_jitter_us;  /* over the last second */
-    uint64_t missed_total;
-} vigil_core_state_t;
+vigil_core_msg_t req = { .type = VIGIL_MSG_CORE_GET_STATE,
+                         .max_ecg = VIGIL_ECG_BATCH_MAX,
+                         .ecg_after = last_tick_received };
+MsgSend(coid, &req, sizeof req, &reply, sizeof reply);
+/* reply.state: hr_bpm, spo2_x10, alarm, alarm_flags, worst_jitter_us,
+ *              missed_total, samples_lost, ...
+ * reply.ecg[0 .. ecg_count-1]: one value per tick from tick ecg_first,
+ *              VIGIL_ECG_GAP where the sensor was gone */
 ```
 
-The ECG trace for the dashboard comes from a small ring buffer that is sent in batches.
+The structures are in `include/vigil/protocol.h`; the field-by-field description and the client rules are in [VITALS-CORE.md](VITALS-CORE.md) §8. The loop hands its state to the server thread through a sequence lock and a ring buffer, so a slow or spamming client can never delay a tick.
 
 ### 3.3 `telemetry` → `dashboard` (W4)
 

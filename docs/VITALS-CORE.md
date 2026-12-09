@@ -13,6 +13,8 @@ Code: [`src/vitals-core/`](../src/vitals-core/). Workstream W1, issue #36.
 | `core.h` | What happens to each tick's sample: hold, loss accounting, heart rate | no | `tests/vitals-core/test_core.c` |
 | `rpeak.h` | R-peak detection (simplified Pan-Tompkins) and heart rate | no | `tests/vitals-core/test_rpeak.c` |
 | `alarms.h` | Clinical and technical alarms, three levels | no | `tests/vitals-core/test_alarms.c` |
+| `publish.h` | Lock-free hand-over of the state and the ECG to slower threads | no | `tests/vitals-core/test_publish.c` |
+| `../../tools/core-probe.c` | On-target test client for the `vigil/core` server | yes | syntax only |
 
 Everything that decides something (timing, and later heart rate and alarms) is plain C in a header, with no allocation and a bounded cost per tick. `main.c` only moves data in and out. This is what lets `make test` replay hours of signal on a laptop without QNX.
 
@@ -27,8 +29,12 @@ make          # QNX build (source qnxsdp-env.sh first)
 |---|---|---|---|
 | loop (main) | `SCHED_FIFO` 50 | `MsgReceivePulse()` on its private channel, nothing else | One tick every 4 ms |
 | link | `SCHED_FIFO` 50 | `open()`, `close()`, `MsgReceivePulse()` | (Re)connects to `sensor-rm` |
+| report | `SCHED_FIFO` 49 | `clock_nanosleep()`, the console | One status line per second, and every alarm change |
+| server | priority of each client (inheritance) | `MsgReceive()` on `vigil/core` | Answers `GET_STATE` for `telemetry` |
 
 The link thread has the same priority as the loop. Under `SCHED_FIFO`, a thread never preempts another one of the same priority, so the link thread only runs while the loop is waiting for its next tick. Anything that cannot starve the loop cannot starve the reconnection either.
+
+The loop itself never calls `printf()`: writing to the console is a message to the console driver and can block. It publishes its state (§8) and the report thread prints it.
 
 ## 3. One tick
 
@@ -36,14 +42,16 @@ The link thread has the same priority as the loop. Under `SCHED_FIFO`, a thread 
 2. `tt_wake()` records the lateness of the wake-up, and the timer overruns if the kernel merged expirations (`timer_getoverrun()`).
 3. `devctl(DCMD_VIGIL_GET_SAMPLE)` fetches the sample. It is preceded by `TimerTimeout()`, so it can stay blocked for **1 ms at most**.
 4. `core_tick()` processes the sample (or its absence).
-5. `tt_done()` records the execution time, counts a missed deadline if the work ended after the next tick was due, and closes the 1 s reporting window.
+5. The ECG value and the state snapshot are published (`publish.h`), without any lock.
+6. `tt_done()` records the execution time, counts a missed deadline if the work ended after the next tick was due, and closes the 1 s reporting window.
 
 ## 4. What the numbers mean
 
-The loop prints one line per second:
+The report thread prints one line per second, plus one line per alarm change:
 
 ```
-vitals-core: ecg=   812 uV  worst_jitter=    41 us  exec=  18 us  missed=0  lost=4  reconnects=2
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  18 us  missed=0  lost=4  reconnects=2
+vitals-core: ALARM HR_HIGH     RAISED   (hr=143 spo2=96.0%)
 ```
 
 | Field | Definition |
@@ -142,7 +150,45 @@ Results of `make test` (5 random seeds each, with noise, against `sensor-rm`'s g
 | 1 s outage | `SENSOR_LOST` (LOW) only, cleared at the first sample | |
 | 6 s outage | no false asystole afterwards | |
 
-## 8. Checking it on the target
+## 8. Publishing the state: `vigil/core` (issue #40)
+
+`telemetry` polls the loop's state at 20 Hz. That must never delay a tick, so the loop and its readers never share a lock.
+
+**In the process** (`publish.h`):
+
+- The **state snapshot** (`vigil_core_state_t`) is behind a sequence lock. The loop bumps a generation counter to an odd value, writes, then bumps it to the next even value. A reader copies, and retries if the counter was odd or moved. The loop never waits; a reader retries at most once or twice in practice, since the loop writes only every 4 ms.
+- The **ECG** goes into a ring of 1024 values (4 s), one per tick, indexed by tick number and published by a `head` counter. A reader copies the range it wants, then re-reads `head` and drops anything the loop might have overwritten meanwhile. A tick without a sample is marked `VIGIL_ECG_GAP`, so the dashboard can show the gap.
+
+A lock would be wrong here: a reader preempted while holding it would block the loop (priority inversion), and even with priority inheritance the loop would wait for a reader's copy.
+
+**Between processes** (`include/vigil/protocol.h`): the server thread registers `vigil/core` with `name_attach()`. A client does `name_open("vigil/core", 0)`, then `MsgSend()`s a `vigil_core_msg_t` and receives a `vigil_core_state_reply_t`:
+
+| Field of the request | Meaning |
+|---|---|
+| `type` | `VIGIL_MSG_CORE_GET_STATE` |
+| `max_ecg` | At most this many ECG samples (≤ 500, i.e. 2 s) |
+| `ecg_after` | Send the samples of ticks after this one. `0` = the last `max_ecg`. |
+
+| Field of the reply | Meaning |
+|---|---|
+| `state` | The snapshot: HR, SpO2, BP, alarm level and flags, worst jitter (last second and since start), worst execution time, `missed_total`, `samples_lost`, `sensor_reconnects`, beats, pid |
+| `ecg_first`, `ecg_count` | Tick number of `ecg[0]`, number of samples. The reply is cut after `ecg_count` samples (`VIGIL_CORE_REPLY_SIZE(n)`). |
+| `ecg_dropped` | Samples the client asked for but that were already overwritten (the client was more than 4 s late) |
+
+The server is **stateless**: each client says which samples it already has, so two clients (telemetry and `core-probe`) never steal samples from each other. A client should pass `ecg_after` = `ecg_first + ecg_count - 1` of its previous reply, and start over with `ecg_after = 0` when `state.pid` changes (vitals-core restarted, the tick numbers start again at 1).
+
+**Priorities.** The server thread runs at the priority of the client it serves (QNX priority inheritance on message passing): `telemetry`'s requests are served at `telemetry`'s priority, so a busy or spamming client only spends its own priority's CPU time. Requests from threads above priority 49 are refused with `EPERM`, so nobody can get work done above the critical loop through this channel.
+
+**Testing it on the target** with `core-probe` (built by `make`):
+
+```sh
+./core-probe -t 60          # 20 Hz like telemetry, for 60 s: holes=0 dropped=0
+./core-probe -s -t 30       # spam GET_STATE flat out for 30 s
+```
+
+Criterion: with `core-probe -s` running, and with `chaos.sh kill telemetry`, the `missed` counter does not move and `worst_jitter` stays in its usual range. `core-probe` exits with status 1 if it ever saw a hole in the ECG.
+
+## 9. Checking it on the target
 
 ```sh
 # on the QNX target, with the binaries in /tmp
