@@ -30,6 +30,12 @@
  *     the console. printf() can block on the console driver, so it has no
  *     business in the critical loop.
  *
+ * Heartbeat: every 25 ticks (100 ms) the loop itself sends a pulse to
+ * guardian. Sending from the loop, rather than from a timer thread, means
+ * guardian sees the heartbeats stop if the loop is really stuck. The pulse
+ * is asynchronous; connecting to guardian (name_open(), which can block)
+ * is done by the "guardian link" thread.
+ *
  * The signal processing itself (heart rate, ...) is in core.h and the
  * headers it includes: plain C, tested on the host with `make test`.
  *
@@ -58,6 +64,8 @@
 
 #define PULSE_CODE_TICK    (_PULSE_CODE_MINAVAIL + 0)
 #define PULSE_CODE_WAKE    (_PULSE_CODE_MINAVAIL + 1)
+#define HB_TICKS           (VIGIL_HB_PERIOD_MS * VIGIL_SAMPLE_HZ / 1000u)   /* 25 */
+#define GUARDIAN_RETRY_NS  500000000ull
 
 #define CORE_PRIORITY      50
 /* The link thread only works while the loop is blocked between two ticks.
@@ -87,6 +95,14 @@ static _Atomic int      g_sensor_fd    = -1;
 static _Atomic int      g_sensor_stale = -1;
 static _Atomic uint64_t g_reconnects;
 static int              g_link_coid    = -1;
+
+/* Connection to guardian for the heartbeats: opened by the guardian link
+ * thread, used by the loop, handed back on failure (same scheme as the
+ * sensor fd). */
+static _Atomic int      g_guardian_coid  = -1;
+static _Atomic int      g_guardian_stale = -1;
+static int              g_glink_coid     = -1;
+static _Atomic uint64_t g_hb_sent;
 
 /* Written by the loop only, read by the server and report threads. */
 static pub_t            g_pub;
@@ -295,12 +311,13 @@ static void *report_thread(void *arg)
             next_line = st.t_ns + 1000000000ull;
             printf("vitals-core: hr=%3u bpm  spo2=%u.%u%%  alarm=%-6s  "
                    "worst_jitter=%5u us  exec=%4u us  missed=%llu  lost=%llu  "
-                   "reconnects=%llu\n",
+                   "reconnects=%llu  hb=%llu\n",
                    st.hr_bpm, st.spo2_x10 / 10, st.spo2_x10 % 10,
                    alarms_level_name(st.alarm), st.worst_jitter_us, st.worst_exec_us,
                    (unsigned long long)st.missed_total,
                    (unsigned long long)st.samples_lost,
-                   (unsigned long long)st.sensor_reconnects);
+                   (unsigned long long)st.sensor_reconnects,
+                   (unsigned long long)atomic_load(&g_hb_sent));
         }
         fflush(stdout);
     }
@@ -332,6 +349,67 @@ static void build_state(vigil_core_state_t *st, uint64_t seq, uint64_t t_ns,
     st->sensor_ok         = (uint8_t)(fresh != 0);
 }
 
+/*
+ * Guardian link thread: keeps a connection to "vigil/guardian" for the
+ * loop's heartbeats. name_open() and name_close() talk to guardian and
+ * can block (guardian hung or restarting): that must happen here, never in
+ * the loop. Without guardian (vitals-core run by hand) it just retries
+ * every 500 ms; the loop does not care.
+ */
+static void *guardian_link_thread(void *arg)
+{
+    int chid = (int)(intptr_t)arg;
+    int warned = 0;
+
+    for (;;) {
+        int stale = atomic_exchange_explicit(&g_guardian_stale, -1, memory_order_acquire);
+        if (stale >= 0) {
+            name_close(stale);
+            fprintf(stderr, "vitals-core: lost guardian, reconnecting\n");
+        }
+
+        if (atomic_load_explicit(&g_guardian_coid, memory_order_acquire) < 0) {
+            int coid = name_open(VIGIL_GUARDIAN_NAME, 0);
+            if (coid >= 0) {
+                atomic_store_explicit(&g_guardian_coid, coid, memory_order_release);
+                fprintf(stderr, "vitals-core: heartbeats to %s every %u ms\n",
+                        VIGIL_GUARDIAN_NAME, VIGIL_HB_PERIOD_MS);
+                warned = 0;
+                continue;
+            }
+            if (!warned) {
+                fprintf(stderr, "vitals-core: no %s yet (%s), no heartbeats\n",
+                        VIGIL_GUARDIAN_NAME, strerror(errno));
+                warned = 1;
+            }
+            struct timespec retry = ns_to_ts(GUARDIAN_RETRY_NS);
+            nanosleep(&retry, NULL);
+            continue;
+        }
+
+        struct _pulse pulse;                  /* wait for the loop to report */
+        MsgReceivePulse(chid, &pulse, sizeof pulse, NULL);
+    }
+    return NULL;
+}
+
+/* Called by the loop every HB_TICKS. Never blocks. */
+static void heartbeat(int pid)
+{
+    int coid = atomic_load_explicit(&g_guardian_coid, memory_order_acquire);
+    if (coid < 0)
+        return;
+    /* QNX: a pulse is a fixed-size, non-blocking message. If guardian is
+     * gone, the call fails at once and the link thread reconnects. */
+    if (MsgSendPulse(coid, CORE_PRIORITY, VIGIL_PULSE_HEARTBEAT, pid) == -1) {
+        atomic_store_explicit(&g_guardian_coid, -1, memory_order_release);
+        atomic_store_explicit(&g_guardian_stale, coid, memory_order_release);
+        MsgSendPulse(g_glink_coid, CORE_PRIORITY, PULSE_CODE_WAKE, 0);
+        return;
+    }
+    atomic_fetch_add_explicit(&g_hb_sent, 1, memory_order_relaxed);
+}
+
 static int start_thread(void *(*fn)(void *), void *arg, int prio)
 {
     pthread_attr_t attr;
@@ -359,7 +437,10 @@ int main(void)
     int coid      = ConnectAttach(0, 0, chid, _NTO_SIDE_CHANNEL, 0);
     int link_chid = ChannelCreate(_NTO_CHF_PRIVATE);
     g_link_coid   = ConnectAttach(0, 0, link_chid, _NTO_SIDE_CHANNEL, 0);
-    if (chid == -1 || coid == -1 || link_chid == -1 || g_link_coid == -1) {
+    int glink_chid = ChannelCreate(_NTO_CHF_PRIVATE);
+    g_glink_coid   = ConnectAttach(0, 0, glink_chid, _NTO_SIDE_CHANNEL, 0);
+    if (chid == -1 || coid == -1 || link_chid == -1 || g_link_coid == -1
+        || glink_chid == -1 || g_glink_coid == -1) {
         perror("vitals-core: channel");
         return EXIT_FAILURE;
     }
@@ -371,6 +452,9 @@ int main(void)
         return EXIT_FAILURE;
     }
     /* Not fatal: without them the loop still protects the patient. */
+    if ((rc = start_thread(guardian_link_thread, (void *)(intptr_t)glink_chid,
+                           LINK_PRIORITY)) != EOK)
+        fprintf(stderr, "vitals-core: guardian link thread: %s\n", strerror(rc));
     if ((rc = start_thread(server_thread, NULL, SERVER_IDLE_PRIORITY)) != EOK)
         fprintf(stderr, "vitals-core: server thread: %s\n", strerror(rc));
     if ((rc = start_thread(report_thread, NULL, REPORT_PRIORITY)) != EOK)
@@ -411,8 +495,10 @@ int main(void)
     tt_init(&tt, VIGIL_PERIOD_NS, VIGIL_SAMPLE_HZ);
     core_init(&core);
     memset(&st, 0, sizeof st);
-    st.pid = (uint32_t)getpid();
+    int pid = getpid();
+    st.pid = (uint32_t)pid;
     uint64_t seq = 0;
+    unsigned hb_ticks = 0;
 
     for (;;) {
         struct _pulse pulse;
@@ -442,6 +528,11 @@ int main(void)
         pub_push_ecg(&g_pub, seq, got ? got->ecg_uv : VIGIL_ECG_GAP);
         build_state(&st, seq, wake, &tt, &core, got != NULL);
         pub_write_state(&g_pub, &st);
+
+        if (++hb_ticks >= HB_TICKS) {
+            hb_ticks = 0;
+            heartbeat(pid);
+        }
 
         tt_done(&tt, wake, now_ns());
     }

@@ -32,7 +32,8 @@ make          # QNX build (source qnxsdp-env.sh first)
 | loop (main) | `SCHED_FIFO` 50 | `MsgReceivePulse()` on its private channel, nothing else | One tick every 4 ms |
 | link | `SCHED_FIFO` 50 | `open()`, `close()`, `MsgReceivePulse()` | (Re)connects to `sensor-rm` |
 | report | `SCHED_FIFO` 49 | `clock_nanosleep()`, the console | One status line per second, and every alarm change |
-| server | priority of each client (inheritance) | `MsgReceive()` on `vigil/core` | Answers `GET_STATE` for `telemetry` |
+| server | priority of each client (inheritance) | `MsgReceive()` on `vigil/core` | Answers `GET_STATE` and `GET_HIST` |
+| guardian link | `SCHED_FIFO` 50 | `name_open()`, `name_close()`, `MsgReceivePulse()` | Keeps the connection to `guardian` for the heartbeats |
 
 The link thread has the same priority as the loop. Under `SCHED_FIFO`, a thread never preempts another one of the same priority, so the link thread only runs while the loop is waiting for its next tick. Anything that cannot starve the loop cannot starve the reconnection either.
 
@@ -224,7 +225,32 @@ lower_us,upper_us,count
 4000,,0
 ```
 
-## 10. Checking it on the target
+## 10. Heartbeats to guardian (issue #42)
+
+`guardian` only sees a process die through `waitpid()`. A process stuck in an infinite loop, or stopped, would go unnoticed. ARCHITECTURE §3.4 adds heartbeats: a pulse every 100 ms, and a process silent for 300 ms is killed and restarted.
+
+`vitals-core` sends its heartbeat **from the critical loop itself**, every 25 ticks, rather than from a timer thread. A timer thread would keep beating while the loop is stuck; this way, the heartbeats stop exactly when the loop stops.
+
+| Step | Who | Can it block? |
+|---|---|---|
+| `name_open("vigil/guardian")` | guardian link thread, retried every 500 ms | yes (guardian hung or restarting), so not in the loop |
+| `MsgSendPulse(coid, 50, VIGIL_PULSE_HEARTBEAT, pid)` | the loop, every 100 ms | no: a pulse is asynchronous |
+| Send fails (guardian died) | the loop hands the connection back to the link thread, like the sensor fd | no |
+
+Without `guardian` (vitals-core started by hand), the link thread just keeps retrying and the loop runs normally. The status line shows the number of heartbeats sent (`hb=`).
+
+**Wire format** (`include/vigil/protocol.h`, a proposal for #12, where W3 owns the final values): name `vigil/guardian`, pulse code `VIGIL_PULSE_HEARTBEAT` (0x48), value = sender's pid, period `VIGIL_HB_PERIOD_MS` (100), timeout `VIGIL_HB_TIMEOUT_MS` (300). guardian identifies the sender by the pid it spawned.
+
+**Cost to the loop:** one `MsgSendPulse()` every 100 ms, a few µs, visible in `exec` once every 25 ticks. The pulse is sent at priority 50, so guardian's receiving thread handles it without being delayed by anything below the loop.
+
+**Test on the target** (needs guardian with #12):
+
+```sh
+slay -s STOP vitals-core     # what "chaos.sh hang vitals-core" will do
+# guardian: no heartbeat for 300 ms -> kill -9 + restart, cause "hang"
+```
+
+## 11. Checking it on the target
 
 ```sh
 # on the QNX target, with the binaries in /tmp
