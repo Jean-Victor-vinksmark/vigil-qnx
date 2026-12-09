@@ -63,6 +63,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 | `src/telemetry/` | Streams system state to the dashboard | 🚧 stub |
 | `dashboard/` | Live web dashboard: ECG, jitter, restarts, alarms | 🚧 placeholder |
 | `tools/chaos/` | Fault injection for the demo | 🚧 v0 script |
+| `tools/sensor-test.c`, `tools/test-sensor.sh` | Driver tests on the target: `devctl` latency, parallel clients, control path, restart ([results](docs/SENSOR-TESTS.md)) | 🚧 to run on QNX |
 | `docs/` | Architecture, setup, roadmap, demo script, codelab, submission checklist | ✅ |
 
 ## Quick start
