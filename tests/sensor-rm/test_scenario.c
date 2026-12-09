@@ -190,6 +190,45 @@ static void test_asystole_gap(void)
           r.peaks[0]);
 }
 
+/* Issue #6: after a switch, the first R peak of the new rhythm comes in
+ * under a second, even out of a 1.7 s brady beat, and the next ones follow
+ * quickly. Tried at many points of the beat; beats are read from the
+ * generator (a new beat with a QRS starts on its R peak). */
+static void test_switch_latency(vigil_scenario_t from, vigil_scenario_t to)
+{
+    double worst_first = 0.0, worst_second = 0.0;
+
+    for (int k = 0; k < 40; k++) {
+        scen_gen_t g;
+        vigil_sample_t s;
+        double t_switch = 10.0 + k * 0.043, t = 0.0;
+        int i = 0;
+
+        scen_init(&g, from, 99);
+        for (; (t = (double)i / FS) <= t_switch; i++)
+            scen_sample(&g, t, &s);
+        scen_set(&g, to);
+
+        double beats[2] = { 99.0, 99.0 }, last_start = g.beat_start_s;
+        int nb = 0;
+        for (; nb < 2 && t < t_switch + 5.0; i++) {
+            t = (double)i / FS;
+            scen_sample(&g, t, &s);
+            if (g.beat_start_s != last_start && g.beat_has_qrs)
+                beats[nb++] = g.beat_start_s - t_switch;
+            last_start = g.beat_start_s;
+        }
+        if (beats[0] > worst_first)  worst_first  = beats[0];
+        if (beats[1] > worst_second) worst_second = beats[1];
+    }
+    printf("== %-8s -> %-6s R peaks at most %.2f s and %.2f s after the switch\n",
+           scen_name(from), scen_name(to), worst_first, worst_second);
+    CHECK(worst_first < 1.0, "%s -> %s: %.2f s before the first beat",
+          scen_name(from), scen_name(to), worst_first);
+    CHECK(worst_second < 2.0, "%s -> %s: %.2f s before the second beat",
+          scen_name(from), scen_name(to), worst_second);
+}
+
 int main(void)
 {
     test_names();
@@ -199,6 +238,9 @@ int main(void)
     test_transition(VIGIL_SCEN_DESAT, 900, 15.0);
     test_transition(VIGIL_SCEN_TACHY, 0, 20.0);
     test_asystole_gap();
+    test_switch_latency(VIGIL_SCEN_BRADY, VIGIL_SCEN_TACHY);
+    test_switch_latency(VIGIL_SCEN_BRADY, VIGIL_SCEN_AFIB);
+    test_switch_latency(VIGIL_SCEN_ASYSTOLE, VIGIL_SCEN_NORMAL);
 
     if (failures) {
         printf("%d check(s) failed\n", failures);
