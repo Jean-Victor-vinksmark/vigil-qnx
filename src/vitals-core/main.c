@@ -21,6 +21,9 @@
  * Ticks without a sample are counted in samples_lost: they are not missed
  * deadlines, the loop ran on time.
  *
+ * The signal processing itself (heart rate, ...) is in core.h and the
+ * headers it includes: plain C, tested on the host with `make test`.
+ *
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <errno.h>
@@ -213,8 +216,13 @@ int main(void)
         perror("vitals-core: timer_create");
         return EXIT_FAILURE;
     }
+    /* sensor-rm serves one sample per 4 ms slot of CLOCK_MONOTONIC. Tick in
+     * the middle of each slot, so up to 2 ms of jitter either way still
+     * reads each sample exactly once. */
+    uint64_t first = (now_ns() / VIGIL_PERIOD_NS + 1) * VIGIL_PERIOD_NS
+                   + VIGIL_PERIOD_NS / 2;
     struct itimerspec its = {
-        .it_value    = ns_to_ts(now_ns() + VIGIL_PERIOD_NS),
+        .it_value    = ns_to_ts(first),
         .it_interval = ns_to_ts(VIGIL_PERIOD_NS),
     };
     if (timer_settime(timer, TIMER_ABSTIME, &its, NULL) == -1) {
@@ -250,9 +258,10 @@ int main(void)
         core_tick(&core, got);
 
         if (tt_done(&tt, wake, now_ns())) {
-            printf("vitals-core: ecg=%6d uV  worst_jitter=%6u us  exec=%4u us  "
-                   "missed=%llu  lost=%llu  reconnects=%llu\n",
-                   core.last.ecg_uv, tt.last_late_ns / 1000, tt.last_exec_ns / 1000,
+            printf("vitals-core: hr=%3u bpm  ecg=%6d uV  worst_jitter=%6u us  "
+                   "exec=%4u us  missed=%llu  lost=%llu  reconnects=%llu\n",
+                   core.hr_bpm, core.last.ecg_uv,
+                   tt.last_late_ns / 1000, tt.last_exec_ns / 1000,
                    (unsigned long long)tt.missed,
                    (unsigned long long)core.samples_lost,
                    (unsigned long long)atomic_load(&g_reconnects));
