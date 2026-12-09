@@ -33,12 +33,12 @@ host: $(addprefix build/host/,$(HOST_BINS))
 build/host/%: src/%/main.c include/vigil/protocol.h | build/host
 	$(CC) $(CFLAGS) -o $@ $<
 
-TESTS := build/test/test_scenario
+TESTS := build/test/test_scenario build/test/test_state
 
 test: $(TESTS)
 	@for t in $(TESTS); do echo "== $$t"; ./$$t || exit 1; done
 
-build/test/test_scenario: tests/sensor-rm/test_scenario.c src/sensor-rm/scenario.h include/vigil/protocol.h | build/test
+build/test/test_%: tests/sensor-rm/test_%.c $(wildcard src/sensor-rm/*.h) include/vigil/protocol.h | build/test
 	$(CC) $(CFLAGS) -o $@ $< -lm
 
 $(OUT) build/host build/test:
