@@ -55,6 +55,7 @@ typedef enum vigil_alarm {
 /* Message types: above _IO_MAX (0x1FF), the range QNX reserves for I/O. */
 #define VIGIL_MSG_BASE         0x5600u
 #define VIGIL_MSG_CORE_GET_STATE   (VIGIL_MSG_BASE + 0x01)
+#define VIGIL_MSG_CORE_GET_HIST    (VIGIL_MSG_BASE + 0x02)
 
 #define VIGIL_ECG_BATCH_MAX    500u          /* 2 s at 250 Hz              */
 #define VIGIL_ECG_GAP          INT32_MIN     /* no sample on that tick     */
@@ -99,6 +100,25 @@ typedef struct vigil_core_state_reply {
     uint32_t ecg_dropped;       /* asked for but already overwritten        */
     int32_t  ecg[VIGIL_ECG_BATCH_MAX]; /* uV, or VIGIL_ECG_GAP              */
 } vigil_core_state_reply_t;
+
+/* Reply to VIGIL_MSG_CORE_GET_HIST (request: a vigil_core_msg_t whose other
+ * fields are ignored). Cumulative histogram of the loop's lateness since
+ * vitals-core started: count[i] = ticks that woke between i*10 and
+ * (i+1)*10 us after their slot; the last bucket is ">= 4 ms". To measure
+ * a time window, read it twice and subtract. */
+#define VIGIL_HIST_BUCKET_US   10u
+#define VIGIL_HIST_BUCKETS     401u          /* 400 x 10 us + ">= 4 ms"    */
+
+typedef struct vigil_core_hist_reply {
+    uint64_t ticks;             /* sum of count[]                           */
+    uint64_t t_ns;              /* CLOCK_MONOTONIC when it was read         */
+    uint32_t bucket_us;         /* VIGIL_HIST_BUCKET_US                     */
+    uint32_t nbuckets;          /* VIGIL_HIST_BUCKETS                       */
+    uint32_t max_late_us;       /* worst lateness since start               */
+    uint32_t pid;               /* vitals-core pid                          */
+    uint32_t count[VIGIL_HIST_BUCKETS];
+    uint32_t reserved;
+} vigil_core_hist_reply_t;
 
 /* Bytes of a reply that carries n ECG samples. */
 #define VIGIL_CORE_REPLY_SIZE(n) \

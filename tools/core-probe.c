@@ -8,6 +8,10 @@
  *                              `missed` and jitter must not move)
  *   core-probe -t <seconds>    stop after that long (default: forever)
  *   core-probe -p <prio>       run at this SCHED_FIFO priority (default 10)
+ *   core-probe -H <seconds> [-l label] > file.csv
+ *                              record the loop's jitter histogram over that
+ *                              many seconds and print it as CSV (for
+ *                              tools/jitter-plot.py)
  *
  * Survives a restart of vitals-core: it reconnects and starts over when the
  * pid in the state changes.
@@ -27,6 +31,7 @@
 #include <sys/neutrino.h>
 
 #include "vigil/protocol.h"
+#include "../src/vitals-core/jitter.h"
 
 static uint64_t now_ns(void)
 {
@@ -37,22 +42,77 @@ static uint64_t now_ns(void)
 
 static void usage(const char *argv0)
 {
-    fprintf(stderr, "usage: %s [-s] [-t seconds] [-p priority]\n", argv0);
+    fprintf(stderr, "usage: %s [-s] [-t seconds] [-p priority]\n"
+                    "       %s -H seconds [-l label] > histogram.csv\n", argv0, argv0);
     exit(EXIT_FAILURE);
+}
+
+static int get_hist(int coid, vigil_core_hist_reply_t *h)
+{
+    vigil_core_msg_t req = { .type = VIGIL_MSG_CORE_GET_HIST };
+    if (MsgSend(coid, &req, sizeof req, h, sizeof *h) == -1) {
+        fprintf(stderr, "core-probe: GET_HIST: %s\n", strerror(errno));
+        return -1;
+    }
+    return 0;
+}
+
+/* -H: histogram of the loop's lateness over `secs` seconds, as CSV. */
+static int record_hist(double secs, const char *label)
+{
+    int coid = name_open(VIGIL_CORE_NAME, 0);
+    if (coid == -1) {
+        fprintf(stderr, "core-probe: %s: %s\n", VIGIL_CORE_NAME, strerror(errno));
+        return EXIT_FAILURE;
+    }
+    static vigil_core_hist_reply_t a, b;
+    if (get_hist(coid, &a) != 0)
+        return EXIT_FAILURE;
+    fprintf(stderr, "core-probe: recording the jitter histogram for %.0f s...\n", secs);
+    struct timespec d = { (time_t)secs, (long)((secs - (double)(time_t)secs) * 1e9) };
+    nanosleep(&d, NULL);
+    if (get_hist(coid, &b) != 0)
+        return EXIT_FAILURE;
+    if (a.pid != b.pid) {
+        fprintf(stderr, "core-probe: vitals-core restarted during the recording\n");
+        return EXIT_FAILURE;
+    }
+
+    static uint32_t diff[VIGIL_HIST_BUCKETS];
+    uint64_t total = 0;
+    uint32_t max_us = 0;
+    for (unsigned i = 0; i < VIGIL_HIST_BUCKETS; i++) {
+        diff[i] = b.count[i] - a.count[i];
+        total += diff[i];
+        if (diff[i])
+            max_us = (i + 1) * VIGIL_HIST_BUCKET_US;   /* upper edge of the bucket */
+    }
+    hist_write_csv(stdout, diff, "qnx", label, (double)(b.t_ns - a.t_ns) / 1e9, max_us);
+    fprintf(stderr, "core-probe: %llu ticks, p50 <= %u us, p99 <= %u us, p99.9 <= %u us, "
+            "max < %u us\n", (unsigned long long)total,
+            hist_percentile_us(diff, total, 500), hist_percentile_us(diff, total, 990),
+            hist_percentile_us(diff, total, 999), max_us);
+    name_close(coid);
+    return EXIT_SUCCESS;
 }
 
 int main(int argc, char **argv)
 {
     int spam = 0, prio = 10, opt;
-    double secs = 0;
-    while ((opt = getopt(argc, argv, "st:p:h")) != -1) {
+    double secs = 0, hist_secs = 0;
+    const char *label = "qnx";
+    while ((opt = getopt(argc, argv, "st:p:H:l:h")) != -1) {
         switch (opt) {
         case 's': spam = 1; break;
         case 't': secs = atof(optarg); break;
         case 'p': prio = atoi(optarg); break;
+        case 'H': hist_secs = atof(optarg); break;
+        case 'l': label = optarg; break;
         default:  usage(argv[0]);
         }
     }
+    if (hist_secs > 0)
+        return record_hist(hist_secs, label);
 
     struct sched_param sp = { .sched_priority = prio };
     if (pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp) != EOK)

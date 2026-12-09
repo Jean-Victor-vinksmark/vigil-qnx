@@ -19,6 +19,10 @@
  *     `head` and drops whatever the writer may have overwritten during the
  *     copy. The ring holds 4 s; a batch is at most 2 s.
  *
+ *   - Jitter histogram (jitter.h): one atomic counter per bucket, bumped
+ *     by the writer only. A reader's copy may be up to one tick out of
+ *     date in some buckets, which does not matter for a distribution.
+ *
  * Plain C11 atomics, no QNX API. Tested on the host with a writer and
  * readers in separate threads (tests/vitals-core/test_publish.c).
  *
@@ -32,6 +36,7 @@
 #include <string.h>
 
 #include "vigil/protocol.h"
+#include "jitter.h"
 
 #define PUB_RING      1024u                 /* power of two, > 2 batches    */
 #define PUB_RETRIES   64                    /* reader gives up after this   */
@@ -42,6 +47,9 @@ typedef struct pub {
 
     _Atomic uint64_t   head;                /* last tick written, 0 = none  */
     _Atomic int32_t    ecg[PUB_RING];
+
+    _Atomic uint32_t   hist[VIGIL_HIST_BUCKETS];
+    _Atomic uint32_t   hist_max_us;
 } pub_t;
 
 static inline void pub_init(pub_t *p)
@@ -51,6 +59,9 @@ static inline void pub_init(pub_t *p)
     atomic_init(&p->head, 0);
     for (unsigned i = 0; i < PUB_RING; i++)
         atomic_init(&p->ecg[i], VIGIL_ECG_GAP);
+    for (unsigned i = 0; i < VIGIL_HIST_BUCKETS; i++)
+        atomic_init(&p->hist[i], 0);
+    atomic_init(&p->hist_max_us, 0);
 }
 
 /* ---- writer side (critical loop only) ------------------------------- */
@@ -60,6 +71,19 @@ static inline void pub_push_ecg(pub_t *p, uint64_t seq, int32_t uv)
 {
     atomic_store_explicit(&p->ecg[seq % PUB_RING], uv, memory_order_relaxed);
     atomic_store_explicit(&p->head, seq, memory_order_release);
+}
+
+/* Lateness of one tick, into the histogram. Single writer: a plain
+ * load + store is enough, no read-modify-write instruction needed. */
+static inline void pub_hist_add(pub_t *p, uint64_t late_ns)
+{
+    _Atomic uint32_t *b = &p->hist[hist_bucket(late_ns)];
+    atomic_store_explicit(b, atomic_load_explicit(b, memory_order_relaxed) + 1,
+                          memory_order_relaxed);
+    uint64_t us = late_ns / 1000u;
+    if (us > atomic_load_explicit(&p->hist_max_us, memory_order_relaxed))
+        atomic_store_explicit(&p->hist_max_us, us > UINT32_MAX ? UINT32_MAX : (uint32_t)us,
+                              memory_order_relaxed);
 }
 
 static inline void pub_write_state(pub_t *p, const vigil_core_state_t *st)
@@ -141,6 +165,20 @@ static inline uint32_t pub_read_ecg(pub_t *p, uint64_t after, uint32_t max,
     }
     *first = from;
     return n;
+}
+
+/* Copy the histogram (counts since start). */
+static inline void pub_read_hist(pub_t *p, vigil_core_hist_reply_t *out)
+{
+    out->ticks = 0;
+    for (unsigned i = 0; i < VIGIL_HIST_BUCKETS; i++) {
+        out->count[i] = atomic_load_explicit(&p->hist[i], memory_order_relaxed);
+        out->ticks += out->count[i];
+    }
+    out->bucket_us   = VIGIL_HIST_BUCKET_US;
+    out->nbuckets    = VIGIL_HIST_BUCKETS;
+    out->max_late_us = atomic_load_explicit(&p->hist_max_us, memory_order_relaxed);
+    out->reserved    = 0;
 }
 
 #endif /* VIGIL_CORE_PUBLISH_H */
