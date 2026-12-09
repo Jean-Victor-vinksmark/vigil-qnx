@@ -2,13 +2,24 @@
  * vitals-core — the safety-critical loop.
  *
  * A QNX timer fires a pulse every 4 ms (250 Hz). On each pulse we fetch a
- * sample from sensor-rm via devctl(), then measure how late we woke up.
- * Every second we print the worst-case jitter and the number of missed
- * deadlines: these numbers are the core of the demo ("the heart keeps
- * beating on time, even while we break everything around it").
+ * sample from sensor-rm via devctl(), then measure how late we woke up and
+ * how long the work took. Every second we print the worst-case jitter and
+ * the number of missed deadlines: these numbers are the core of the demo
+ * ("the heart keeps beating on time, even while we break everything around
+ * it").
  *
- * TODO (team): R-peak detection -> heart rate, alarm logic, publish state
- * to telemetry, heartbeat to guardian.
+ * The loop never waits for anything but its own timer:
+ *
+ *   - devctl() to sensor-rm is bounded with TimerTimeout(): a hung driver
+ *     costs at most SENSOR_TIMEOUT_NS, never the whole loop.
+ *   - When sensor-rm dies, the loop does not reopen the device itself
+ *     (open() and close() talk to the path manager and to the driver, and
+ *     can block). It hands the dead fd to the "link" thread with a pulse
+ *     and carries on, holding the last sample. The link thread reconnects
+ *     as soon as guardian has restarted the driver.
+ *
+ * Ticks without a sample are counted in samples_lost: they are not missed
+ * deadlines, the loop ran on time.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -16,6 +27,8 @@
 #include <fcntl.h>
 #include <pthread.h>
 #include <sched.h>
+#include <stdatomic.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,24 +38,142 @@
 #include <sys/siginfo.h>
 
 #include "vigil/protocol.h"
+#include "timing.h"
+#include "core.h"
 
-#define PULSE_CODE_TICK  (_PULSE_CODE_MINAVAIL + 0)
-#define CORE_PRIORITY    50
+#define PULSE_CODE_TICK    (_PULSE_CODE_MINAVAIL + 0)
+#define PULSE_CODE_WAKE    (_PULSE_CODE_MINAVAIL + 1)
+
+#define CORE_PRIORITY      50
+/* The link thread only works while the loop is blocked between two ticks.
+ * Same priority as the loop (FIFO: it never preempts it), so nothing that
+ * cannot starve the loop can starve the reconnection either. */
+#define LINK_PRIORITY      CORE_PRIORITY
+
+/* sensor-rm answers a devctl in tens of microseconds. Past 1 ms it is hung:
+ * give up on this tick's sample, the period is 4 ms. */
+#define SENSOR_TIMEOUT_NS  1000000ull
+#define LINK_RETRY_NS      1000000ull      /* reopen attempts while absent  */
+
+/* Shared between the loop and the link thread. The loop only reads
+ * g_sensor_fd and, on failure, swaps it for -1 and hands the dead fd over
+ * in g_sensor_stale. The link thread closes the stale fd before it opens a
+ * new one, so g_sensor_stale is always free when the loop needs it. */
+static _Atomic int      g_sensor_fd    = -1;
+static _Atomic int      g_sensor_stale = -1;
+static _Atomic uint64_t g_reconnects;
+static int              g_link_coid    = -1;
 
 static uint64_t ts_to_ns(const struct timespec *ts)
 {
     return (uint64_t)ts->tv_sec * 1000000000ull + (uint64_t)ts->tv_nsec;
 }
 
-static int open_sensor(void)
+static uint64_t now_ns(void)
 {
-    int fd;
-    while ((fd = open(VIGIL_SENSOR_PATH, O_RDONLY)) == -1) {
-        fprintf(stderr, "vitals-core: waiting for %s (%s)\n",
-                VIGIL_SENSOR_PATH, strerror(errno));
-        sleep(1);
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts_to_ns(&ts);
+}
+
+static struct timespec ns_to_ts(uint64_t ns)
+{
+    struct timespec ts = {
+        .tv_sec  = (time_t)(ns / 1000000000ull),
+        .tv_nsec = (long)(ns % 1000000000ull),
+    };
+    return ts;
+}
+
+/* Fetch the latest sample. Returns EOK or an errno value. */
+static int sensor_fetch(int fd, vigil_sample_t *s)
+{
+    /* QNX: TimerTimeout() bounds how long the *next* kernel call may stay
+     * SEND- or REPLY-blocked. devctl() is a single MsgSendv() to sensor-rm,
+     * so if the driver is hung (SIGSTOP, infinite loop) we get ETIMEDOUT
+     * after 1 ms instead of blocking the critical loop until guardian kills
+     * the driver. */
+    uint64_t timeout = SENSOR_TIMEOUT_NS;
+    TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY,
+                 NULL, &timeout, NULL);
+    return devctl(fd, DCMD_VIGIL_GET_SAMPLE, s, sizeof *s, NULL);
+}
+
+/* The loop drops a dead connection and wakes the link thread. Never blocks:
+ * MsgSendPulse() is asynchronous. */
+static void sensor_drop(int fd)
+{
+    atomic_store_explicit(&g_sensor_fd, -1, memory_order_release);
+    atomic_store_explicit(&g_sensor_stale, fd, memory_order_release);
+    MsgSendPulse(g_link_coid, CORE_PRIORITY, PULSE_CODE_WAKE, 0);
+}
+
+/*
+ * Link thread: (re)connects to sensor-rm. Everything that can block lives
+ * here, out of the critical loop.
+ */
+static void *link_thread(void *arg)
+{
+    int chid = (int)(intptr_t)arg;
+    uint64_t lost_at = 0;
+    int warned = 0;
+
+    for (;;) {
+        int stale = atomic_exchange_explicit(&g_sensor_stale, -1, memory_order_acquire);
+        if (stale >= 0) {
+            close(stale);
+            lost_at = now_ns();
+            fprintf(stderr, "vitals-core: sensor lost, reconnecting\n");
+        }
+
+        if (atomic_load_explicit(&g_sensor_fd, memory_order_acquire) < 0) {
+            int fd = open(VIGIL_SENSOR_PATH, O_RDONLY);
+            if (fd >= 0) {
+                atomic_store_explicit(&g_sensor_fd, fd, memory_order_release);
+                if (lost_at) {
+                    uint64_t n = atomic_fetch_add(&g_reconnects, 1) + 1;
+                    fprintf(stderr, "vitals-core: sensor back after %.3f ms "
+                            "[reconnects=%llu]\n",
+                            (double)(now_ns() - lost_at) / 1e6,
+                            (unsigned long long)n);
+                } else
+                    fprintf(stderr, "vitals-core: connected to %s\n",
+                            VIGIL_SENSOR_PATH);
+                lost_at = 0;
+                warned  = 0;
+                continue;
+            }
+            if (!warned) {
+                fprintf(stderr, "vitals-core: waiting for %s (%s)\n",
+                        VIGIL_SENSOR_PATH, strerror(errno));
+                warned = 1;
+            }
+            struct timespec retry = ns_to_ts(LINK_RETRY_NS);
+            nanosleep(&retry, NULL);
+            continue;
+        }
+
+        /* Connected: sleep until the loop reports a failure. */
+        struct _pulse pulse;
+        MsgReceivePulse(chid, &pulse, sizeof pulse, NULL);
     }
-    return fd;
+    return NULL;
+}
+
+static int start_thread(void *(*fn)(void *), void *arg, int prio)
+{
+    pthread_attr_t attr;
+    struct sched_param sp = { .sched_priority = prio };
+    pthread_t tid;
+
+    pthread_attr_init(&attr);
+    pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED);
+    pthread_attr_setschedpolicy(&attr, SCHED_FIFO);
+    pthread_attr_setschedparam(&attr, &sp);
+    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    int rc = pthread_create(&tid, &attr, fn, arg);
+    pthread_attr_destroy(&attr);
+    return rc;
 }
 
 int main(void)
@@ -51,36 +182,50 @@ int main(void)
     if (pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp) != EOK)
         fprintf(stderr, "vitals-core: cannot set SCHED_FIFO %d\n", CORE_PRIORITY);
 
-    int chid = ChannelCreate(0);
-    int coid = ConnectAttach(0, 0, chid, _NTO_SIDE_CHANNEL, 0);
-    if (chid == -1 || coid == -1) {
-        perror("channel");
+    /* Private channels: only this process talks to them. */
+    int chid      = ChannelCreate(_NTO_CHF_PRIVATE);
+    int coid      = ConnectAttach(0, 0, chid, _NTO_SIDE_CHANNEL, 0);
+    int link_chid = ChannelCreate(_NTO_CHF_PRIVATE);
+    g_link_coid   = ConnectAttach(0, 0, link_chid, _NTO_SIDE_CHANNEL, 0);
+    if (chid == -1 || coid == -1 || link_chid == -1 || g_link_coid == -1) {
+        perror("vitals-core: channel");
         return EXIT_FAILURE;
     }
 
+    int rc = start_thread(link_thread, (void *)(intptr_t)link_chid, LINK_PRIORITY);
+    if (rc != EOK) {
+        fprintf(stderr, "vitals-core: link thread: %s\n", strerror(rc));
+        return EXIT_FAILURE;
+    }
+
+    struct _clockperiod cp;
+    if (ClockPeriod(CLOCK_REALTIME, NULL, &cp, 0) == 0)
+        fprintf(stderr, "vitals-core: system clock period %u us, loop period %llu us\n",
+                cp.nsec / 1000, (unsigned long long)(VIGIL_PERIOD_NS / 1000));
+
+    /* QNX: the timer delivers a pulse to our channel every period. The
+     * pulse carries the loop's priority, so the kernel wakes us at 50. */
     struct sigevent ev;
     SIGEV_PULSE_INIT(&ev, coid, CORE_PRIORITY, PULSE_CODE_TICK, 0);
 
     timer_t timer;
     if (timer_create(CLOCK_MONOTONIC, &ev, &timer) == -1) {
-        perror("timer_create");
+        perror("vitals-core: timer_create");
         return EXIT_FAILURE;
     }
     struct itimerspec its = {
-        .it_value    = { 0, (long)VIGIL_PERIOD_NS },
-        .it_interval = { 0, (long)VIGIL_PERIOD_NS },
+        .it_value    = ns_to_ts(now_ns() + VIGIL_PERIOD_NS),
+        .it_interval = ns_to_ts(VIGIL_PERIOD_NS),
     };
+    if (timer_settime(timer, TIMER_ABSTIME, &its, NULL) == -1) {
+        perror("vitals-core: timer_settime");
+        return EXIT_FAILURE;
+    }
 
-    int fd = open_sensor();
-
-    struct timespec start;
-    clock_gettime(CLOCK_MONOTONIC, &start);
-    timer_settime(timer, 0, &its, NULL);
-
-    uint64_t expected   = ts_to_ns(&start) + VIGIL_PERIOD_NS;
-    uint64_t worst_ns   = 0;
-    uint64_t missed     = 0;
-    unsigned ticks      = 0;
+    tick_timing_t tt;
+    core_t core;
+    tt_init(&tt, VIGIL_PERIOD_NS, VIGIL_SAMPLE_HZ);
+    core_init(&core);
 
     for (;;) {
         struct _pulse pulse;
@@ -89,32 +234,29 @@ int main(void)
         if (pulse.code != PULSE_CODE_TICK)
             continue;
 
-        struct timespec now;
-        clock_gettime(CLOCK_MONOTONIC, &now);
-        uint64_t t    = ts_to_ns(&now);
-        uint64_t late = t > expected ? t - expected : 0;
-        if (late > worst_ns)
-            worst_ns = late;
-        if (late > VIGIL_PERIOD_NS)          /* woke up a full period late */
-            missed++;
-        expected += VIGIL_PERIOD_NS;
+        uint64_t wake = now_ns();
+        int over = timer_getoverrun(timer);
+        tt_wake(&tt, wake, over > 0 ? (uint64_t)over : 0);
 
         vigil_sample_t s;
-        int rc = devctl(fd, DCMD_VIGIL_GET_SAMPLE, &s, sizeof s, NULL);
-        if (rc != EOK) {
-            /* sensor-rm died: guardian will restart it, we reconnect. */
-            close(fd);
-            fd = open_sensor();
-            continue;
+        const vigil_sample_t *got = NULL;
+        int fd = atomic_load_explicit(&g_sensor_fd, memory_order_acquire);
+        if (fd >= 0) {
+            if (sensor_fetch(fd, &s) == EOK)
+                got = &s;
+            else
+                sensor_drop(fd);   /* dead or hung: the link thread takes over */
         }
+        core_tick(&core, got);
 
-        if (++ticks == VIGIL_SAMPLE_HZ) {
-            printf("vitals-core: ecg=%6d uV  worst_jitter=%6llu us  missed=%llu\n",
-                   s.ecg_uv, (unsigned long long)(worst_ns / 1000),
-                   (unsigned long long)missed);
+        if (tt_done(&tt, wake, now_ns())) {
+            printf("vitals-core: ecg=%6d uV  worst_jitter=%6u us  exec=%4u us  "
+                   "missed=%llu  lost=%llu  reconnects=%llu\n",
+                   core.last.ecg_uv, tt.last_late_ns / 1000, tt.last_exec_ns / 1000,
+                   (unsigned long long)tt.missed,
+                   (unsigned long long)core.samples_lost,
+                   (unsigned long long)atomic_load(&g_reconnects));
             fflush(stdout);
-            ticks    = 0;
-            worst_ns = 0;
         }
     }
 }
