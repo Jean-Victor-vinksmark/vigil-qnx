@@ -1,0 +1,81 @@
+# Devpost text (draft, to paste into the form)
+
+> Fill every *to measure* from the final QNX run before submitting, and update anything that changed. Never paste an estimate as a measurement. Checklist: [SUBMISSION.md](SUBMISSION.md).
+
+## Form fields
+
+- **Project name:** Vigil
+- **Tagline (≤ 200 chars):** A bedside patient monitor that keeps beating when everything around it breaks: isolated processes, a 250 Hz real-time loop and on-device AI, on QNX OS 8.0.
+- **Category:** Robotics & Medical
+- **Bonus prizes:** Best use of QNX-specific technologies; Best Codelab / Tutorial
+- **Built with:** `qnx` `qnx-os-8.0` `qnx-sdp` `c` `qemu` `posix` `javascript` `node.js` `websocket` *(add `raspberry-pi` if the Pi 5 is used)*
+- **Repository:** https://github.com/Jean-Victor-vinksmark/vigil-qnx *(make it public first)*
+- **Video:** *YouTube link, < 3 min*
+
+## Inspiration
+
+In an intensive care unit, one box runs two very different kinds of software. Life-critical code samples the ECG and raises alarms, and it has to run on time, every time. Next to it, a growing pile of "nice-to-have" code handles the UI, networking, logging and now AI. On a monolithic system, a crash or a CPU hog in the nice-to-have part can delay the critical part. A missed alarm can cost a life, and medical devices are recalled for software faults every year.
+
+We wanted to show, live and with numbers instead of slides, how a microkernel changes that.
+
+## What it does
+
+Vigil is a reference patient-monitor architecture on QNX OS 8.0:
+
+- **`sensor-rm`**, a QNX resource manager, serves synthetic vital signs at `/dev/vigil/vitals`: ECG at 250 Hz, SpO2, respiration and blood pressure. Clinical scenarios (tachycardia, bradycardia, atrial fibrillation, desaturation, asystole) can be switched live through `/dev/vigil/ctl`.
+- **`vitals-core`** is the critical loop. A QNX timer pulse wakes it every 4 ms (`SCHED_FIFO` priority 50). It fetches a sample with a typed `devctl()`, detects R peaks, computes the heart rate, raises three-level clinical alarms, and measures its own jitter and every missed deadline.
+- **`guardian`** spawns everything and restarts any process that dies or hangs, and it times every restart.
+- **`anomaly`** is on-device AI. It detects AFib, tachycardia and bradycardia from RR intervals, using a small model trained by us and exported to plain C. It runs at **low priority** on its own `devctl()` connection, as a non-critical process that adds insight but can never put the patient at risk.
+- **`telemetry`** streams the state as JSON lines to a **live web dashboard**: ECG trace, vitals, alarms, jitter, restarts and the AFib banner.
+- **`chaos.sh`** breaks things on purpose during the demo. It kills the sensor driver dozens of times, floods the CPU, crashes the AI and makes it spin on every core. Meanwhile the dashboard shows the heartbeat still flowing and the **missed-deadline counter staying at 0**.
+
+## How we built it
+
+We wrote everything in C for QNX OS 8.0 with the QNX SDP (`qcc`), and ran it on QEMU x86_64. Five people worked in five workstreams around one shared header (`include/vigil/protocol.h`) that freezes every message, `devctl` command and priority. The QNX features we rely on:
+
+| QNX feature | Where | What it buys us |
+|---|---|---|
+| Resource manager (`resmgr_attach`, `iofunc_*`, `dispatch_*`) | `sensor-rm` | The driver is an ordinary process with its own path. A crash costs a restart, not the system. |
+| Custom `devctl()` commands | `sensor-rm` ↔ `vitals-core`, `anomaly` | A typed binary interface, with no parsing in the hot loop. |
+| Timer pulses (`timer_create` + `SIGEV_PULSE_INIT`, `MsgReceivePulse`) | `vitals-core` | A hard 4 ms period, measured. |
+| `SCHED_FIFO` priorities and priority inheritance | all | The critical loop always preempts the AI, the UI and the network. |
+| `name_attach` / `MsgSend` / `MsgReply`, bounded by `TimerTimeout()` | `vitals-core`, `telemetry`, `anomaly` | No caller can be blocked by a dead or hung server. |
+| Pulses as heartbeats | `vitals-core` → `guardian` | Hangs are detected, not only crashes. |
+| Shared memory (`shm_open`) | `sensor-rm` | The simulated patient survives a driver restart. |
+
+**Where the QNX-specific code is:** see the "Where to look" table in the README. It lists files and functions, for example `src/sensor-rm/main.c: main / io_devctl` and `src/vitals-core/main.c: main / sensor_fetch`.
+
+**The AI.** `anomaly` uses a simplified Pan-Tompkins R-peak detector in integer C. It computes three classic irregularity features over the last 32 RR intervals (nRMSSD, CV, pNN50), and feeds them to a logistic regression. We trained the model in C on synthetic recordings run through the same pipeline. Its threshold is calibrated so that it raises no more false alarms than our hand-written rules. The result is four constants per feature in a header: no library, no allocation, nothing to load on the target. On recordings it never saw, it finds **82 %** of AFib windows against **62 %** for the rules, at the same specificity (98.7 %).
+
+All the logic that does not need QNX (signal generation, detection, alarms, jitter statistics, the model) is header-only C with host unit tests (`make test`). That let five people work in parallel before everyone had a QNX target.
+
+## Challenges we ran into
+
+- **Never blocking the critical loop.** Our first sensor reconnection logic slept inside the 4 ms loop. Restarting `sensor-rm` cost missed deadlines. We moved every blocking call (open, `name_open`, reconnects) to helper threads, and bounded every kernel call in the loop with `TimerTimeout()`.
+- **Measuring honestly.** Jitter, missed deadlines and restart times come from the target itself (`core-probe`, the loop's own histogram), not from estimates.
+- **AI that is useful but harmless.** It had to read the sensor without slowing it and report without depending on `telemetry`. When we make it crash or spin on every CPU, it must leave no trace on the critical path.
+- *add one or two real stories from the team here*
+
+## Accomplishments that we're proud of
+
+- `missed = 0` while we kill the driver, flood the CPU and crash the AI: *to measure, numbers from docs/ISOLATION.md*
+- Worst-case jitter of the 250 Hz loop: *to measure*
+- Driver restart time after `kill -9`: *to measure*
+- An on-device model that beats our own rules, exported to 4 lines of constants.
+- A codelab that takes a newcomer from "hello world on QNX" to a supervised real-time system in 7 steps.
+
+## What we learned
+
+- Message passing makes isolation the default. The hard part is making sure nobody waits on anybody who could die.
+- Priorities are a design decision, written down (`docs/PRIORITIES.md`), not a tuning knob.
+- On a medical device, false alarms are a cost too. That is why the AI is tuned to a false-alarm budget.
+
+## What's next for Vigil
+
+- A real sensor on the Raspberry Pi 5 (MAX30102 over I2C) instead of the synthetic one.
+- CPU budget isolation (adaptive partitioning) to guarantee the critical loop a share of the CPU, even against higher-priority faults.
+- `slog2` logging, and training the model on annotated real recordings (for example PhysioNet AFDB).
+
+## Disclaimer
+
+Vigil is a hackathon prototype for education. It is not a certified medical device, and all signals are synthetic.

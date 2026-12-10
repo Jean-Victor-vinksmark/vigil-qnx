@@ -56,14 +56,15 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 | Path | What it is | Status |
 |---|---|---|
 | `include/vigil/protocol.h` | Shared types: `vigil_sample_t`, `vigil_scenario_t`, `DCMD_VIGIL_GET_SAMPLE` / `SET_SCENARIO`, `vigil/core` messages, constants | ✅ v0 |
-| `src/sensor-rm/` | Resource manager serving `/dev/vigil/vitals` (synthetic ECG, SpO2, BP) and `/dev/vigil/ctl` (clinical scenario) | ✅ v0 skeleton |
+| `src/sensor-rm/` | Resource manager serving `/dev/vigil/vitals` (synthetic ECG with clinical scenarios, realistic noise and breathing, SpO2, BP) and `/dev/vigil/ctl` (switch scenario live); keeps the patient across restarts in shared memory | ✅ v1 (host-tested) |
 | `src/vitals-core/` | 250 Hz critical loop: timer pulses, `devctl`, R-peak / HR, alarms, jitter histogram, `vigil/core` server, heartbeats ([details](docs/VITALS-CORE.md)) | ✅ v1 (host-tested) |
 | `src/guardian/` | Supervisor: spawns everything, restarts dead processes, times restarts | ✅ v0 (tested on Linux) |
-| `src/anomaly/` | On-device arrhythmia detection (non-critical) | 🚧 stub |
+| `src/anomaly/` | On-device AFib / tachy / brady detection at low priority: own `devctl` connection, R peaks, RR features, a small model exported to C ([details](docs/ANOMALY-MODEL.md)), events to `telemetry`, fault injection ([isolation proof](docs/ISOLATION.md)) | ✅ v2 (host-tested) |
 | `src/telemetry/` | Streams system state to the dashboard | 🚧 stub |
 | `dashboard/` | Live web dashboard (`index.html`) and its host bridge `bridge.js`: TCP 7070 → WebSocket, `--mock` mode without QNX | 🚧 bridge + mock ✅, UI in progress |
 | `tools/chaos/` | Fault injection for the demo | 🚧 v0 script |
 | `tools/core-probe.c`, `tools/jitter-plot.py`, `tools/linux-compare/`, `tools/measure-priorities.sh` | `vigil/core` client, jitter charts, QNX vs Linux comparison, load test | ✅ |
+| `tools/anomaly-train/`, `tools/isolation.sh` | Trains the anomaly model and writes `model.h`; measures the isolation scenarios on target | ✅ |
 | `docs/` | Architecture, setup, roadmap, demo script, codelab, submission checklist | ✅ |
 
 ## Quick start
@@ -91,6 +92,19 @@ To work on the portable parts without QNX, run `make host`. It builds `guardian`
 
 To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and open <http://localhost:8080/> (see [dashboard/README.md](dashboard/README.md)).
 
+## Results
+
+> Measured on QNX OS 8.0 (QEMU x86_64, see [docs/ISOLATION.md](docs/ISOLATION.md) and [docs/jitter/](docs/jitter/README.md)). Cells marked *to measure* are filled from the final target run, never estimated.
+
+| What | Result |
+|---|---|
+| Missed deadlines of the 250 Hz loop during `chaos.sh demo` | *to measure* (goal: **0**) |
+| Worst jitter of the critical loop, idle / under CPU hog | *to measure* |
+| `sensor-rm` restart time after `kill -9` | *to measure* |
+| `anomaly` crashed or spinning on every CPU: effect on `vitals-core` | *to measure* (goal: `missed = 0`) |
+| AFib detection on the device (synthetic data, held-out recordings) | 82 % of AFib windows found at a 98.7 % specificity (rules alone: 62 %), see [docs/ANOMALY-MODEL.md](docs/ANOMALY-MODEL.md) |
+| AFib banner after the scenario switch | about 15 s (needs 20 beats of evidence) |
+
 ## QNX technologies used
 
 | QNX feature | Where | Why it matters |
@@ -101,7 +115,22 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 | POSIX timers delivering pulses (`timer_create` + `SIGEV_PULSE_INIT`) | `vitals-core` | A hard 4 ms period, measured and reported. |
 | Real-time scheduling (`SCHED_FIFO`, priorities) | `vitals-core`, `anomaly` | The critical loop beats the AI and the UI, by design. |
 | Microkernel process isolation and fast restart | `guardian` | A fault stays contained, and recovery takes milliseconds. |
+| Named channels (`name_attach` / `name_open`), `MsgSend` / `MsgReply` | `vitals-core` (`vigil/core` server), `telemetry`, `anomaly` events | Typed request/reply between processes, no shared memory to corrupt. |
+| `TimerTimeout()` on kernel calls | `vitals-core` (`sensor_fetch`), `anomaly` (events) | A hung server can never block the caller for more than a bound. |
+| Shared memory (`shm_open` + `mmap`) | `sensor-rm` (`state.h`) | The simulated patient survives a driver restart. |
 | *(planned)* `slog2`, CPU budget isolation, Raspberry Pi 5 I2C sensor | see roadmap | Production-grade logging, guaranteed CPU budget, a real sensor |
+
+### Where to look (for the judges)
+
+| File | Function | QNX API |
+|---|---|---|
+| `src/sensor-rm/main.c` | `main` | `dispatch_create`, `iofunc_func_init`, two `resmgr_attach` (`/dev/vigil/vitals`, `/dev/vigil/ctl`) |
+| `src/sensor-rm/main.c` | `io_devctl`, `io_read`, `ctl_write` | resource manager handlers, `MsgReply` |
+| `src/vitals-core/main.c` | `main` | `ChannelCreate`, `SIGEV_PULSE_INIT`, `timer_create` (4 ms), `MsgReceivePulse` loop, `SCHED_FIFO` |
+| `src/vitals-core/main.c` | `sensor_fetch` | `devctl(DCMD_VIGIL_GET_SAMPLE)` bounded by `TimerTimeout` |
+| `src/vitals-core/main.c` | `server_thread`, `heartbeat` | `name_attach("vigil/core")`, `MsgReply`, `MsgSendPulse` to `guardian` |
+| `src/anomaly/main.c` | `source_read`, `event_thread` | its own `devctl` connection; `name_open("vigil/telemetry")` + `TimerTimeout` + `MsgSend` |
+| `src/guardian/main.c` | `main`, `start` | `posix_spawn`, `waitpid`, restart timing |
 
 ## Tools and third-party software
 
@@ -128,7 +157,10 @@ Built by five students from Epitech Bénin:
 - [Setup: QNX SDP 8.0, QEMU, Raspberry Pi 5](docs/SETUP.md)
 - [Roadmap and task split](docs/ROADMAP.md)
 - [Demo video script](docs/DEMO.md)
-- [Codelab outline](docs/CODELAB.md)
+- [Codelab: build Vigil step by step](docs/CODELAB.md)
+- [anomaly v2: the model exported to C](docs/ANOMALY-MODEL.md)
+- [Isolation proof: breaking the AI on purpose](docs/ISOLATION.md)
+- [Devpost text](docs/DEVPOST.md)
 - [Submission checklist](docs/SUBMISSION.md)
 - [Contributing](CONTRIBUTING.md)
 

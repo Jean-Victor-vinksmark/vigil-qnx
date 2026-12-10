@@ -26,6 +26,8 @@
 - [ ] **Best use of QNX-specific technologies.** Point to `sensor-rm` (resmgr + devctl) and `vitals-core` (pulses + timers).
 - [ ] **Best Codelab / Tutorial.** Publish [CODELAB.md](CODELAB.md), polished, with step-by-step code.
 
+The full Devpost text is drafted in [DEVPOST.md](DEVPOST.md).
+
 ## Devpost form fields (draft)
 
 - **Name:** Vigil

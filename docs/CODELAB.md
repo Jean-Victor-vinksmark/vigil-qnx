@@ -425,7 +425,7 @@ slay -s USR2 anomaly           # the AI spins on every CPU
 Watch `vitals-core`'s output while they run. The whole demo rests on this one number:
 
 ```
-vitals-core: ecg=   812 uV  worst_jitter=    41 us  missed=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  12 us  missed=0  lost=0  reconnects=0  hb=250
 ```
 
 **The lesson that cost us a bug.** The first version of `vitals-core` reconnected to a dead sensor like this:
@@ -435,7 +435,14 @@ while ((fd = open(VIGIL_SENSOR_PATH, O_RDONLY)) == -1)
     sleep(1);                   /* inside the 4 ms loop! */
 ```
 
-Killing `sensor-rm` then froze the loop for a whole second, about 250 missed ticks. The priorities were right, but the loop blocked itself. The fix (issue #37): **never block in the critical loop.** On error, mark the sensor as absent, try one `open(..., O_NONBLOCK)` per tick, keep the last good sample, and count lost samples separately from missed deadlines. The loop then stays on time, and the data gap is visible on its own.
+Killing `sensor-rm` then froze the loop for a whole second, about 250 missed ticks. The priorities were right, but the loop blocked itself. The fix (issue #37): **never block in the critical loop.** Everything that can block now lives in a helper thread:
+
+- `devctl()` is bounded by `TimerTimeout()` (`sensor_fetch`): a hung driver costs at most 1 ms, not the loop.
+- On error, the loop does not reopen the device itself. `open()` and `close()` talk to the path manager and to the driver, and can block. Instead, `sensor_drop()` hands the dead fd to the *link* thread with an asynchronous `MsgSendPulse()` and carries on, holding the last good sample.
+- The link thread (`link_thread`) reconnects as soon as `guardian` has restarted the driver.
+- Ticks without a sample are counted in `lost`, separately from `missed`. The loop stays on time, and the data gap is visible on its own.
+
+The same rule applies to everyone who talks to a process that may die: `anomaly` sends its events to `telemetry` from its own thread, with a 1 ms `TimerTimeout()` too.
 
 **Results**
 
