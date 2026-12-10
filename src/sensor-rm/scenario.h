@@ -25,15 +25,8 @@
 
 #include "vigil/protocol.h"
 
-typedef enum vigil_scenario {
-    VIGIL_SCEN_NORMAL   = 0,   /* sinus rhythm, 72 bpm                       */
-    VIGIL_SCEN_TACHY    = 1,   /* sinus tachycardia, ~150 bpm                */
-    VIGIL_SCEN_BRADY    = 2,   /* sinus bradycardia, ~35 bpm                 */
-    VIGIL_SCEN_AFIB     = 3,   /* irregular RR, no P wave, f-waves           */
-    VIGIL_SCEN_DESAT    = 4,   /* SpO2 drifts down to 85 %                   */
-    VIGIL_SCEN_ASYSTOLE = 5,   /* flat line                                  */
-    VIGIL_SCEN_COUNT
-} vigil_scenario_t;
+/* vigil_scenario_t itself is in vigil/protocol.h: clients use it with
+ * DCMD_VIGIL_SET_SCENARIO. */
 
 /* What the patient converges to in each scenario. */
 typedef struct scen_target {
@@ -55,7 +48,7 @@ static const scen_target_t scen_targets[VIGIL_SCEN_COUNT] = {
 
 /* Time constants of the lag towards the targets, in seconds. With 8 s, a
  * desaturation crosses the 90 % alarm threshold about 8 s after it starts. */
-#define SCEN_TAU_HR_S     3.0
+#define SCEN_TAU_HR_S     1.0      /* fast enough to show within 1-2 beats */
 #define SCEN_TAU_SPO2_S   8.0
 #define SCEN_TAU_RESP_S   5.0
 #define SCEN_TAU_BP_S     6.0
@@ -144,11 +137,19 @@ static inline void scen_init(scen_gen_t *g, vigil_scenario_t scenario, uint64_t 
     g->rng      = seed ? seed : 0x9E3779B97F4A7C15ull;
 }
 
-/* Switch scenario at run time: the rhythm changes from the next beat on and
- * the other values drift towards their new targets. */
+/* Switch scenario at run time. The next R peak comes no later than one RR
+ * of the new rhythm (a 1.7 s brady beat is cut short), so the change shows
+ * in under a second; the other values drift towards their new targets. */
 static inline void scen_set(scen_gen_t *g, vigil_scenario_t scenario)
 {
     g->scenario = scenario;
+    if (!g->started)
+        return;
+    const scen_target_t *t = &scen_targets[scenario];
+    double max_len = t->hr_bpm > 0 ? 60.0 / t->hr_bpm : 1.0;
+    double into    = g->t_s - g->beat_start_s;
+    if (g->beat_len_s - into > max_len)
+        g->beat_len_s = into + max_len;
 }
 
 static inline double scen_lag(double cur, double target, double dt, double tau)

@@ -5,6 +5,9 @@
  *
  *   cat /dev/vigil/vitals                 -> human-readable snapshot
  *   devctl(fd, DCMD_VIGIL_GET_SAMPLE, ...)-> binary vigil_sample_t
+ *   echo afib > /dev/vigil/ctl            -> switch scenario on the fly
+ *   cat /dev/vigil/ctl                    -> active scenario
+ *   devctl(fd, DCMD_VIGIL_SET_SCENARIO, ...) same as echo, in binary
  *
  * The patient is synthetic (see scenario.h) so the demo runs on QEMU
  * without hardware. -s picks the clinical scenario at startup (default:
@@ -31,9 +34,13 @@
 #include "vigil/protocol.h"
 #include "scenario.h"
 
+/* One resource manager, two paths: each resmgr_attach() gets its own I/O
+ * handlers and attributes (permissions), but they share this process. */
 static resmgr_connect_funcs_t connect_funcs;
-static resmgr_io_funcs_t      io_funcs;
+static resmgr_io_funcs_t      io_funcs;       /* /dev/vigil/vitals          */
+static resmgr_io_funcs_t      ctl_io_funcs;   /* /dev/vigil/ctl             */
 static iofunc_attr_t          dev_attr;
+static iofunc_attr_t          ctl_attr;
 static vigil_sample_t         g_last;     /* sample of the current period */
 /* No lock needed: a single thread runs dispatch_block()/dispatch_handler(),
  * so read and devctl handlers never run at the same time. */
@@ -67,6 +74,9 @@ static void vigil_fill_sample(vigil_sample_t *s)
     *s = g_last;
 }
 
+static int reply_line(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb,
+                      const char *line, int len);
+
 static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
 {
     int status = iofunc_read_verify(ctp, msg, ocb, NULL);
@@ -84,8 +94,13 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
                        (unsigned long long)s.seq, s.ecg_uv,
                        s.spo2_x10 / 10, s.spo2_x10 % 10, s.resp_rpm,
                        s.sys_mmhg, s.dia_mmhg);
+    return reply_line(ctp, msg, ocb, line, len);
+}
 
-    /* One snapshot per open(): `cat` prints a line then sees EOF. */
+/* Reply with one text line per open(): `cat` prints it, then sees EOF. */
+static int reply_line(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb,
+                      const char *line, int len)
+{
     if (ocb->offset >= len) {
         MsgReply(ctp->rcvid, 0, NULL, 0);
         return _RESMGR_NOREPLY;
@@ -97,6 +112,58 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
     MsgReply(ctp->rcvid, (long)nbytes, line + ocb->offset, nbytes);
     ocb->offset += nbytes;
     return _RESMGR_NOREPLY;
+}
+
+static void set_scenario(vigil_scenario_t sc)
+{
+    if (sc != g_patient.scenario)
+        fprintf(stderr, "sensor-rm: scenario %s -> %s\n",
+                scen_name(g_patient.scenario), scen_name(sc));
+    scen_set(&g_patient, sc);
+}
+
+/* cat /dev/vigil/ctl: the active scenario. */
+static int ctl_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
+{
+    int status = iofunc_read_verify(ctp, msg, ocb, NULL);
+    if (status != EOK)
+        return status;
+    if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
+        return ENOSYS;
+
+    char line[32];
+    int len = snprintf(line, sizeof line, "%s\n", scen_name(g_patient.scenario));
+    return reply_line(ctp, msg, ocb, line, len);
+}
+
+/* echo afib > /dev/vigil/ctl. The scenario name is read from the client's
+ * message; an unknown name fails the write() with EINVAL. */
+static int ctl_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
+{
+    int status = iofunc_write_verify(ctp, msg, ocb, NULL);
+    if (status != EOK)
+        return status;
+    if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE)
+        return ENOSYS;
+
+    size_t nbytes = _IO_WRITE_GET_NBYTES(msg);
+    char buf[32];
+    if (nbytes == 0 || nbytes >= sizeof buf)
+        return EINVAL;
+    /* The data follows the io_write_t header; it may not all be in the
+     * receive buffer, so fetch it from the client explicitly. */
+    if (resmgr_msgget(ctp, buf, nbytes, sizeof msg->i) != (ssize_t)nbytes)
+        return EIO;
+    buf[nbytes] = '\0';
+    buf[strcspn(buf, " \t\r\n")] = '\0';
+
+    int sc = scen_from_name(buf);
+    if (sc < 0)
+        return EINVAL;
+    set_scenario((vigil_scenario_t)sc);
+
+    _IO_SET_WRITE_NBYTES(ctp, nbytes);
+    return _RESMGR_NPARTS(0);
 }
 
 static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
@@ -112,6 +179,21 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
         vigil_fill_sample(out);
         msg->o.nbytes = sizeof *out;
         return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o + sizeof *out);
+    }
+    case DCMD_VIGIL_SET_SCENARIO: {
+        /* Same rule as write(): only through a descriptor opened for
+         * writing, i.e. on /dev/vigil/ctl (vitals is read-only). */
+        if (!(ocb->ioflag & _IO_FLAG_WR))
+            return EPERM;
+        if (msg->i.nbytes < sizeof(uint32_t))
+            return EINVAL;
+        uint32_t sc;
+        memcpy(&sc, _DEVCTL_DATA(msg->i), sizeof sc);
+        if (sc >= VIGIL_SCEN_COUNT)
+            return EINVAL;
+        set_scenario((vigil_scenario_t)sc);
+        memset(&msg->o, 0, sizeof msg->o);
+        return _RESMGR_PTR(ctp, &msg->o, sizeof msg->o);
     }
     default:
         return ENOSYS;
@@ -182,13 +264,27 @@ int main(int argc, char **argv)
 
     if (resmgr_attach(dpp, &rattr, VIGIL_SENSOR_PATH, _FTYPE_ANY, 0,
                       &connect_funcs, &io_funcs, &dev_attr) == -1) {
-        perror("resmgr_attach");
+        perror("resmgr_attach " VIGIL_SENSOR_PATH);
+        return EXIT_FAILURE;
+    }
+
+    /* Control path: owner (root, who runs the demo) may write. */
+    iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connect_funcs,
+                     _RESMGR_IO_NFUNCS, &ctl_io_funcs);
+    ctl_io_funcs.read   = ctl_read;
+    ctl_io_funcs.write  = ctl_write;
+    ctl_io_funcs.devctl = io_devctl;
+    iofunc_attr_init(&ctl_attr, S_IFCHR | 0644, NULL, NULL);
+
+    if (resmgr_attach(dpp, &rattr, VIGIL_CTL_PATH, _FTYPE_ANY, 0,
+                      &connect_funcs, &ctl_io_funcs, &ctl_attr) == -1) {
+        perror("resmgr_attach " VIGIL_CTL_PATH);
         return EXIT_FAILURE;
     }
 
     dispatch_context_t *ctp = dispatch_context_alloc(dpp);
-    fprintf(stderr, "sensor-rm: serving %s (scenario: %s)\n",
-            VIGIL_SENSOR_PATH, scen_name(scenario));
+    fprintf(stderr, "sensor-rm: serving %s and %s (scenario: %s)\n",
+            VIGIL_SENSOR_PATH, VIGIL_CTL_PATH, scen_name(scenario));
     for (;;) {
         ctp = dispatch_block(ctp);
         if (ctp == NULL) {
