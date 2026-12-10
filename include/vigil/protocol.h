@@ -124,6 +124,19 @@ typedef struct vigil_core_hist_reply {
 #define VIGIL_CORE_REPLY_SIZE(n) \
     (sizeof(vigil_core_state_reply_t) - sizeof(int32_t) * (VIGIL_ECG_BATCH_MAX - (n)))
 
+/* ---- heartbeats to guardian (W3 #12, W1 #42) ---------------------------
+ *
+ * guardian registers VIGIL_GUARDIAN_NAME with name_attach(). Each process
+ * it supervises connects with name_open() and sends a pulse every
+ * VIGIL_HB_PERIOD_MS: code VIGIL_PULSE_HEARTBEAT, value = the sender's pid.
+ * No pulse for VIGIL_HB_TIMEOUT_MS = hung: guardian kills and restarts it.
+ * (Proposal from W1 for #12: W3 owns the final values.)
+ */
+#define VIGIL_GUARDIAN_NAME    "vigil/guardian"
+#define VIGIL_PULSE_HEARTBEAT  0x48          /* 'H', in 0.._PULSE_CODE_MAXAVAIL */
+#define VIGIL_HB_PERIOD_MS     100u
+#define VIGIL_HB_TIMEOUT_MS    300u
+
 #ifdef __QNX__
 #include <devctl.h>
 /* devctl() command: fetch the latest sample in binary form. */
