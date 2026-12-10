@@ -42,6 +42,17 @@ pidin -p anomaly -p vitals-core     # check the priorities: 10o vs 50f
 
 The same scenarios can be added to `chaos.sh demo` (W3, #18).
 
+### All of it in one command
+
+`tools/isolation.sh` runs the four scenarios one after the other (60 s each by default) while `core-probe` (W1) records `vitals-core`'s state every second. It prints the results table below ready to paste: missed deadlines during the scenario, worst jitter, and `anomaly`'s pid before and after (a new pid means guardian restarted it).
+
+```sh
+# on the target, guardian already running, core-probe copied next to it
+cd /tmp && PROBE=./core-probe sh isolation.sh 60 | tee isolation.md
+```
+
+Raw logs are kept in `/tmp/isolation/*.log`: copy them to `docs/logs/`.
+
 ## Results
 
 > To be filled from a QEMU run (QNX SDP 8.0, x86_64). Copy the raw `vitals-core` lines into `docs/logs/`.
