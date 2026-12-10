@@ -16,6 +16,8 @@ Code: [`src/vitals-core/`](../src/vitals-core/). Workstream W1, issue #36.
 | `publish.h` | Lock-free hand-over of the state, the ECG and the histogram to slower threads | no | `tests/vitals-core/test_publish.c` |
 | `jitter.h` | Lateness histogram: buckets, percentiles, CSV | no | `tests/vitals-core/test_jitter.c` |
 | `../../tools/jitter-plot.py` | Draws one or more histogram CSV files as an SVG (and PNG) chart | n/a | by hand |
+| `../../tools/linux-compare/main.c` | The same loop on stock Linux, for the comparison | no (Linux) | runs on any Linux host |
+| `../../tools/measure-priorities.sh` | On-target load test for the priorities ([PRIORITIES.md](PRIORITIES.md)) | yes | `sh -n` |
 | `../../tools/core-probe.c` | On-target test client for the `vigil/core` server | yes | syntax only |
 
 Everything that decides something (timing, and later heart rate and alarms) is plain C in a header, with no allocation and a bounded cost per tick. `main.c` only moves data in and out. This is what lets `make test` replay hours of signal on a laptop without QNX.
@@ -250,7 +252,31 @@ slay -s STOP vitals-core     # what "chaos.sh hang vitals-core" will do
 # guardian: no heartbeat for 300 ms -> kill -9 + restart, cause "hang"
 ```
 
-## 11. Checking it on the target
+## 11. QNX vs Linux (issue #44, bonus)
+
+The demo video (2:10) shows the same loop and the same CPU hog on stock Linux, with the two histograms side by side.
+
+`tools/linux-compare` is the vitals-core loop on Linux, as close as it gets: same 4 ms period, same tick phase (middle of the slot), same per-tick work (`core_tick()`: R-peak detection and alarms on a synthetic ECG), same `timing.h` bookkeeping, same 10 µs buckets and the same CSV as `core-probe -H`. Only the wake-up differs: `clock_nanosleep(TIMER_ABSTIME)` under `SCHED_FIFO` 50, the textbook periodic real-time loop on Linux. It can start its own CPU hogs (`-g n`, `SCHED_FIFO` 20 by default, like the QNX demo hog).
+
+```sh
+make linux-compare
+sudo ./build/host/linux-compare -t 60 -l rest                > docs/jitter/linux-rest.csv
+sudo ./build/host/linux-compare -t 60 -l "CPU hog" -g "$(nproc)" > docs/jitter/linux-hog.csv
+tools/jitter-plot.py docs/jitter/qnx-rest.csv docs/jitter/qnx-hog.csv \
+    docs/jitter/linux-rest.csv docs/jitter/linux-hog.csv \
+    -o docs/jitter/qnx-vs-linux.svg --png --title "Same loop, same CPU hog: QNX 8.0 vs Linux"
+```
+
+**For a fair comparison** (the judges will ask):
+
+- Run as root (or with `CAP_SYS_NICE`), so the loop really gets `SCHED_FIFO`. Otherwise the tool says so, and the CSV header records `policy=SCHED_OTHER`.
+- Same machine conditions on both sides: ideally a Linux VM in QEMU with the same number of vCPUs as the QNX VM, or both on the same Raspberry Pi 5. A laptop running Linux natively against QNX in QEMU compares hardware, not operating systems.
+- Same hog: as many busy loops as CPUs, at the same priority (20) on both sides.
+- Note the kernel in the chart title (`uname -r`): a stock Linux kernel and a `PREEMPT_RT` one behave very differently. The point of the comparison is stock Linux.
+
+A smoke run of the tool on a laptop (Linux 6.5, 20 CPUs, without root so under `SCHED_OTHER`, 10 s each) gave p99 ≤ 180 µs at rest, and with 20 busy loops: 31 missed deadlines and a worst lateness of 12.5 ms. That run is not a valid comparison (wrong policy, different hardware), so it is not committed; it only shows that the tool and the chart work.
+
+## 12. Checking it on the target
 
 ```sh
 # on the QNX target, with the binaries in /tmp

@@ -59,8 +59,15 @@ static inline void hist_write_csv(FILE *f, const uint32_t *count, const char *sy
     uint64_t total = 0;
     for (unsigned i = 0; i < VIGIL_HIST_BUCKETS; i++)
         total += count[i];
+    /* The header is space-separated key=value pairs: "CPU hog" -> "CPU_hog"
+     * (jitter-plot.py turns it back into spaces). */
+    char lab[64];
+    snprintf(lab, sizeof lab, "%s", label);
+    for (char *c = lab; *c; c++)
+        if (*c == ' ' || *c == '\t')
+            *c = '_';
     fprintf(f, "# vigil jitter histogram\n");
-    fprintf(f, "# system=%s label=%s ticks=%llu seconds=%.1f max_us=%u\n", system, label,
+    fprintf(f, "# system=%s label=%s ticks=%llu seconds=%.1f max_us=%u\n", system, lab,
             (unsigned long long)total, seconds, max_us);
     fprintf(f, "lower_us,upper_us,count\n");
     for (unsigned i = 0; i < VIGIL_HIST_BUCKETS; i++) {

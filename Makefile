@@ -4,6 +4,7 @@
 #   make ARCH=aarch64le  # QNX aarch64 (Raspberry Pi 5)
 #   make host            # Linux build of the portable parts (guardian, stubs)
 #   make test            # host unit tests (vitals-core timing and clinical logic)
+#   make linux-compare   # the vitals-core loop on Linux, for the jitter comparison
 #   make clean
 
 ARCH    ?= x86_64
@@ -20,7 +21,7 @@ else
 QCC := qcc -Vgcc_ntox86_64
 endif
 
-.PHONY: all host test clean
+.PHONY: all host test linux-compare clean
 # Lets each binary depend on the headers next to its main.c.
 .SECONDEXPANSION:
 all: $(addprefix $(OUT)/,$(QNX_BINS)) $(OUT)/core-probe
@@ -33,6 +34,12 @@ $(OUT)/%: src/%/main.c $$(wildcard src/%/*.h) include/vigil/protocol.h | $(OUT)
 	$(QCC) $(CFLAGS) -o $@ $< -lm
 
 host: $(addprefix build/host/,$(HOST_BINS))
+
+# Same loop, same per-tick work and histogram as vitals-core, on Linux.
+linux-compare: build/host/linux-compare
+build/host/linux-compare: tools/linux-compare/main.c $(wildcard src/vitals-core/*.h) \
+                          include/vigil/protocol.h | build/host
+	$(CC) $(CFLAGS) -pthread -o $@ $< -lm
 
 build/host/%: src/%/main.c include/vigil/protocol.h | build/host
 	$(CC) $(CFLAGS) -o $@ $<
