@@ -3,7 +3,8 @@
 #   make                 # QNX x86_64 (QEMU / VMware target)
 #   make ARCH=aarch64le  # QNX aarch64 (Raspberry Pi 5)
 #   make host            # Linux build of the portable parts (guardian, stubs)
-#   make test            # host unit tests (anomaly detector)
+#   make test            # host unit tests (sensor-rm, anomaly, vitals-core)
+#   make linux-compare   # the vitals-core loop on Linux, for the jitter comparison
 #   make clean
 
 ARCH    ?= x86_64
@@ -20,28 +21,47 @@ else
 QCC := qcc -Vgcc_ntox86_64
 endif
 
-.PHONY: all host test clean
+.PHONY: all host test linux-compare clean
 # Lets each binary depend on the headers next to its main.c.
 .SECONDEXPANSION:
-all: $(addprefix $(OUT)/,$(QNX_BINS))
+all: $(addprefix $(OUT)/,$(QNX_BINS)) $(OUT)/core-probe
+
+# On-target test client for vitals-core's "vigil/core" server.
+$(OUT)/core-probe: tools/core-probe.c src/vitals-core/jitter.h include/vigil/protocol.h | $(OUT)
+	$(QCC) $(CFLAGS) -o $@ $<
 
 $(OUT)/%: src/%/main.c $$(wildcard src/%/*.h) include/vigil/protocol.h | $(OUT)
 	$(QCC) $(CFLAGS) -o $@ $< -lm
 
 host: $(addprefix build/host/,$(HOST_BINS))
 
+# Same loop, same per-tick work and histogram as vitals-core, on Linux.
+linux-compare: build/host/linux-compare
+build/host/linux-compare: tools/linux-compare/main.c $(wildcard src/vitals-core/*.h) \
+                          include/vigil/protocol.h | build/host
+	$(CC) $(CFLAGS) -pthread -o $@ $< -lm
+
 build/host/%: src/%/main.c $$(wildcard src/%/*.h) include/vigil/protocol.h | build/host
 	$(CC) $(CFLAGS) -o $@ $< -lm
 
-TESTS := build/test/test_rpeak build/test/test_rules
+# Host unit tests: every tests/<module>/test_*.c builds to
+# build/test/<module>/test_*, one folder per module so names never clash
+# (anomaly and vitals-core both have a test_rpeak.c, for example).
+TEST_MODULES := sensor-rm anomaly vitals-core
+TESTS := $(foreach m,$(TEST_MODULES),\
+           $(patsubst tests/$(m)/%.c,build/test/$(m)/%,$(wildcard tests/$(m)/test_*.c)))
 
 test: $(TESTS)
 	@for t in $(TESTS); do echo "== $$t"; ./$$t || exit 1; done
 
-build/test/%: tests/anomaly/%.c $$(wildcard src/anomaly/*.h) include/vigil/protocol.h | build/test
-	$(CC) $(CFLAGS) -o $@ $< -lm
+define test_rule
+build/test/$(1)/%: tests/$(1)/%.c $$$$(wildcard tests/$(1)/*.h src/$(1)/*.h) \
+                   include/vigil/protocol.h | build/test/$(1)
+	$$(CC) $$(CFLAGS) -pthread -o $$@ $$< -lm
+endef
+$(foreach m,$(TEST_MODULES),$(eval $(call test_rule,$(m))))
 
-$(OUT) build/host build/test:
+$(OUT) build/host $(addprefix build/test/,$(TEST_MODULES)):
 	mkdir -p $@
 
 clean:
