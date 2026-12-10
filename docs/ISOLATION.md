@@ -69,6 +69,10 @@ Measured on 2026-12-10, QEMU 8.2.2 with KVM, 4 vCPUs, 1 GB, `-overcommit cpu-pm=
 - `core-probe` (W1) saw `vitals-core` publish 250 ECG samples per second in every scenario, with 0 holes and 0 dropped samples.
 - The period is 4 ms, so a worst jitter of 2.9 ms still leaves every tick inside its slot.
 
+### Bonus: killing the driver
+
+`slay -s KILL sensor-rm` 10 times, 6 s apart, same VM and build. `guardian` restarted `sensor-rm` in 0.86 ms median (0.79-1.14 ms). Each kill cost `vitals-core` 1 or 2 samples (16 in total), published as gap markers, and no missed deadline (`missed` stayed at 3 through the 10 kills: those 3 come from one VM timer step before the test, see below). Logs: `sensor-kill9-*.log`.
+
 ### Caveat: timer phase steps in the VM
 
 The run above uses a `vitals-core` built with `TT_RESYNC_PERIODS` set to 1 instead of 50 in `src/vitals-core/timing.h`. No other change. With that value, a tick more than one period late counts the skipped slots as `missed` and restarts the grid. `missed` stayed at 0, so no such step happened during this run.

@@ -58,9 +58,9 @@ All the logic that does not need QNX (signal generation, detection, alarms, jitt
 
 ## Accomplishments that we're proud of
 
-- `missed = 0` while we kill the driver, flood the CPU and crash the AI: *to measure, numbers from docs/ISOLATION.md*
-- Worst-case jitter of the 250 Hz loop: *to measure*
-- Driver restart time after `kill -9`: *to measure*
+- `missed = 0` while the AI spins on all 4 CPUs or crashes 66 times in a row (QEMU, docs/ISOLATION.md). Full `chaos.sh demo`: *to measure*
+- Worst-case jitter of the 250 Hz loop: 798 µs idle, 661 µs with the AI hogging every CPU (4 ms period, QEMU)
+- Driver restart time after `kill -9`: 0.86 ms median (10 kills), 1-2 ECG samples lost per kill
 - An on-device model that beats our own rules, exported to 4 lines of constants.
 - A codelab that takes a newcomer from "hello world on QNX" to a supervised real-time system in 7 steps.
 
