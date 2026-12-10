@@ -61,7 +61,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 | `src/guardian/` | Supervisor: spawns everything, restarts dead processes, times restarts | ✅ v0 (tested on Linux) |
 | `src/anomaly/` | On-device arrhythmia detection (non-critical) | 🚧 stub |
 | `src/telemetry/` | Streams system state to the dashboard | 🚧 stub |
-| `dashboard/` | Live web dashboard: ECG, jitter, restarts, alarms | 🚧 placeholder |
+| `dashboard/` | Live web dashboard (`index.html`) and its host bridge `bridge.js`: TCP 7070 → WebSocket, `--mock` mode without QNX | 🚧 bridge + mock ✅, UI in progress |
 | `tools/chaos/` | Fault injection for the demo | 🚧 v0 script |
 | `docs/` | Architecture, setup, roadmap, demo script, codelab, submission checklist | ✅ |
 
@@ -88,6 +88,8 @@ cat /dev/vigil/vitals   # human-readable snapshot from the resource manager
 
 To work on the portable parts without QNX, run `make host`. It builds `guardian` and the stubs with your Linux compiler.
 
+To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and open <http://localhost:8080/> (see [dashboard/README.md](dashboard/README.md)).
+
 ## QNX technologies used
 
 | QNX feature | Where | Why it matters |
@@ -99,6 +101,13 @@ To work on the portable parts without QNX, run `make host`. It builds `guardian`
 | Real-time scheduling (`SCHED_FIFO`, priorities) | `vitals-core`, `anomaly` | The critical loop beats the AI and the UI, by design. |
 | Microkernel process isolation and fast restart | `guardian` | A fault stays contained, and recovery takes milliseconds. |
 | *(planned)* `slog2`, CPU budget isolation, Raspberry Pi 5 I2C sensor | see roadmap | Production-grade logging, guaranteed CPU budget, a real sensor |
+
+## Tools and third-party software
+
+| Tool | Used for | License |
+|---|---|---|
+| QNX Software Development Platform 8.0 (`qcc`, `mkqnximage`) | Building and running everything on the target | QNX non-commercial license |
+| [Node.js](https://nodejs.org/) ≥ 18 | `dashboard/bridge.js`: TCP → WebSocket bridge and mock stream, on the host. Standard library only, no npm package. | MIT |
 
 ## Team
 
