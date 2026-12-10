@@ -9,7 +9,8 @@
  * so the critical path never depends on the AI. Pipeline:
  *
  *   sensor-rm --devctl 250 Hz--> rpeak.h (R peaks, RR intervals)
- *             --> rules.h (AFib / tachy / brady, confidence) --> report
+ *             --> rules.h (AFib / tachy / brady, confidence)
+ *             --> events.h --MsgSend--> telemetry (on change only)
  *
  * On the host (`make host`) there is no /dev/vigil/vitals: the same
  * pipeline runs on a synthetic ECG (synth.h), e.g. `anomaly --hr 150`.
@@ -29,8 +30,12 @@
 #include "vigil/protocol.h"
 #include "rpeak.h"
 #include "rules.h"
+#include "events.h"
 
-#ifndef __QNX__
+#ifdef __QNX__
+#include <sys/dispatch.h>
+#include <sys/neutrino.h>
+#else
 #include "synth.h"
 #endif
 
@@ -38,6 +43,7 @@
 #define ANOMALY_PRIORITY   10
 #define REOPEN_PERIOD_MS   100
 #define STALE_AFTER_S      5     /* sensor gone longer: forget the old RR */
+#define EVENT_RETRY_MS     500   /* telemetry absent: retry the last state */
 
 static uint64_t now_ns(void)
 {
@@ -150,6 +156,134 @@ static int source_read(source_t *src, vigil_sample_t *s)
 #endif
 
 /* ------------------------------------------------------------------ */
+/* Output: rhythm changes to telemetry (W5 #30)                        */
+/* ------------------------------------------------------------------ */
+
+#ifdef __QNX__
+
+/*
+ * The detector loop never talks to telemetry itself: it drops the newest
+ * event in this one-slot mailbox and goes on. The event thread does the
+ * name_open() / MsgSend(), which can block or fail (telemetry dead, hung,
+ * restarted by guardian), without the loop ever noticing.
+ *
+ * Only the latest event matters: it is the current rhythm. If telemetry
+ * is away, the event thread keeps it and retries every 500 ms, so the
+ * dashboard shows the right state as soon as telemetry is back. An older
+ * change still in the slot is simply replaced.
+ */
+static pthread_mutex_t       g_ev_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t        g_ev_cond;
+static vigil_event_anomaly_t g_ev_slot;
+static int                   g_ev_full;
+
+static void *event_thread(void *arg)
+{
+    (void)arg;
+    vigil_event_anomaly_t cur;
+    int unsent = 0, coid = -1, warned = 0;
+
+    for (;;) {
+        pthread_mutex_lock(&g_ev_lock);
+        if (unsent && !g_ev_full) {
+            struct timespec until;
+            clock_gettime(CLOCK_MONOTONIC, &until);
+            until.tv_nsec += (long)EVENT_RETRY_MS * 1000000L;
+            until.tv_sec  += until.tv_nsec / 1000000000L;
+            until.tv_nsec %= 1000000000L;
+            pthread_cond_timedwait(&g_ev_cond, &g_ev_lock, &until);
+        } else {
+            while (!g_ev_full)
+                pthread_cond_wait(&g_ev_cond, &g_ev_lock);
+        }
+        if (g_ev_full) {
+            cur = g_ev_slot;
+            g_ev_full = 0;
+            unsent = 1;
+        }
+        pthread_mutex_unlock(&g_ev_lock);
+        if (!unsent)
+            continue;
+
+        if (coid == -1) {
+            coid = name_open(VIGIL_TELEMETRY_NAME, 0);
+            if (coid == -1) {
+                if (!warned)
+                    fprintf(stderr, "anomaly: no %s yet (%s), will retry\n",
+                            VIGIL_TELEMETRY_NAME, strerror(errno));
+                warned = 1;
+                continue;
+            }
+            fprintf(stderr, "anomaly: events to %s\n", VIGIL_TELEMETRY_NAME);
+            warned = 0;
+        }
+
+        /* Contract (protocol.h): at most 1 ms blocked, send and reply
+         * phases included. telemetry replies as soon as it has copied. */
+        uint64_t timeout = VIGIL_EVENT_TIMEOUT_NS;
+        TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY,
+                     NULL, &timeout, NULL);
+        if (MsgSend(coid, &cur, sizeof cur, NULL, 0) == -1) {
+            fprintf(stderr, "anomaly: event to %s failed (%s), reconnecting\n",
+                    VIGIL_TELEMETRY_NAME, strerror(errno));
+            name_close(coid);
+            coid = -1;
+            continue;                  /* keep cur, retry in 500 ms */
+        }
+        unsent = 0;
+    }
+    return NULL;
+}
+
+static void events_start(void)
+{
+    pthread_condattr_t ca;
+    pthread_condattr_init(&ca);
+    pthread_condattr_setclock(&ca, CLOCK_MONOTONIC);
+    pthread_cond_init(&g_ev_cond, &ca);
+    pthread_condattr_destroy(&ca);
+
+    /* Inherits SCHED_OTHER 10 from main: as unimportant as the detector. */
+    pthread_t tid;
+    int rc = pthread_create(&tid, NULL, event_thread, NULL);
+    if (rc != 0)
+        fprintf(stderr, "anomaly: no event thread (%s), detections stay local\n",
+                strerror(rc));
+}
+
+/* Called by the loop. Never blocks for more than a mutex hand-over. */
+static void event_post(const vigil_event_anomaly_t *ev)
+{
+    pthread_mutex_lock(&g_ev_lock);
+    g_ev_slot = *ev;
+    g_ev_full = 1;
+    pthread_cond_signal(&g_ev_cond);
+    pthread_mutex_unlock(&g_ev_lock);
+}
+
+#else /* host: no telemetry, print the line telemetry would stream */
+
+static void events_start(void) {}
+
+static void event_post(const vigil_event_anomaly_t *ev)
+{
+    char line[192];
+    event_anomaly_json(ev, line, sizeof line);
+    printf("anomaly: event %s\n", line);
+    fflush(stdout);
+}
+
+#endif
+
+static void report_rhythm(const rules_t *r)
+{
+    vigil_event_anomaly_t ev;
+    event_anomaly_make(&ev, r->state, r->confidence,
+                       r->state == RHYTHM_UNKNOWN ? 0 : r->f.hr_bpm, now_ns());
+    event_post(&ev);
+}
+
+/* ------------------------------------------------------------------ */
 
 static void set_low_priority(void)
 {
@@ -176,6 +310,9 @@ int main(int argc, char **argv)
     rules_t rules;
     rules_init(&rules);
 
+    events_start();
+    report_rhythm(&rules);          /* once at start: "Learning" */
+
     uint64_t next  = now_ns() + VIGIL_PERIOD_NS;
     uint64_t last_seq = 0, lost = 0;
     unsigned ticks = 0, missing_ticks = 0;
@@ -197,15 +334,20 @@ int main(int argc, char **argv)
             uint32_t rr;
             if (rpeak_feed(&det, s.t_ns, s.ecg_uv, &rr) && rr
                 && rules_feed(&rules, rr)) {
-                /* Report on change only (telemetry event comes with #30). */
+                /* Report on change only. */
                 printf("anomaly: rhythm -> %s (confidence %.2f)\n",
                        rhythm_label(rules.state), rules.confidence);
                 fflush(stdout);
+                report_rhythm(&rules);
             }
         } else {
             lost++;
-            if (++missing_ticks == STALE_AFTER_S * VIGIL_SAMPLE_HZ)
+            if (++missing_ticks == STALE_AFTER_S * VIGIL_SAMPLE_HZ) {
+                int was_known = rules.state != RHYTHM_UNKNOWN;
                 rules_reset(&rules);
+                if (was_known)
+                    report_rhythm(&rules);   /* back to "Learning" */
+            }
         }
 
         if (++ticks == VIGIL_SAMPLE_HZ) {
