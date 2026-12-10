@@ -10,8 +10,10 @@
  *   devctl(fd, DCMD_VIGIL_SET_SCENARIO, ...) same as echo, in binary
  *
  * The patient is synthetic (see scenario.h) so the demo runs on QEMU
- * without hardware. -s picks the clinical scenario at startup (default:
- * normal). A real I2C sensor (e.g. MAX30102 on a Raspberry Pi 5) can
+ * without hardware. Its state lives in shared memory (see state.h): when
+ * guardian restarts a killed sensor-rm, the patient carries on unchanged.
+ * -s forces a fresh patient in the given scenario; without -s we resume the
+ * saved one, or start "normal". A real I2C sensor (e.g. MAX30102 on a Raspberry Pi 5) can
  * replace vigil_fill_sample() later.
  *
  * Samples sit on a fixed 250 Hz grid derived from CLOCK_MONOTONIC: every
@@ -33,6 +35,7 @@
 
 #include "vigil/protocol.h"
 #include "scenario.h"
+#include "state.h"
 
 /* One resource manager, two paths: each resmgr_attach() gets its own I/O
  * handlers and attributes (permissions), but they share this process. */
@@ -43,8 +46,10 @@ static iofunc_attr_t          dev_attr;
 static iofunc_attr_t          ctl_attr;
 static vigil_sample_t         g_last;     /* sample of the current period */
 /* No lock needed: a single thread runs dispatch_block()/dispatch_handler(),
- * so read and devctl handlers never run at the same time. */
-static scen_gen_t             g_patient;
+ * so read and devctl handlers never run at the same time. Points into the
+ * shared state, or to g_local_patient if shared memory is unavailable. */
+static scen_gen_t            *g_patient;
+static scen_gen_t             g_local_patient;
 
 static uint64_t now_ns(void)
 {
@@ -69,7 +74,7 @@ static void vigil_fill_sample(vigil_sample_t *s)
     if (seq != g_last.seq) {
         g_last.seq  = seq;
         g_last.t_ns = seq * VIGIL_PERIOD_NS;
-        scen_sample(&g_patient, (double)g_last.t_ns / 1e9, &g_last);
+        scen_sample(g_patient, (double)g_last.t_ns / 1e9, &g_last);
     }
     *s = g_last;
 }
@@ -116,10 +121,10 @@ static int reply_line(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb,
 
 static void set_scenario(vigil_scenario_t sc)
 {
-    if (sc != g_patient.scenario)
+    if (sc != g_patient->scenario)
         fprintf(stderr, "sensor-rm: scenario %s -> %s\n",
-                scen_name(g_patient.scenario), scen_name(sc));
-    scen_set(&g_patient, sc);
+                scen_name(g_patient->scenario), scen_name(sc));
+    scen_set(g_patient, sc);
 }
 
 /* cat /dev/vigil/ctl: the active scenario. */
@@ -132,7 +137,7 @@ static int ctl_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
         return ENOSYS;
 
     char line[32];
-    int len = snprintf(line, sizeof line, "%s\n", scen_name(g_patient.scenario));
+    int len = snprintf(line, sizeof line, "%s\n", scen_name(g_patient->scenario));
     return reply_line(ctp, msg, ocb, line, len);
 }
 
@@ -211,6 +216,7 @@ static void usage(const char *prog)
 int main(int argc, char **argv)
 {
     vigil_scenario_t scenario = VIGIL_SCEN_NORMAL;
+    int forced = 0;
     int opt;
     while ((opt = getopt(argc, argv, "s:h")) != -1) {
         int sc;
@@ -222,6 +228,7 @@ int main(int argc, char **argv)
                 return 2;
             }
             scenario = (vigil_scenario_t)sc;
+            forced   = 1;
             break;
         case 'h':
             usage(argv[0]);
@@ -231,7 +238,29 @@ int main(int argc, char **argv)
             return 2;
         }
     }
-    scen_init(&g_patient, scenario, now_ns());
+
+    /* Before resmgr_attach(): the first client must already get the
+     * resumed patient. */
+    int resumed = 0;
+    sensor_state_t *st = state_map(VIGIL_STATE_SHM, &resumed);
+    if (st == NULL) {
+        fprintf(stderr, "sensor-rm: no shared memory (%s), the patient will "
+                "not survive a restart\n", strerror(errno));
+        g_patient = &g_local_patient;
+    } else {
+        g_patient = &st->gen;
+    }
+    if (resumed && !forced) {
+        scenario = g_patient->scenario;
+        fprintf(stderr, "sensor-rm: resuming patient (scenario: %s)\n",
+                scen_name(scenario));
+    } else {
+        if (st)
+            st->magic = 0;
+        scen_init(g_patient, scenario, now_ns());
+        if (st)
+            state_mark_valid(st);
+    }
 
     /*
      * Real-time priority. While it serves a message, QNX runs the thread at
