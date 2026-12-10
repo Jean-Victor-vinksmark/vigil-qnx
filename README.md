@@ -55,7 +55,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 
 | Path | What it is | Status |
 |---|---|---|
-| `include/vigil/protocol.h` | Shared types: `vigil_sample_t`, `DCMD_VIGIL_GET_SAMPLE`, constants | ✅ v0 |
+| `include/vigil/protocol.h` | Shared types: `vigil_sample_t`, `vigil_scenario_t`, `DCMD_VIGIL_GET_SAMPLE` / `SET_SCENARIO`, `vigil/core` messages, constants | ✅ v0 |
 | `src/sensor-rm/` | Resource manager serving `/dev/vigil/vitals` (synthetic ECG, SpO2, BP) | ✅ v0 skeleton |
 | `src/vitals-core/` | 250 Hz critical loop: timer pulses, `devctl`, jitter / deadline stats | ✅ v0 skeleton |
 | `src/guardian/` | Supervisor: spawns everything, restarts dead processes, times restarts | ✅ v0 (tested on Linux) |
@@ -63,6 +63,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 | `src/telemetry/` | Streams system state to the dashboard | 🚧 stub |
 | `dashboard/` | Live web dashboard: ECG, jitter, restarts, alarms | 🚧 placeholder |
 | `tools/chaos/` | Fault injection for the demo | 🚧 v0 script |
+| `tools/core-probe.c`, `tools/jitter-plot.py`, `tools/linux-compare/`, `tools/measure-priorities.sh` | `vigil/core` client, jitter charts, QNX vs Linux comparison, load test | ✅ |
 | `docs/` | Architecture, setup, roadmap, demo script, codelab, submission checklist | ✅ |
 
 ## Quick start
@@ -87,6 +88,29 @@ cat /dev/vigil/vitals   # human-readable snapshot from the resource manager
 ```
 
 To work on the portable parts without QNX, run `make host`. It builds `guardian` and the stubs with your Linux compiler.
+
+### Choosing the patient's condition
+
+`sensor-rm` plays one clinical scenario at a time: `normal`, `tachy`, `brady`, `afib`, `desat` or `asystole`. The trace carries realistic artefacts (breathing, 50 Hz hum, white noise); `-n 0` turns them off for tests. Pick the scenario at startup with `sensor-rm -s afib`, or switch it live:
+
+```sh
+echo afib > /dev/vigil/ctl    # the ECG becomes irregular within a second
+cat /dev/vigil/ctl            # -> afib
+echo bogus > /dev/vigil/ctl   # rejected with EINVAL, the driver keeps running
+```
+
+From C, use `devctl()` on a descriptor opened for writing on the control path:
+
+```c
+#include <fcntl.h>
+#include <devctl.h>
+#include "vigil/protocol.h"
+
+int fd = open(VIGIL_CTL_PATH, O_WRONLY);
+uint32_t sc = VIGIL_SCEN_TACHY;
+int err = devctl(fd, DCMD_VIGIL_SET_SCENARIO, &sc, sizeof sc, NULL);
+/* err == EOK, or EINVAL for an unknown scenario */
+```
 
 ## QNX technologies used
 
@@ -113,6 +137,8 @@ Built by five students from Epitech Bénin:
 ## Docs
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [vitals-core: the critical loop in detail](docs/VITALS-CORE.md)
+- [Priorities and CPU budget](docs/PRIORITIES.md)
 - [Setup: QNX SDP 8.0, QEMU, Raspberry Pi 5](docs/SETUP.md)
 - [Roadmap and task split](docs/ROADMAP.md)
 - [Demo video script](docs/DEMO.md)

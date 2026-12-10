@@ -42,7 +42,11 @@ typedef struct { scen_gen_t g; } patient_t;
 static inline void patient_init(patient_t *p, int scen, uint64_t seed, double noise)
 {
     scen_init(&p->g, (vigil_scenario_t)scen, seed);
+#ifdef SCEN_WHITE_UV        /* noise_gain arrived with W2's noise (#53) */
     p->g.noise_gain = noise;
+#else
+    (void)noise;
+#endif
 }
 static inline void patient_set(patient_t *p, int scen)
 {
@@ -52,6 +56,9 @@ static inline void patient_sample(patient_t *p, double t_s, vigil_sample_t *s)
 {
     scen_sample(&p->g, t_s, s);
 }
+/* The patient's true current values (what the monitor tries to measure). */
+static inline double patient_hr(const patient_t *p)   { return p->g.hr_bpm; }
+static inline double patient_spo2(const patient_t *p) { return p->g.spo2; }
 
 #else
 /* ---- fallback generator ---------------------------------------------- */
@@ -119,6 +126,9 @@ static inline double p_beat_mv(double x)                 /* x: s since R */
          + p_gauss(x, 0, 0.008, 1.2) - p_gauss(x, 0.017, 0.007, 0.25)
          + p_gauss(x, 0.22, 0.04, 0.35);
 }
+
+static inline double patient_hr(const patient_t *p)   { return p->hr; }
+static inline double patient_spo2(const patient_t *p) { return p->spo2; }
 
 static inline void patient_sample(patient_t *p, double t, vigil_sample_t *s)
 {

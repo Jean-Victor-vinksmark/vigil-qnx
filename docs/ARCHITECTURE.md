@@ -15,13 +15,14 @@
 | Process | Role | Priority / policy | Criticality | Talks to |
 |---|---|---|---|---|
 | `sensor-rm` | Resource manager at `/dev/vigil/vitals`. Produces samples (synthetic now; MAX30102 over I2C on the Pi later). | SCHED_FIFO 52 (just above the core, so it answers the core's request without delay) | Critical | Served to `vitals-core` and `anomaly` |
-| `vitals-core` | 250 Hz loop: fetches a sample, detects R-peaks, computes HR, evaluates alarms, measures jitter | SCHED_FIFO 50 | **Critical** | `sensor-rm` (devctl), `telemetry` (state) |
+| `vitals-core` | 250 Hz loop: fetches a sample, detects R-peaks, computes HR, evaluates alarms, measures jitter. Helper threads: link (50), guardian link (50), report (49), `vigil/core` server (client's priority) | SCHED_FIFO 50 | **Critical** | `sensor-rm` (devctl), `telemetry` (state), `guardian` (heartbeats) |
 | `guardian` | Spawns everything, detects death or hang, restarts, logs restart latency | SCHED_FIFO 60 | Critical | All processes |
-| `anomaly` | On-device arrhythmia detection (rules, then a tiny model) | SCHED_OTHER / low | Non-critical | `sensor-rm` (read), `telemetry` |
-| `telemetry` | Aggregates state and streams JSON to the host | Low | Non-critical | Everyone → host dashboard |
+| `telemetry` | Aggregates state and streams JSON to the host | SCHED_FIFO 30 (above the demo CPU hog, so the dashboard stays live) | Non-critical | Everyone → host dashboard |
+| CPU hog (`chaos.sh`) | Demo load | SCHED_FIFO 20 | Non-critical | - |
+| `anomaly` | On-device arrhythmia detection (rules, then a tiny model) | SCHED_OTHER 10 | Non-critical | `sensor-rm` (read), `telemetry` |
 | `dashboard` | Web UI on the host: ECG trace, jitter gauge, restarts, alarms | n/a (host) | n/a | `telemetry` over TCP |
 
-> Priorities are a first draft. Workstream W1 tunes them and documents the final values.
+> Final values, reasons, the decision on CPU partitions (not available in QNX 8.0, not needed) and the measurements under load: [PRIORITIES.md](PRIORITIES.md).
 
 ## 3. Interfaces
 

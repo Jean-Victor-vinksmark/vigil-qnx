@@ -55,13 +55,34 @@ static void sim_run(sim_t *s, uint64_t n, int lost)
     }
 }
 
-/* Ticks until `flag` is raised, or UINT64_MAX within `max_s`. */
+/* Has the patient's true value crossed the alarm threshold? How fast the
+ * generator ramps HR or SpO2 after a scenario switch is the patient's
+ * physiology, not the monitor's latency, so alarm delays are measured from
+ * the moment the true value crosses the threshold. */
+static int crossed(const sim_t *s, uint32_t flag)
+{
+    switch (flag) {
+    case VIGIL_ALM_HR_HIGH:  return patient_hr(&s->p) > 140.0;
+    case VIGIL_ALM_HR_LOW:   return patient_hr(&s->p) < 40.0;
+    case VIGIL_ALM_SPO2_LOW: return patient_spo2(&s->p) < 90.0;
+    default:                 return 1;     /* asystole: from the switch     */
+    }
+}
+
+/* Seconds from the threshold crossing until `flag` is raised, 1e9 if it is
+ * not raised within `max_s` of the crossing (or the value never crosses
+ * within 60 s). */
 static double sim_until(sim_t *s, uint32_t flag, double max_s)
 {
-    for (uint64_t i = 0; i < (uint64_t)(max_s * HZ); i++) {
+    uint64_t cross = UINT64_MAX;
+    for (uint64_t i = 0; i < (uint64_t)(60 * HZ); i++) {
         sim_run(s, 1, 0);
+        if (cross == UINT64_MAX && crossed(s, flag))
+            cross = i;
         if (s->c.alarms.flags & flag)
-            return (double)(i + 1) / HZ;
+            return cross == UINT64_MAX ? 0 : (double)(i + 1 - cross) / HZ;
+        if (cross != UINT64_MAX && i - cross > (uint64_t)(max_s * HZ))
+            break;
     }
     return 1e9;
 }
@@ -70,7 +91,7 @@ struct expect {
     int         scen;
     uint32_t    flag;
     unsigned    level;
-    double      max_s;             /* after the switch                       */
+    double      max_s;             /* after the true value crosses the threshold */
     uint32_t    allowed;           /* other flags that may come with it      */
 };
 
@@ -107,7 +128,7 @@ static void test_scenarios(void)
             CHECK(extra == 0, "%s seed %llu: unexpected flags 0x%x",
                   p_names[ex[i].scen], (unsigned long long)seed, extra);
         }
-        printf("  normal -> %-8s  %-6s alarm after %.1f s at worst (5 seeds, max %.0f s)\n",
+        printf("  normal -> %-8s  %-6s alarm %.1f s after the threshold at worst (5 seeds, max %.0f s)\n",
                p_names[ex[i].scen], alarms_level_name(ex[i].level), worst, ex[i].max_s);
     }
 

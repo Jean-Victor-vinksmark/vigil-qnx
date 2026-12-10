@@ -59,7 +59,7 @@ def read_csv(path):
     if not rows:
         sys.exit(f"{path}: no histogram rows")
     total = sum(n for _, _, n in rows)
-    label = meta.get("label", os.path.splitext(os.path.basename(path))[0])
+    label = meta.get("label", os.path.splitext(os.path.basename(path))[0]).replace("_", " ")
     system = meta.get("system", "")
     name = f"{system} {label}".strip() if system and system not in label else label
     return {"name": name, "rows": rows, "total": total, "meta": meta}
@@ -77,11 +77,21 @@ def percentile(series, q):
 
 
 def max_us(series):
+    """Upper edge of the last non-empty bucket (4000 for the overflow one)."""
     last = 0
     for lo, hi, n in series["rows"]:
         if n:
-            last = hi
+            last = hi if hi is not None else lo
     return last
+
+
+def max_text(series):
+    overflow = series["rows"][-1][1] is None and series["rows"][-1][2] > 0
+    if overflow:
+        m = series["meta"].get("max_us")
+        return f"{m} µs" if m and m.isdigit() and int(m) >= 4000 else "≥ 4000 µs"
+    m = max_us(series)
+    return f"< {m} µs" if m else "0"
 
 
 def fmt_us(v):
@@ -200,7 +210,7 @@ def svg_chart(series, title, xmax):
         yy = ty + 22 * (i + 1)
         cells = [s["name"], str(s["total"]), fmt_us(percentile(s, 0.5)),
                  fmt_us(percentile(s, 0.99)), fmt_us(percentile(s, 0.999)),
-                 f"< {max_us(s)} µs" if max_us(s) else "0"]
+                 max_text(s)]
         for cx, c in zip(cols, cells):
             out.append(f'<text x="{cx}" y="{yy}" fill="{TEXT}">{escape(c)}</text>')
     out.append("</svg>")
@@ -258,7 +268,7 @@ def main():
     for s in series:
         print(f"| {s['name']} | {s['total']} | {fmt_us(percentile(s, 0.5))} | "
               f"{fmt_us(percentile(s, 0.99))} | {fmt_us(percentile(s, 0.999))} | "
-              f"< {max_us(s)} µs |")
+              f"{max_text(s)} |")
 
 
 if __name__ == "__main__":
