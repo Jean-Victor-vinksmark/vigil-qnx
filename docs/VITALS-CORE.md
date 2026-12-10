@@ -112,8 +112,8 @@ Results of `make test` (120 s per run, 20 s warm-up, 5 random seeds, against `se
 | brady | 35 bpm | 35 bpm | 35 ± 2 |
 | afib | 85–122 bpm, irregular | 85–122 bpm, irregular | stays near ~100 |
 | asystole | 0 beats in 5 × 300 s | 0 beats in 5 × 300 s | no false beat |
-| normal → brady | HR < 40 after 6.2 s | | |
-| normal → tachy | HR > 140 after 5.0 s | | |
+| normal → brady | measured HR < 40 3.9 s after the patient's true HR | | < 7 s |
+| normal → tachy | measured HR > 140 2.8 s after the patient's true HR | | < 5 s |
 | 2 samples lost every 0.5 s (`chaos.sh storm`) | HR unchanged | | 72 / 150 / 35 ± 2 |
 | 300 ms outage every 5 s | HR unchanged | | 72 ± 2 |
 
@@ -140,13 +140,13 @@ Design choices:
 - **HR alarms are held during an asystole**: the HR is then the last known value and means nothing.
 - **AFib raises nothing here**: spotting an irregular rhythm is the job of the AI (`anomaly`), which is non-critical by design.
 
-Results of `make test` (5 random seeds each, with noise, against `sensor-rm`'s generator):
+Results of `make test` (5 random seeds each, with noise, against `sensor-rm`'s generator). Delays are counted from the moment the patient's *true* value crosses the threshold: how fast the generator ramps the HR after a scenario switch is physiology, not monitor latency.
 
 | Check | Result | Criterion |
 |---|---|---|
-| normal → tachy | `HR_HIGH` (MEDIUM) after 7.0 s at worst | < 10 s |
-| normal → brady | `HR_LOW` (MEDIUM) after 8.4 s at worst | < 10 s |
-| normal → desat | `SPO2_LOW` (MEDIUM) after 9.0 s at worst. Never `SPO2_CRIT`: the scenario stops at 85.0 %. | < 10 s |
+| normal → tachy | `HR_HIGH` (MEDIUM) 5.0 s at worst after the true HR passes 140 | < 10 s |
+| normal → brady | `HR_LOW` (MEDIUM) 6.4 s at worst after the true HR drops below 40 | < 10 s |
+| normal → desat | `SPO2_LOW` (MEDIUM) 1.1 s at worst after the true SpO2 drops below 90 %. Never `SPO2_CRIT`: the scenario stops at 85.0 %. | < 10 s |
 | normal → asystole | `ASYSTOLE` (HIGH) after 3.8 s at worst | 4 s after the last beat |
 | normal → afib, 2 min | no alarm | |
 | normal with noise | no alarm in 5 × 5 min | none for 5 min |

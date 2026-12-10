@@ -122,23 +122,29 @@ static void test_to_asystole(void)
     CHECK(rpeak_ms_since_beat(&d, (uint64_t)((100.0 + 90) * 1e9)) > 55000, "since beat");
 }
 
-/* Scenario switches: how long until the HR shows the new rhythm. */
+/* Scenario switches: how long after the patient's true HR crosses the
+ * threshold until the measured HR does too. (How fast the generator ramps
+ * the HR is the patient's physiology, not the detector's latency.) */
 static double time_to(int from, int to, unsigned lo, unsigned hi)
 {
     patient_t p;
     rpeak_t d;
     patient_init(&p, from, 3, 1.0);
     rpeak_init(&d);
-    for (uint64_t k = 0; k < 60 * HZ; k++) {
+    uint64_t cross = UINT64_MAX;
+    for (uint64_t k = 0; k < 80 * HZ; k++) {
         vigil_sample_t s;
         if (k == 20 * HZ)
             patient_set(&p, to);
         patient_tick(&p, 100.0, k, &s);
+        double true_hr = patient_hr(&p);
+        if (k >= 20 * HZ && cross == UINT64_MAX && true_hr >= lo && true_hr <= hi)
+            cross = k;
         uint32_t rr;
         rpeak_feed(&d, s.t_ns, s.ecg_uv, &rr);
         unsigned hr = rpeak_hr_bpm(&d);
-        if (k >= 20 * HZ && hr >= lo && hr <= hi)
-            return (double)(k - 20 * HZ) / HZ;
+        if (cross != UINT64_MAX && hr >= lo && hr <= hi)
+            return (double)(k - cross) / HZ;
     }
     return 1e9;
 }
@@ -147,10 +153,10 @@ static void test_switch(void)
 {
     double tb = time_to(P_NORMAL, P_BRADY, 0, 39);
     double tt = time_to(P_NORMAL, P_TACHY, 141, 300);
-    printf("  normal -> brady: HR < 40 after %.1f s;  normal -> tachy: HR > 140 after %.1f s\n",
-           tb, tt);
-    CHECK(tb < 8.0, "brady shows after %.1f s", tb);
-    CHECK(tt < 6.0, "tachy shows after %.1f s", tt);
+    printf("  normal -> brady: measured HR < 40 %.1f s after the true HR;  "
+           "normal -> tachy: > 140 %.1f s after\n", tb, tt);
+    CHECK(tb < 7.0, "brady shows %.1f s after the true HR", tb);
+    CHECK(tt < 5.0, "tachy shows %.1f s after the true HR", tt);
 }
 
 /* chaos.sh storm: 2 samples lost every 0.5 s (125 samples). */
