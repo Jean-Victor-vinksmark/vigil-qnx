@@ -55,14 +55,15 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 
 | Path | What it is | Status |
 |---|---|---|
-| `include/vigil/protocol.h` | Shared types: `vigil_sample_t`, `vigil_scenario_t`, `DCMD_VIGIL_GET_SAMPLE` / `SET_SCENARIO`, constants | ✅ v0 |
-| `src/sensor-rm/` | Resource manager serving `/dev/vigil/vitals` (synthetic ECG, SpO2, BP) and `/dev/vigil/ctl` (clinical scenario) | ✅ v0 skeleton |
+| `include/vigil/protocol.h` | Shared types: `vigil_sample_t`, `vigil_scenario_t`, `DCMD_VIGIL_GET_SAMPLE` / `SET_SCENARIO`, `vigil/core` messages, constants | ✅ v0 |
+| `src/sensor-rm/` | Resource manager serving `/dev/vigil/vitals` (synthetic ECG, SpO2, BP) | ✅ v0 skeleton |
 | `src/vitals-core/` | 250 Hz critical loop: timer pulses, `devctl`, jitter / deadline stats | ✅ v0 skeleton |
 | `src/guardian/` | Supervisor: spawns everything, restarts dead processes, times restarts | ✅ v0 (tested on Linux) |
 | `src/anomaly/` | On-device arrhythmia detection (non-critical) | 🚧 stub |
 | `src/telemetry/` | Streams system state to the dashboard | 🚧 stub |
 | `dashboard/` | Live web dashboard: ECG, jitter, restarts, alarms | 🚧 placeholder |
 | `tools/chaos/` | Fault injection for the demo | 🚧 v0 script |
+| `tools/core-probe.c`, `tools/jitter-plot.py`, `tools/linux-compare/`, `tools/measure-priorities.sh` | `vigil/core` client, jitter charts, QNX vs Linux comparison, load test | ✅ |
 | `docs/` | Architecture, setup, roadmap, demo script, codelab, submission checklist | ✅ |
 
 ## Quick start
@@ -136,6 +137,8 @@ Built by five students from Epitech Bénin:
 ## Docs
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [vitals-core: the critical loop in detail](docs/VITALS-CORE.md)
+- [Priorities and CPU budget](docs/PRIORITIES.md)
 - [Setup: QNX SDP 8.0, QEMU, Raspberry Pi 5](docs/SETUP.md)
 - [Roadmap and task split](docs/ROADMAP.md)
 - [Demo video script](docs/DEMO.md)

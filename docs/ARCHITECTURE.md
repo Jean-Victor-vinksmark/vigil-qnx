@@ -15,13 +15,14 @@
 | Process | Role | Priority / policy | Criticality | Talks to |
 |---|---|---|---|---|
 | `sensor-rm` | Resource manager at `/dev/vigil/vitals`. Produces samples (synthetic now; MAX30102 over I2C on the Pi later). | SCHED_FIFO 52 (just above the core, so it answers the core's request without delay) | Critical | Served to `vitals-core` and `anomaly` |
-| `vitals-core` | 250 Hz loop: fetches a sample, detects R-peaks, computes HR, evaluates alarms, measures jitter | SCHED_FIFO 50 | **Critical** | `sensor-rm` (devctl), `telemetry` (state) |
+| `vitals-core` | 250 Hz loop: fetches a sample, detects R-peaks, computes HR, evaluates alarms, measures jitter. Helper threads: link (50), guardian link (50), report (49), `vigil/core` server (client's priority) | SCHED_FIFO 50 | **Critical** | `sensor-rm` (devctl), `telemetry` (state), `guardian` (heartbeats) |
 | `guardian` | Spawns everything, detects death or hang, restarts, logs restart latency | SCHED_FIFO 60 | Critical | All processes |
-| `anomaly` | On-device arrhythmia detection (rules, then a tiny model) | SCHED_OTHER / low | Non-critical | `sensor-rm` (read), `telemetry` |
-| `telemetry` | Aggregates state and streams JSON to the host | Low | Non-critical | Everyone → host dashboard |
+| `telemetry` | Aggregates state and streams JSON to the host | SCHED_FIFO 30 (above the demo CPU hog, so the dashboard stays live) | Non-critical | Everyone → host dashboard |
+| CPU hog (`chaos.sh`) | Demo load | SCHED_FIFO 20 | Non-critical | - |
+| `anomaly` | On-device arrhythmia detection (rules, then a tiny model) | SCHED_OTHER 10 | Non-critical | `sensor-rm` (read), `telemetry` |
 | `dashboard` | Web UI on the host: ECG trace, jitter gauge, restarts, alarms | n/a (host) | n/a | `telemetry` over TCP |
 
-> Priorities are a first draft. Workstream W1 tunes them and documents the final values.
+> Final values, reasons, the decision on CPU partitions (not available in QNX 8.0, not needed) and the measurements under load: [PRIORITIES.md](PRIORITIES.md).
 
 ## 3. Interfaces
 
@@ -33,22 +34,22 @@
 
 `vigil_sample_t` is defined in `include/vigil/protocol.h`. **Any change to it must be agreed by the whole team** because every process depends on it.
 
-### 3.2 `vitals-core` → `telemetry` (to define, W2/W4)
+### 3.2 `vitals-core` → `telemetry` (W1 #40, contract #19)
 
-The proposal is that `vitals-core` registers a name with `name_attach("vigil/core")`, and `telemetry` sends a `GET_STATE` message at 20 Hz to get:
+`vitals-core` registers the name `vigil/core` with `name_attach()`. `telemetry` sends a `VIGIL_MSG_CORE_GET_STATE` message at 20 Hz and gets back the state snapshot plus every ECG sample since its previous request (up to 2 s):
 
 ```c
-typedef struct {
-    uint64_t seq;
-    int32_t  ecg_uv;
-    uint16_t hr_bpm;
-    uint8_t  alarm;            /* vigil_alarm_t */
-    uint32_t worst_jitter_us;  /* over the last second */
-    uint64_t missed_total;
-} vigil_core_state_t;
+vigil_core_msg_t req = { .type = VIGIL_MSG_CORE_GET_STATE,
+                         .max_ecg = VIGIL_ECG_BATCH_MAX,
+                         .ecg_after = last_tick_received };
+MsgSend(coid, &req, sizeof req, &reply, sizeof reply);
+/* reply.state: hr_bpm, spo2_x10, alarm, alarm_flags, worst_jitter_us,
+ *              missed_total, samples_lost, ...
+ * reply.ecg[0 .. ecg_count-1]: one value per tick from tick ecg_first,
+ *              VIGIL_ECG_GAP where the sensor was gone */
 ```
 
-The ECG trace for the dashboard comes from a small ring buffer that is sent in batches.
+The structures are in `include/vigil/protocol.h`; the field-by-field description and the client rules are in [VITALS-CORE.md](VITALS-CORE.md) §8. The loop hands its state to the server thread through a sequence lock and a ring buffer, so a slow or spamming client can never delay a tick.
 
 ### 3.3 `telemetry` → `dashboard` (W4)
 
@@ -68,7 +69,8 @@ Each supervised process sends a pulse to `guardian` every 100 ms. If no pulse ar
 
 | Fault injected | Expected behaviour |
 |---|---|
-| `kill -9 sensor-rm` | `vitals-core` gets an error from `devctl` and reopens the device. `guardian` restarts the driver in under 1 ms. At most a couple of samples are lost, and the gap is shown on the dashboard. |
+| `kill -9 sensor-rm` | `vitals-core` gets an error from `devctl`, holds the last sample and hands the reconnection to its link thread, so the loop never blocks. `guardian` restarts the driver in under 1 ms. A few samples are counted in `samples_lost` (not in `missed`), and the gap is shown on the dashboard. See [VITALS-CORE.md](VITALS-CORE.md) §5. |
+| `sensor-rm` hung (`SIGSTOP`) | `devctl` is bounded by `TimerTimeout()` and returns `ETIMEDOUT` after 1 ms. Same path as above. |
 | Sensor crash storm (50 kills) | Same as above, repeated. `missed` stays at 0 for the core's own timing. |
 | CPU hog in a non-critical process | `vitals-core` jitter stays bounded thanks to its priority. The AI slows down, the heart loop doesn't. |
 | `anomaly` crash / infinite loop | Restarted by `guardian`. The alarms from `vitals-core` are unaffected. |
