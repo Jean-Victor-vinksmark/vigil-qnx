@@ -23,7 +23,7 @@
   </style>
 </head>
 <body>
-  <header><strong>VIGIL</strong><span class="label">QNX OS 8.0 · disconnected</span></header>
+  <header><strong>VIGIL</strong><span class="label" id="link">QNX OS 8.0 · disconnected</span></header>
   <main>
     <section class="panel"><div class="label">ECG lead II</div><canvas id="ecg"></canvas></section>
     <aside class="panel">
@@ -33,5 +33,53 @@
     </aside>
     <section class="panel" style="grid-column:1/-1"><div class="label">Restarts timeline</div><ul id="restarts"></ul></section>
   </main>
+  <script>
+    /* Live link to dashboard/bridge.js (W4 #23). Format: docs/ARCHITECTURE.md §3.3.
+     * Minimal wiring for now: the ECG trace (#24), gauges (#25) and the
+     * alarm / AI banners (#26) build on top of this. */
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const state = { ws: false, target: false, mode: null };
+
+    function showLink() {
+      const ok = state.ws && state.target;
+      const where = state.mode === 'mock' ? 'mock' : 'QNX OS 8.0';
+      $('link').textContent = `${where} · ${ok ? 'connected' : state.ws ? 'waiting for target' : 'disconnected'}`;
+      $('link').style.color = ok ? 'var(--ok)' : 'var(--alarm)';
+    }
+
+    const handlers = {
+      bridge(m) { state.target = m.target; state.mode = m.mode; showLink(); },
+      core(m) {
+        $('hr').textContent = m.hr ?? '--';
+        $('jitter').textContent = `${m.jitter_us} µs`;
+        $('missed').textContent = m.missed;
+        $('missed').style.color = m.missed === 0 ? 'var(--ok)' : 'var(--alarm)';
+      },
+      restart(m) {
+        const li = document.createElement('li');
+        const ms = m.ms == null ? 'gave up' : `${m.ms.toFixed(2)} ms`;
+        li.textContent = `${m.t.toFixed(1)} s · ${m.proc} ${m.cause} → ${ms} (#${m.count})`;
+        $('restarts').prepend(li);
+        while ($('restarts').children.length > 8) $('restarts').lastChild.remove();
+      },
+    };
+
+    function connect() {
+      const ws = new WebSocket(`ws://${location.host}/ws`);
+      ws.onopen = () => { state.ws = true; showLink(); };
+      ws.onmessage = (e) => {
+        let m;
+        try { m = JSON.parse(e.data); } catch { return; }
+        const h = handlers[m.type];          /* unknown types are ignored */
+        if (h) h(m);
+      };
+      ws.onclose = () => {
+        state.ws = false; state.target = false; showLink();
+        setTimeout(connect, 1000);           /* bridge restarted: try again */
+      };
+    }
+    connect();
+  </script>
 </body>
 </html>

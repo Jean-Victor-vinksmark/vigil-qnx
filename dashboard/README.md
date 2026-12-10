@@ -1,0 +1,62 @@
+# Dashboard
+
+Live web view of the Vigil monitor: ECG trace, heart rate, jitter, missed deadlines, restarts, alarms.
+
+```
+QNX target                      host (your PC)
+telemetry ──TCP 7070, JSON lines──► bridge.js ──WebSocket /ws──► browser (index.html)
+```
+
+`telemetry` streams one JSON object per line (format: [ARCHITECTURE.md §3.3](../docs/ARCHITECTURE.md)). A browser cannot read raw TCP, so `bridge.js` connects to it, forwards every line over a WebSocket, and serves `index.html` on the same port.
+
+## Run it
+
+You only need **Node.js 18 or later**. There is nothing to install: `bridge.js` uses no npm package.
+
+```sh
+# Without QNX: a realistic fake stream (60 s scenario that loops)
+node dashboard/bridge.js --mock
+
+# With the QNX target (QEMU forwards port 7070 to the host)
+node dashboard/bridge.js --target 127.0.0.1:7070
+```
+
+Then open <http://localhost:8080/>.
+
+| Option | Default | |
+|---|---|---|
+| `--mock` | off | Generate a fake stream, no target needed |
+| `--target host:port` | `127.0.0.1:7070` | Where `telemetry` listens |
+| `--port n` | `8080` | HTTP + WebSocket port for the browser |
+| `--bind addr` | `127.0.0.1` | Use `0.0.0.0` to open the dashboard from another machine |
+| `--quiet` | off | No log lines |
+
+## What the bridge does
+
+- **Reconnects on its own** every 500 ms when `telemetry` is gone (`chaos.sh kill telemetry`): the dashboard is back in well under 2 s.
+- **Drops bad lines**: anything that is not a JSON object with a `type` never reaches the browser.
+- **Replays to late browsers** the last `hello` and the last `anomaly` (sent only when the rhythm changes), so reloading the page keeps the AFib banner.
+- **Adds its own status line** for the header: `{"type":"bridge","mode":"tcp"|"mock","target":true|false,"endpoint":"127.0.0.1:7070"}`.
+
+## The mock scenario
+
+Same format as the real `telemetry`, ECG at 250 Hz in batches at 20 Hz:
+
+| Time in the loop | What happens |
+|---|---|
+| 0 s | Normal sinus rhythm, 72 bpm |
+| 8 s | `sensor-rm` killed: `restart` event and a short gap (`null`) in the ECG |
+| 14 s | `anomaly` killed: `restart` event, the ECG is unaffected |
+| 20–34 s | AFib: irregular RR, no P wave, `anomaly` banner "AFib suspected" (from 22 s) |
+| 38–48 s | Desaturation: SpO2 falls to 83 %, `SPO2_LOW` (MEDIUM) then `SPO2_CRIT` (HIGH) |
+| 52 s | Crash storm: `sensor-rm` killed 3 times in a row |
+
+`missed` stays at 0 and the `vitals-core` pid never changes, as in the demo.
+
+## Tests
+
+```sh
+node --test dashboard/test/bridge.test.js
+```
+
+They check the mock against the §3.3 format (no hole between ECG batches, ~250 samples/s), forwarding from a fake `telemetry` (lines split across TCP packets, bad lines, a message over 64 KiB), and reconnection in under 2 s.
