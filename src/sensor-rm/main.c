@@ -1,31 +1,38 @@
 /*
  * sensor-rm — QNX resource manager exposing simulated patient vitals.
  *
+ *   sensor-rm [-s normal|tachy|brady|afib|desat|asystole]
+ *
  *   cat /dev/vigil/vitals                 -> human-readable snapshot
  *   devctl(fd, DCMD_VIGIL_GET_SAMPLE, ...)-> binary vigil_sample_t
  *
- * The waveform is synthetic (sum of Gaussians per heartbeat) so the demo
- * runs on QEMU without hardware. A real I2C sensor (e.g. MAX30102 on a
- * Raspberry Pi 5) can replace vigil_fill_sample() later.
+ * The patient is synthetic (see scenario.h) so the demo runs on QEMU
+ * without hardware. -s picks the clinical scenario at startup (default:
+ * normal). A real I2C sensor (e.g. MAX30102 on a Raspberry Pi 5) can
+ * replace vigil_fill_sample() later.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <errno.h>
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 #include <sys/iofunc.h>
 #include <sys/dispatch.h>
 #include <sys/neutrino.h>
 
 #include "vigil/protocol.h"
+#include "scenario.h"
 
 static resmgr_connect_funcs_t connect_funcs;
 static resmgr_io_funcs_t      io_funcs;
 static iofunc_attr_t          dev_attr;
 static uint64_t               g_seq;
+/* No lock needed: a single thread runs dispatch_block()/dispatch_handler(),
+ * so read and devctl handlers never run at the same time. */
+static scen_gen_t             g_patient;
 
 static uint64_t now_ns(void)
 {
@@ -34,34 +41,11 @@ static uint64_t now_ns(void)
     return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
 }
 
-static double gauss(double x, double mu, double sigma, double amp)
-{
-    double d = (x - mu) / sigma;
-    return amp * exp(-0.5 * d * d);
-}
-
-/* Synthetic ECG: P wave, QRS complex and T wave inside each beat. */
 static void vigil_fill_sample(vigil_sample_t *s)
 {
-    const double hr_bpm = 72.0;
-    const double beat_s = 60.0 / hr_bpm;
-
     s->seq  = ++g_seq;
     s->t_ns = now_ns();
-
-    double t     = (double)s->t_ns / 1e9;
-    double phase = fmod(t, beat_s) / beat_s;      /* 0..1 within the beat */
-    double mv    = gauss(phase, 0.20, 0.025, 0.15)    /* P   */
-                 - gauss(phase, 0.36, 0.008, 0.12)    /* Q   */
-                 + gauss(phase, 0.38, 0.010, 1.20)    /* R   */
-                 - gauss(phase, 0.40, 0.008, 0.25)    /* S   */
-                 + gauss(phase, 0.65, 0.050, 0.35);   /* T   */
-
-    s->ecg_uv   = (int32_t)(mv * 1000.0);
-    s->spo2_x10 = 985;
-    s->resp_rpm = 16;
-    s->sys_mmhg = 120;
-    s->dia_mmhg = 80;
+    scen_sample(&g_patient, (double)s->t_ns / 1e9, s);
 }
 
 static int io_read(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb)
@@ -115,8 +99,39 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
     }
 }
 
-int main(void)
+static void usage(const char *prog)
 {
+    fprintf(stderr, "usage: %s [-s scenario]\n  scenarios:", prog);
+    for (int i = 0; i < VIGIL_SCEN_COUNT; i++)
+        fprintf(stderr, " %s", scen_name((vigil_scenario_t)i));
+    fprintf(stderr, "\n");
+}
+
+int main(int argc, char **argv)
+{
+    vigil_scenario_t scenario = VIGIL_SCEN_NORMAL;
+    int opt;
+    while ((opt = getopt(argc, argv, "s:h")) != -1) {
+        int sc;
+        switch (opt) {
+        case 's':
+            if ((sc = scen_from_name(optarg)) < 0) {
+                fprintf(stderr, "sensor-rm: unknown scenario '%s'\n", optarg);
+                usage(argv[0]);
+                return 2;
+            }
+            scenario = (vigil_scenario_t)sc;
+            break;
+        case 'h':
+            usage(argv[0]);
+            return EXIT_SUCCESS;
+        default:
+            usage(argv[0]);
+            return 2;
+        }
+    }
+    scen_init(&g_patient, scenario, now_ns());
+
     dispatch_t *dpp = dispatch_create();
     if (dpp == NULL) {
         perror("dispatch_create");
@@ -141,7 +156,8 @@ int main(void)
     }
 
     dispatch_context_t *ctp = dispatch_context_alloc(dpp);
-    fprintf(stderr, "sensor-rm: serving %s\n", VIGIL_SENSOR_PATH);
+    fprintf(stderr, "sensor-rm: serving %s (scenario: %s)\n",
+            VIGIL_SENSOR_PATH, scen_name(scenario));
     for (;;) {
         ctp = dispatch_block(ctp);
         if (ctp == NULL) {
