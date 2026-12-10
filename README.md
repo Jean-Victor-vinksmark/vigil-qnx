@@ -56,8 +56,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 | Path | What it is | Status |
 |---|---|---|
 | `include/vigil/protocol.h` | Shared types: `vigil_sample_t`, `vigil_scenario_t`, `DCMD_VIGIL_GET_SAMPLE` / `SET_SCENARIO`, `vigil/core` messages, constants | ✅ v0 |
-| `src/sensor-rm/` | Resource manager serving `/dev/vigil/vitals` (synthetic ECG, SpO2, BP) | ✅ v0 skeleton |
-| `src/vitals-core/` | 250 Hz critical loop: timer pulses, `devctl`, jitter / deadline stats | ✅ v0 skeleton |
+| `src/sensor-rm/` | Resource manager serving `/dev/vigil/vitals` (synthetic ECG, SpO2, BP) and `/dev/vigil/ctl` (clinical scenario) | ✅ v0 skeleton |
+| `src/vitals-core/` | 250 Hz critical loop: timer pulses, `devctl`, R-peak / HR, alarms, jitter histogram, `vigil/core` server, heartbeats ([details](docs/VITALS-CORE.md)) | ✅ v1 (host-tested) |
 | `src/guardian/` | Supervisor: spawns everything, restarts dead processes, times restarts | ✅ v0 (tested on Linux) |
 | `src/anomaly/` | On-device arrhythmia detection (non-critical) | 🚧 stub |
 | `src/telemetry/` | Streams system state to the dashboard | 🚧 stub |
