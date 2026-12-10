@@ -12,6 +12,9 @@
  *             --> rules.h (AFib / tachy / brady, confidence)
  *             --> events.h --MsgSend--> telemetry (on change only)
  *
+ * AFib is decided by the v2 model (model.h, #32) by default; `--v1` falls
+ * back to the v1 hand-written rules. Same features, same hysteresis.
+ *
  * On the host (`make host`) there is no /dev/vigil/vitals: the same
  * pipeline runs on a synthetic ECG (synth.h), e.g. `anomaly --hr 150`.
  *
@@ -309,6 +312,12 @@ int main(int argc, char **argv)
     rpeak_init(&det);
     rules_t rules;
     rules_init(&rules);
+    rules.use_model = 1;
+    for (int i = 1; i < argc; i++)
+        if (!strcmp(argv[i], "--v1"))
+            rules.use_model = 0;
+    fprintf(stderr, "anomaly: AFib detector %s\n",
+            rules.use_model ? "v2 (model.h)" : "v1 (rules)");
 
     events_start();
     report_rhythm(&rules);          /* once at start: "Learning" */
@@ -353,11 +362,11 @@ int main(int argc, char **argv)
         if (++ticks == VIGIL_SAMPLE_HZ) {
             ticks = 0;
             printf("anomaly: hr=%3u bpm  rr=%4u ms  beats=%llu  lost=%llu  "
-                   "%s (%.2f)  nRMSSD=%.3f CV=%.3f\n",
+                   "%s (%.2f)  nRMSSD=%.3f CV=%.3f P(AFib)=%.2f\n",
                    rpeak_hr_bpm(&det), (unsigned)rpeak_last_rr(&det),
                    (unsigned long long)det.beats, (unsigned long long)lost,
                    rhythm_label(rules.state), rules.confidence,
-                   rules.f.nrmssd, rules.f.cv);
+                   rules.f.nrmssd, rules.f.cv, rules.f.af_prob);
             fflush(stdout);
         }
     }

@@ -26,6 +26,9 @@ typedef struct synth {
     double         hr_bpm;      /* mean heart rate                          */
     synth_rhythm_t rhythm;
     double         rr_jitter;   /* normal rhythm: RR std dev, fraction (0.03) */
+    double         af_spread;   /* AFib: RR uniform in mean*(1 +/- spread) (0.4) */
+    double         ectopic_rate;/* normal: share of premature beats (0)       */
+    int            comp_next;   /* next beat is the compensatory pause      */
     double         noise_uv;    /* white noise std dev, microvolts          */
     double         wander_uv;   /* baseline wander amplitude, microvolts    */
 
@@ -51,11 +54,18 @@ static inline double synth_next_beat_len(synth_t *s)
 {
     double mean = 60.0 / s->hr_bpm;
     double len;
-    if (s->rhythm == SYNTH_AFIB)
+    if (s->rhythm == SYNTH_AFIB) {
         /* irregularly irregular: wide, unpatterned RR spread */
-        len = mean * (0.6 + 0.8 * synth_uniform(s));
-    else
+        len = mean * (1.0 - s->af_spread + 2.0 * s->af_spread * synth_uniform(s));
+    } else if (s->comp_next) {
+        s->comp_next = 0;                    /* pause after an ectopic beat */
+        len = mean * 1.35;
+    } else if (s->ectopic_rate > 0 && synth_uniform(s) < s->ectopic_rate) {
+        s->comp_next = 1;                    /* premature beat              */
+        len = mean * 0.65;
+    } else {
         len = mean * (1.0 + s->rr_jitter * synth_normal(s));
+    }
     if (len < 0.25)
         len = 0.25;
     return len;
@@ -67,6 +77,9 @@ static inline void synth_init(synth_t *s, double hr_bpm, synth_rhythm_t rhythm,
     s->hr_bpm      = hr_bpm;
     s->rhythm      = rhythm;
     s->rr_jitter   = 0.03;
+    s->af_spread   = 0.4;
+    s->ectopic_rate = 0.0;
+    s->comp_next   = 0;
     s->noise_uv    = noise_uv;
     s->wander_uv   = noise_uv > 0 ? 150.0 : 0.0;
     s->rng         = seed ? seed : 0x9E3779B97F4A7C15ull;

@@ -30,10 +30,14 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "model.h"
+
 #define RULES_WIN        32      /* RR intervals in the sliding window     */
 #define RULES_MIN_RR     20      /* no verdict before this many            */
 #define RULES_AF_ON      0.70
 #define RULES_AF_OFF     0.40
+/* v2 (model.h): on at the calibrated threshold, off below 0.5 */
+#define RULES_MODEL_OFF  0.50
 #define RULES_TACHY_BPM  100
 #define RULES_BRADY_BPM  50
 #define RULES_HYST_BPM   5
@@ -61,7 +65,8 @@ typedef struct rules_features {
     unsigned n;                  /* RR intervals in the window             */
     double   mean_rr, hr_bpm;
     double   nrmssd, cv, pnn50;
-    double   af_score;           /* 0..1                                    */
+    double   af_score;           /* v1 rules score, 0..1                    */
+    double   af_prob;            /* v2 model probability, 0..1              */
 } rules_features_t;
 
 typedef struct rules {
@@ -69,6 +74,7 @@ typedef struct rules {
     unsigned n, idx;
     rhythm_t state;
     double   confidence;         /* of the current state, 0..1             */
+    int      use_model;          /* 1: v2 model decides AFib, 0: v1 rules  */
     rules_features_t f;
 } rules_t;
 
@@ -81,7 +87,9 @@ static inline void rules_init(rules_t *r)
 /* After a long sensor outage the old RR are stale: start over. */
 static inline void rules_reset(rules_t *r)
 {
+    int use_model = r->use_model;
     rules_init(r);
+    r->use_model = use_model;
 }
 
 static inline double rules_ramp(double x, double lo, double hi)
@@ -138,6 +146,7 @@ static inline void rules_compute(const rules_t *r, rules_features_t *f)
     f->af_score = 0.40 * rules_ramp(f->nrmssd, 0.06, 0.14)
                 + 0.40 * rules_ramp(f->cv,     0.06, 0.14)
                 + 0.20 * rules_ramp(f->pnn50,  0.30, 0.70);
+    f->af_prob  = model_af_prob(f->nrmssd, f->cv, f->pnn50);
 }
 
 /*
@@ -156,8 +165,10 @@ static inline int rules_feed(rules_t *r, uint32_t rr_ms)
         return 0;
 
     rhythm_t prev = r->state;
-    double af = r->f.af_score, hr = r->f.hr_bpm;
-    double af_thr = prev == RHYTHM_AFIB ? RULES_AF_OFF : RULES_AF_ON;
+    double af = r->use_model ? r->f.af_prob : r->f.af_score, hr = r->f.hr_bpm;
+    double af_thr = r->use_model
+                  ? (prev == RHYTHM_AFIB ? RULES_MODEL_OFF : MODEL_AF_THRESHOLD)
+                  : (prev == RHYTHM_AFIB ? RULES_AF_OFF : RULES_AF_ON);
     rhythm_t next = af >= af_thr ? RHYTHM_AFIB : RHYTHM_NORMAL;
 
     if (next == RHYTHM_NORMAL) {
