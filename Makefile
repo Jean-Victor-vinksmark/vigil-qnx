@@ -26,7 +26,7 @@ endif
 all: $(addprefix $(OUT)/,$(QNX_BINS)) $(OUT)/core-probe
 
 # On-target test client for vitals-core's "vigil/core" server.
-$(OUT)/core-probe: tools/core-probe.c include/vigil/protocol.h | $(OUT)
+$(OUT)/core-probe: tools/core-probe.c src/vitals-core/jitter.h include/vigil/protocol.h | $(OUT)
 	$(QCC) $(CFLAGS) -o $@ $<
 
 $(OUT)/%: src/%/main.c $$(wildcard src/%/*.h) include/vigil/protocol.h | $(OUT)

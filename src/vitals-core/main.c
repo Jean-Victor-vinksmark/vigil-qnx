@@ -188,7 +188,8 @@ static void *link_thread(void *arg)
 }
 
 /*
- * Server thread: answers VIGIL_MSG_CORE_GET_STATE on "vigil/core".
+ * Server thread: answers VIGIL_MSG_CORE_GET_STATE and _GET_HIST on
+ * "vigil/core".
  * Stateless: each request says which ECG samples the client already has.
  */
 static void *server_thread(void *arg)
@@ -232,7 +233,19 @@ static void *server_thread(void *arg)
             MsgError(rcvid, EPERM);
             continue;
         }
-        if (msg.type != VIGIL_MSG_CORE_GET_STATE || info.msglen < sizeof msg.req) {
+        if (info.msglen < sizeof msg.req) {
+            MsgError(rcvid, EINVAL);
+            continue;
+        }
+        if (msg.type == VIGIL_MSG_CORE_GET_HIST) {
+            static vigil_core_hist_reply_t hist;
+            pub_read_hist(&g_pub, &hist);
+            hist.t_ns = now_ns();
+            hist.pid  = (uint32_t)getpid();
+            MsgReply(rcvid, EOK, &hist, sizeof hist);
+            continue;
+        }
+        if (msg.type != VIGIL_MSG_CORE_GET_STATE) {
             MsgError(rcvid, EINVAL);
             continue;
         }
@@ -410,7 +423,7 @@ int main(void)
 
         uint64_t wake = now_ns();
         int over = timer_getoverrun(timer);
-        tt_wake(&tt, wake, over > 0 ? (uint64_t)over : 0);
+        pub_hist_add(&g_pub, tt_wake(&tt, wake, over > 0 ? (uint64_t)over : 0));
 
         vigil_sample_t s;
         const vigil_sample_t *got = NULL;

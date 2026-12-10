@@ -13,7 +13,9 @@ Code: [`src/vitals-core/`](../src/vitals-core/). Workstream W1, issue #36.
 | `core.h` | What happens to each tick's sample: hold, loss accounting, heart rate | no | `tests/vitals-core/test_core.c` |
 | `rpeak.h` | R-peak detection (simplified Pan-Tompkins) and heart rate | no | `tests/vitals-core/test_rpeak.c` |
 | `alarms.h` | Clinical and technical alarms, three levels | no | `tests/vitals-core/test_alarms.c` |
-| `publish.h` | Lock-free hand-over of the state and the ECG to slower threads | no | `tests/vitals-core/test_publish.c` |
+| `publish.h` | Lock-free hand-over of the state, the ECG and the histogram to slower threads | no | `tests/vitals-core/test_publish.c` |
+| `jitter.h` | Lateness histogram: buckets, percentiles, CSV | no | `tests/vitals-core/test_jitter.c` |
+| `../../tools/jitter-plot.py` | Draws one or more histogram CSV files as an SVG (and PNG) chart | n/a | by hand |
 | `../../tools/core-probe.c` | On-target test client for the `vigil/core` server | yes | syntax only |
 
 Everything that decides something (timing, and later heart rate and alarms) is plain C in a header, with no allocation and a bounded cost per tick. `main.c` only moves data in and out. This is what lets `make test` replay hours of signal on a laptop without QNX.
@@ -188,7 +190,41 @@ The server is **stateless**: each client says which samples it already has, so t
 
 Criterion: with `core-probe -s` running, and with `chaos.sh kill telemetry`, the `missed` counter does not move and `worst_jitter` stays in its usual range. `core-probe` exits with status 1 if it ever saw a hole in the ECG.
 
-## 9. Checking it on the target
+## 9. Jitter histogram (issue #41)
+
+"Worst jitter over the last second" shows an instant. The histogram shows the whole distribution, which is the stronger proof for the judges and the base of the QNX vs Linux comparison.
+
+- 400 buckets of 10 µs cover 0 to 4 ms (one full period), plus one bucket for "≥ 4 ms" (`VIGIL_HIST_BUCKETS` = 401).
+- The loop adds each tick's lateness to the histogram (one atomic counter per bucket, single writer, so a plain load and store, no locked instruction).
+- The histogram is cumulative since start. It is served by `VIGIL_MSG_CORE_GET_HIST` on `vigil/core` (`vigil_core_hist_reply_t` in `protocol.h`). To measure a time window, read it twice and subtract: `core-probe -H` does exactly that.
+
+**Recording the charts** (on the target, then on the host):
+
+```sh
+# target: 60 s at rest, then 60 s with the CPU hog of #17 running
+./core-probe -H 60 -l rest > /tmp/qnx-rest.csv
+./chaos.sh hog 70 &  ./core-probe -H 60 -l "CPU hog" > /tmp/qnx-hog.csv
+
+# host
+scp root@<vm-ip>:/tmp/qnx-*.csv docs/jitter/
+tools/jitter-plot.py docs/jitter/qnx-rest.csv docs/jitter/qnx-hog.csv \
+    -o docs/jitter/qnx.svg --title "vitals-core lateness on QNX 8.0" --png
+```
+
+`core-probe -H` also prints p50 / p99 / p99.9 / max on stderr. `jitter-plot.py` needs only the Python standard library. It draws one step line per file on a log scale (so the rare late ticks stay visible), puts the same percentiles in a table under the chart, and prints them as a Markdown table to paste into the docs. `--png` uses `rsvg-convert` or ImageMagick if one is installed; GitHub shows the SVG directly in the README.
+
+The CSV format (`hist_write_csv()` in `jitter.h`) is shared with the Linux comparison tool (§10), so both systems line up bucket for bucket:
+
+```
+# vigil jitter histogram
+# system=qnx label=rest ticks=15000 seconds=60.0 max_us=70
+lower_us,upper_us,count
+0,10,14210
+...
+4000,,0
+```
+
+## 10. Checking it on the target
 
 ```sh
 # on the QNX target, with the binaries in /tmp
