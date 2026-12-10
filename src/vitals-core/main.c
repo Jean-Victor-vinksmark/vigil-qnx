@@ -258,9 +258,11 @@ int main(void)
         core_tick(&core, got);
 
         if (tt_done(&tt, wake, now_ns())) {
-            printf("vitals-core: hr=%3u bpm  ecg=%6d uV  worst_jitter=%6u us  "
-                   "exec=%4u us  missed=%llu  lost=%llu  reconnects=%llu\n",
-                   core.hr_bpm, core.last.ecg_uv,
+            printf("vitals-core: hr=%3u bpm  spo2=%u.%u%%  alarm=%-6s 0x%02x  "
+                   "worst_jitter=%6u us  exec=%4u us  missed=%llu  lost=%llu  "
+                   "reconnects=%llu\n",
+                   core.hr_bpm, core.last.spo2_x10 / 10, core.last.spo2_x10 % 10,
+                   alarms_level_name(core.alarms.level), (unsigned)core.alarms.flags,
                    tt.last_late_ns / 1000, tt.last_exec_ns / 1000,
                    (unsigned long long)tt.missed,
                    (unsigned long long)core.samples_lost,

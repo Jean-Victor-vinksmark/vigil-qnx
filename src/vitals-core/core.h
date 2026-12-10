@@ -15,6 +15,9 @@
  * Heart rate: every fresh sample goes through the R-peak detector
  * (rpeak.h); the HR is the mean of the last RR intervals.
  *
+ * Alarms (alarms.h) are evaluated on every tick: clinical ones on fresh
+ * samples, the technical "sensor lost" one during gaps.
+ *
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef VIGIL_CORE_CORE_H
@@ -25,6 +28,7 @@
 
 #include "vigil/protocol.h"
 #include "rpeak.h"
+#include "alarms.h"
 
 typedef struct core {
     vigil_sample_t last;           /* last valid sample, held during gaps    */
@@ -41,12 +45,15 @@ typedef struct core {
     uint16_t hr_bpm;               /* current heart rate, 0 = unknown        */
     uint32_t last_rr_ms;           /* RR interval closed by the last beat    */
     int      beat;                 /* a beat was confirmed on this tick      */
+
+    alarms_t alarms;               /* alarms.h: flags and overall level      */
 } core_t;
 
 static inline void core_init(core_t *c)
 {
     memset(c, 0, sizeof *c);
     rpeak_init(&c->rpeak);
+    alarms_init(&c->alarms);
 }
 
 /* True while the current gap is longer than `ticks`. */
@@ -70,6 +77,8 @@ static inline void core_tick(core_t *c, const vigil_sample_t *s)
         if (c->gap_ticks > c->longest_gap_ticks)
             c->longest_gap_ticks = c->gap_ticks;
         c->samples_lost++;
+        alarms_on_gap(&c->alarms,
+                      (uint32_t)((uint64_t)c->gap_ticks * VIGIL_PERIOD_NS / 1000000u));
         return;
     }
 
@@ -96,6 +105,9 @@ static inline void core_tick(core_t *c, const vigil_sample_t *s)
             c->last_rr_ms = rr;
     }
     c->hr_bpm = (uint16_t)rpeak_hr_bpm(&c->rpeak);
+
+    alarms_on_sample(&c->alarms, s->t_ns, c->rpeak.learned, c->beat,
+                     c->hr_bpm, s->spo2_x10);
 }
 
 #endif /* VIGIL_CORE_CORE_H */

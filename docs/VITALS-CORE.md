@@ -12,6 +12,7 @@ Code: [`src/vitals-core/`](../src/vitals-core/). Workstream W1, issue #36.
 | `timing.h` | Deadline bookkeeping: lateness, execution time, missed ticks | no | `tests/vitals-core/test_timing.c` |
 | `core.h` | What happens to each tick's sample: hold, loss accounting, heart rate | no | `tests/vitals-core/test_core.c` |
 | `rpeak.h` | R-peak detection (simplified Pan-Tompkins) and heart rate | no | `tests/vitals-core/test_rpeak.c` |
+| `alarms.h` | Clinical and technical alarms, three levels | no | `tests/vitals-core/test_alarms.c` |
 
 Everything that decides something (timing, and later heart rate and alarms) is plain C in a header, with no allocation and a bounded cost per tick. `main.c` only moves data in and out. This is what lets `make test` replay hours of signal on a laptop without QNX.
 
@@ -105,7 +106,43 @@ Results of `make test` (120 s per run, 20 s warm-up, 5 random seeds, against `se
 
 Cost: about 8 ns per sample on a laptop (x86_64, -O2). Even 100 times slower on the target, that is under 1 µs of the 4 ms period. The loop's `exec` figure shows the real cost on the target.
 
-## 7. Checking it on the target
+## 7. Alarms (issue #39)
+
+A patient monitor exists to raise alarms, so the alarms come from the critical loop and never from the AI: `anomaly` may be dead or slow at any time. The conditions are a bitmask (`VIGIL_ALM_*` in `include/vigil/protocol.h`); the overall level is the highest level among the active ones.
+
+| Condition | Raised when | Level | Confirmation | Clears when (for 3 s) |
+|---|---|---|---|---|
+| `ASYSTOLE` | no R peak for more than 4 s of signal | HIGH | none (the 4 s is the confirmation) | 2 beats |
+| `SPO2_CRIT` | SpO2 < 85.0 % | HIGH | 1 s | SpO2 ≥ 86.0 % |
+| `HR_LOW` | HR < 40 bpm | MEDIUM | 2 s | HR ≥ 45 bpm |
+| `HR_HIGH` | HR > 140 bpm | MEDIUM | 2 s | HR ≤ 135 bpm |
+| `SPO2_LOW` | SpO2 < 90.0 % | MEDIUM | 1 s | SpO2 ≥ 91.0 % |
+| `SENSOR_LOST` | no sample for more than 250 ms | LOW (technical) | none | a sample arrives |
+
+Design choices:
+
+- **Confirmation delays** keep a single odd beat or reading from raising an alarm.
+- **Hysteresis**: the clear threshold sits away from the raise threshold and must hold for 3 s, so an alarm never blinks.
+- **Signal time**: every delay counts the time covered by samples, with each step capped at 100 ms. While the sensor is gone, the clinical alarms are frozen (we learn nothing new about the patient) and only `SENSOR_LOST` can change. So a `sensor-rm` restart never raises a clinical alarm, and a 6 s outage is not mistaken for an asystole when the signal comes back.
+- **HR alarms are held during an asystole**: the HR is then the last known value and means nothing.
+- **AFib raises nothing here**: spotting an irregular rhythm is the job of the AI (`anomaly`), which is non-critical by design.
+
+Results of `make test` (5 random seeds each, with noise, against `sensor-rm`'s generator):
+
+| Check | Result | Criterion |
+|---|---|---|
+| normal → tachy | `HR_HIGH` (MEDIUM) after 7.0 s at worst | < 10 s |
+| normal → brady | `HR_LOW` (MEDIUM) after 8.4 s at worst | < 10 s |
+| normal → desat | `SPO2_LOW` (MEDIUM) after 9.0 s at worst. Never `SPO2_CRIT`: the scenario stops at 85.0 %. | < 10 s |
+| normal → asystole | `ASYSTOLE` (HIGH) after 3.8 s at worst | 4 s after the last beat |
+| normal → afib, 2 min | no alarm | |
+| normal with noise | no alarm in 5 × 5 min | none for 5 min |
+| tachy → normal | cleared after 5.3 s, raised exactly once (no blinking) | |
+| `chaos.sh storm 50` (2 samples lost per kill) | no alarm | no clinical alarm |
+| 1 s outage | `SENSOR_LOST` (LOW) only, cleared at the first sample | |
+| 6 s outage | no false asystole afterwards | |
+
+## 8. Checking it on the target
 
 ```sh
 # on the QNX target, with the binaries in /tmp
