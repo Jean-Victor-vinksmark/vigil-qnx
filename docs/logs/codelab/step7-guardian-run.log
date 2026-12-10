@@ -1,0 +1,646 @@
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: connected to /dev/vigil/vitals
+vitals-core: no vigil/guardian yet (No such file or directory), no heartbeats
+vitals-core: system clock period 1000 us, loop period 4000 us
+vitals-core: serving vigil/core
+vitals-core: hr=  0 bpm  spo2=98.5%  alarm=none    worst_jitter=    0 us  exec=   0 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+telemetry: stub running (TODO)
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr=  0 bpm  spo2=98.5%  alarm=none    worst_jitter=   33 us  exec=  80 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr=  0 bpm  spo2=98.5%  alarm=none    worst_jitter=   42 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=1  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr=  0 bpm  spo2=98.5%  alarm=none    worst_jitter=   57 us  exec=  76 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=2  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  158 us  exec= 410 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=3  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   51 us  exec=  75 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=4  lost=0  Learning (0.00)  nRMSSD=0.003 CV=0.002 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   63 us  exec=  88 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=6  lost=0  Learning (0.00)  nRMSSD=0.003 CV=0.007 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   35 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=7  lost=0  Learning (0.00)  nRMSSD=0.006 CV=0.007 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  797 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=8  lost=0  Learning (0.00)  nRMSSD=0.006 CV=0.007 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  104 us  exec=  55 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=9  lost=0  Learning (0.00)  nRMSSD=0.007 CV=0.006 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   38 us  exec= 162 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=10  lost=0  Learning (0.00)  nRMSSD=0.007 CV=0.008 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  147 us  exec=  61 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=12  lost=0  Learning (0.00)  nRMSSD=0.008 CV=0.007 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec= 133 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=13  lost=0  Learning (0.00)  nRMSSD=0.008 CV=0.007 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   35 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=14  lost=0  Learning (0.00)  nRMSSD=0.008 CV=0.007 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  118 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=15  lost=0  Learning (0.00)  nRMSSD=0.008 CV=0.007 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter= 1179 us  exec=  69 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=16  lost=0  Learning (0.00)  nRMSSD=0.008 CV=0.007 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  224 us  exec=  74 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=18  lost=0  Learning (0.00)  nRMSSD=0.009 CV=0.008 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   95 us  exec=  84 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=19  lost=0  Learning (0.00)  nRMSSD=0.009 CV=0.008 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  407 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=20  lost=0  Learning (0.00)  nRMSSD=0.009 CV=0.008 P(AFib)=0.00
+anomaly: rhythm -> Normal rhythm (confidence 1.00)
+anomaly: hr= 72 bpm  rr= 816 ms  beats=21  lost=0  Normal rhythm (1.00)  nRMSSD=0.010 CV=0.009 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   57 us  exec=  73 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=22  lost=0  Normal rhythm (1.00)  nRMSSD=0.010 CV=0.009 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   55 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=24  lost=0  Normal rhythm (1.00)  nRMSSD=0.010 CV=0.009 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   63 us  exec=  79 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=25  lost=0  Normal rhythm (1.00)  nRMSSD=0.011 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter= 2287 us  exec= 101 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=26  lost=0  Normal rhythm (1.00)  nRMSSD=0.011 CV=0.009 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  242 us  exec= 145 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=27  lost=0  Normal rhythm (1.00)  nRMSSD=0.011 CV=0.009 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   37 us  exec=  39 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=28  lost=0  Normal rhythm (1.00)  nRMSSD=0.011 CV=0.009 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=30  lost=0  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   40 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
+guardian: started sensor-rm    pid=401698839
+guardian: started vitals-core  pid=401698840
+guardian: started anomaly      pid=401698841
+guardian: started telemetry    pid=401698842
+guardian: sensor-rm killed (9) -> restarted pid=401735703 in 0.907 ms [restarts=1]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+sensovitals-core: sensor lost, reconnecting
+r-rvmi:ta lrse-scuomrei:n gw aiptiantgi efnotr  /dev/vigil/vitals( (sNo such file or directoryc)e
+nario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back aafnteorm 2.274al mys [:r ecreconnected too n/dev/vigil/vitalsn
+ects=1]
+anomaly: hr= 72 bpm  rr= 824 ms  beats=31  lost=1  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   39 us  exec=  66 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=32  lost=1  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  113 us  exec=  52 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=33  lost=1  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   34 us  exec=  49 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=34  lost=1  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   39 us  exec=  55 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=36  lost=1  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   44 us  exec=  56 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=37  lost=1  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   32 us  exec=  50 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=38  lost=1  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   37 us  exec=  46 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=39  lost=1  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.010 P(AFib)=0.00
+anomaly: hr= 72 bpm  rr= 820 ms  beats=40  lost=1  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   57 us  exec=  60 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=42  lost=1  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   35 us  exec=  45 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=43  lost=1  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   39 us  exec=  80 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=44  lost=1  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 73 bpm  spo2=98.5%  alarm=none    worst_jitter=   36 us  exec=  54 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=45  lost=1  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 73 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  43 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 852 ms  beats=46  lost=1  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   56 us  exec=  63 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=48  lost=1  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   53 us  exec=  41 us  missed=0  lost=1  reconnects=1  hb=0
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will recguardian: sensor-rm killed (9) -> restarted pid=401772567 in 0.864 ms [restarts=2]
+onnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: sensor back after 4.015 ms [reconnects=2]
+anomaly: hr= 72 bpm  rr= 832 ms  beats=49  lost=2  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  44 us  missed=0  lost=3  reconnects=2  hb=0
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such process)
+guardian: sensor-rm killed (9) -> restarted pid=401793047 in 0.999 ms [restarts=3]
+sensor-ram:n ormeasluym:i nlgo spta t/dev/vigil/vitalsi e(nBad file descriptor)t,  (wsicelnla rrieoc:o nnormaln)e
+ct
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 6.051 amns o[rmaelcoyn:ne reconnected toct s/dev/vigil/vitals=
+3]
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such process)
+guardian: sensor-rm killed (9) -> restarted pid=401813527 in 1.271 ms [restarts=4]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 6.040 amsn om[raelcyon:ne ctreconnected tos=4 ]/dev/vigil/vitals
+
+anomaly: hr= 72 bpm  rr= 840 ms  beats=50  lost=4  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   53 us  exec=  55 us  missed=0  lost=7  reconnects=4  hb=0
+aguardian: sensor-rm killed (9) -> restarted pid=401834007 in 1.033 ms [restarts=5]
+nomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.252 amsn om[raelyco:n reconnected ton ec/dev/vigil/vitalst
+s=5]
+anomaly: lost guardian: sensor-rm killed (9) -> restarted pid=401854487 in 1.240 ms [restarts=6]
+/dev/vigil/vitals (Bad file descriptor), will reconnvitals-core: sensor lost, reconnecting
+ectv
+itals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: sensor back after 3.989 ms [reconnects=6]
+anomaly: hr= 72 bpm  rr= 828 ms  beats=51  lost=6  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   44 us  exec=  42 us  missed=0  lost=10  reconnects=6  hb=0
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)guardian: sensor-rm killed (9) -> restarted pid=401874967 in 0.956 ms [restarts=7]
+
+sensor-rm: resuminagn opmaatlieyn:t  l(osstc e/dev/vigil/vitalsn a(Bad file descriptorr)i,o :w inormall)l
+ reconnseecnstor
+-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 4.981 ms [reconnects=7]
+anomaly: reconnected to /dev/vigil/vitals
+guardian: sensor-rm killed (9) -> restarted pid=401895447 in 0.871 ms [restarts=8]
+anomasleyn:s olro-srt m/dev/vigil/vitals:  (rBad file descriptore)su,m wiinlgl  repcoantnieecntt 
+(vitals-core: sensor lost, reconnecting
+scveinatrailos:-co rnormale: )
+waiting fsoenrso r-/dev/vigil/vitalsr m(:No such file or directory )s
+erving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.023 amsn [roecomnneacltys=:8 ]
+reconnected to /dev/vigil/vitals
+anomaly: hr= 72 bpm  rr= 840 ms  beats=52  lost=8  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   44 us  exec=  42 us  missed=0  lost=13  reconnects=8  hb=0
+guardian: sensor-rm killed (9) -> restarted pid=401915927 in 0.744 ms [restarts=9]
+anomalsy:e nsloor-str m/dev/vigil/vitals:  r(eBad file descriptors)u,m iwinlgl  praetcioennnte c(tvitals-core: sensor lost, reconnecting
+s
+cenavirtiaol: snormal-)c
+ore: wsaenistori-rnm:g  sefrvoring  /dev/vigil/vitals/dev/vigil/vitals  a(ndNo such file or directory /dev/vigil/ctl)
+ (scenario: normal)
+vainotmalasl-cyor:e:  sreconnected toe n/dev/vigil/vitalss
+or back after 3.031 ms [reconnects=9]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+guardian: sensor-rm killed (9) -> restarted pid=401936407 in 0.887 ms [restarts=10]
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: sensor back after 4.035 ms [reconnects=10]
+anomaly: hr= 72 bpm  rr= 840 ms  beats=54  lost=10  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   43 us  exec=  55 us  missed=0  lost=16  reconnects=10  hb=0
+guardian: sensor-rm killed (9) -> restarted pid=401956887 in 0.908 ms [restarts=11]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-corsee: nwsaoirt-irngm fo:r  r/dev/vigil/vitalse s(uNo such file or directorym)i
+ng patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.122 ms [reconnects=11]
+anomaly: reconnected to /dev/vigil/vitals
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnguardian: sensor-rm killed (9) -> restarted pid=401977367 in 0.856 ms [restarts=12]
+ect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: sensor back after 4.051 ms [reconnects=12]
+anomaly: hr= 72 bpm  rr= 844 ms  beats=55  lost=12  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   42 us  exec=  45 us  missed=0  lost=19  reconnects=12  hb=0
+anomaguardian: sensor-rm killed (9) -> restarted pid=401997847 in 0.905 ms [restarts=13]
+ly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.329 ms [reacononmnaecltsy=13:]
+ reconnected to /dev/vigil/vitals
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will recoguardian: sensor-rm killed (9) -> restarted pid=402018327 in 0.939 ms [restarts=14]
+nnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: reconnected to /dev/vigil/vitals
+anomaly: hr= 72 bpm  rr= 844 ms  beats=56  lost=14  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+vitals-core: sensor back after 4.060 ms [reconnects=14]
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   48 us  exec=  65 us  missed=0  lost=22  reconnects=14  hb=0
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+guardian: sensor-rm killed (9) -> restarted pid=402038807 in 0.872 ms [restarts=15]
+sensor-rm: resaunmoimnagl yp:a tileonstt  (/dev/vigil/vitalss c(eBad file descriptorn)a,r iwoi:l lnormal )
+reconnescetns
+or-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 6.028 msa [nroecmaonlyn:ec treconnected tos= 15/dev/vigil/vitals]
+
+anomaly: hr= 72 bpm  rr= 832 ms  beats=57  lost=15  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+guardian: sensor-rm killed (9) -> restarted pid=402059287 in 1.049 ms [restarts=16]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnecste
+nsor-rm: resuminvitals-core: sensor lost, reconnecting
+g patienvitt a(slsc-coeren:a wraiitoi:n gnormal f)or
+ /dev/vigil/vitals (No such file or directory)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.025 msa [noremcaolnyne:ct sreconnected to =16/dev/vigil/vitals
+]
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  73 us  missed=0  lost=25  reconnects=16  hb=0
+guardian: sensor-rm killed (9) -> restarted pid=402079767 in 1.002 ms [restarts=17]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back aftaern o2.369 mmsa [lrye:c onreconnected ton e/dev/vigil/vitals
+cts=17]
+anomaly: hr= 72 bpm  rr= 828 ms  beats=58  lost=17  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will recguardian: sensor-rm killed (9) -> restarted pid=402100247 in 0.878 ms [restarts=18]
+onnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: vitreconnected toal s/dev/vigil/vitals-
+core: sensor back after 4.016 ms [reconnects=18]
+anomaly: lost /dev/vigil/vitals (guardian: sensor-rm killed (9) -> restarted pid=402120727 in 1.029 ms [restarts=19]
+Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitaanlsom-caorley: :sen reconnected toso /dev/vigil/vitalsr 
+back after 2.991 ms [reconnects=19]
+vitals-core: hr= 71 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  66 us  missed=0  lost=29  reconnects=19  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=60  lost=19  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.010 P(AFib)=0.00
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+guardian: sensor-rm killed (9) -> restarted pid=402141207 in 0.876 ms [restarts=20]
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomvailtyal: sreconnected to-c /dev/vigil/vitalsor
+e: sensor back after 4.023 ms [reconnects=20]
+anomaly: lost /dev/vigil/vitals (No such process), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-cguardian: sensor-rm killed (9) -> restarted pid=402165783 in 0.853 ms [restarts=21]
+ore: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomalyv:it alreconnected to s-/dev/vigil/vitalsco
+re: sensor back after 4.036 ms [reconnects=21]
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   54 us  exec=  45 us  missed=0  lost=33  reconnects=21  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=61  lost=21  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnguardian: sensor-rm killed (9) -> restarted pid=402182167 in 0.873 ms [restarts=22]
+ect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: sensor back after 4.012 ms [reconnects=22]
+guardian: sensor-rm killed (9) -> restarted pid=402206743 in 1.024 ms [restarts=23]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconsneencsto
+r-rm: resvitals-core: sensor lost, reconnecting
+uminvg itpalast-coieren: t wai(tinsgc enfaorri /dev/vigil/vitalso :( No such file or directorynormal)
+)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.225 ms [reconnectsa=23]n
+omaly: reconnected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  60 us  missed=0  lost=36  reconnects=23  hb=0
+anomaly: hr= 72 bpm  rr= 816 ms  beats=62  lost=23  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), wilguardian: sensor-rm killed (9) -> restarted pid=402223127 in 0.822 ms [restarts=24]
+l reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: sensor back after 4.021 ms [reconnects=24]
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+guardian: sensor-rm killed (9) -> restarted pid=402243607 in 0.804 ms [restarts=25]
+sensor-rm: resumiangn opmaatliyen:t  l(osscte /dev/vigil/vitalsn a(rBad file descriptori)o,: w inormall)l
+ reconsnensoerc-tr
+m: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 5.168 ms [reconnects=25]
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   44 us  exec=  51 us  missed=0  lost=40  reconnects=25  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=63  lost=25  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.010 P(AFib)=0.00
+guardian: sensor-rm killed (9) -> restarted pid=402268183 in 1.117 ms [restarts=26]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-cores: ewnasiotr-inrg mfo:r  /dev/vigil/vitalsr e(sNo such file or directory)u
+ming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.2a00 nmosma [lreycon:ne ctreconnected tos= 26]/dev/vigil/vitals
+
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), guardian: sensor-rm killed (9) -> restarted pid=402284567 in 0.932 ms [restarts=27]
+will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: sensor back after 4.034 ms [reconnects=27]
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   45 us  exec=  57 us  missed=0  lost=43  reconnects=27  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=64  lost=27  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
+guardian: sensor-rm killed (9) -> restarted pid=402305047 in 0.841 ms [restarts=28]
+anomaly: sleosnts o/dev/vigil/vitalsr -(rmBad file descriptor:),  rweislumli nrge cpoantnieecntt
+ (scvitals-core: sensor lost, reconnecting
+enavitralis-oc:o rnormale):
+ waiting sfeonsror -rm/dev/vigil/vitals:  (sNo such file or directorye)
+rving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.068a mnosm a[lreyco:nne ctreconnected to s=28/dev/vigil/vitals]
+
+guardian: sensor-rm killed (9) -> restarted pid=402325527 in 0.975 ms [restarts=29]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+sensor-rm:vitals-core: sensor lost, reconnecting
+ resumviitnag ls-pcaotriee: nwtai t(insg cfeorn /dev/vigil/vitals a(rNo such file or directory)i
+o: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+viantoalsm-caorel: ys:e nreconnected toso r /dev/vigil/vitalsba
+ck after 3.003 ms [reconnects=29]
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   51 us  exec=  48 us  missed=0  lost=45  reconnects=29  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=66  lost=29  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
+anomaly: lost /dev/vigil/vitals (Bad file descriptor)guardian: sensor-rm killed (9) -> restarted pid=402346007 in 0.856 ms [restarts=30]
+, will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+viatanlos-mcorae:l syen:s orreconnected to  ba/dev/vigil/vitals
+ck after 2.981 ms [reconnects=30]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+guardian: sensor-rm killed (9) -> restarted pid=402366487 in 0.820 ms [restarts=31]
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: sensor back after 4.024 ms [reconnects=31]
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   47 us  exec=  49 us  missed=0  lost=48  reconnects=31  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=67  lost=31  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
+vitals-core: sensor lost, reconnecting
+vitals-core: waitiguardian: sensor-rm killed (9) -> restarted pid=402386967 in 0.913 ms [restarts=32]
+ng for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+anomasleyn: solro-rsm:t s e/dev/vigil/vitalsr v(inBad file descriptor)g,  /dev/vigil/vitalsw ainld l/dev/vigil/ctl  (screenacroninoe: cnormal)
+t
+vitals-core: sensor back after 4.207 ms [reconnects=32]
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for guardian: sensor-rm killed (9) -> restarted pid=402407447 in 0.864 ms [restarts=33]
+/dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenarainoom:a lnormaly): 
+lost /dev/vigil/vitalss (eBad file descriptorn)so,r-r mw:i lselrvi rnge /dev/vigil/vitalsc anodn /dev/vigil/ctln e(cscten
+ario: normal)
+vitals-core: sensor back after 4.585 ms [reconnects=33]
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  58 us  missed=0  lost=52  reconnects=33  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=68  lost=33  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
+guardian: sensor-rm killed (9) -> restarted pid=402427927 in 0.737 ms [restarts=34]
+asneonmsaolry:- rlmo:s tr e/dev/vigil/vitalss u(mBad file descriptori)n,g  wpiatlile nrte c(osncneevitals-core: sensor lost, reconnecting
+ncatrv
+iitoa:ls -normalco)
+re: waitsiensnog r-frorm:  s/dev/vigil/vitals erv(inNo such file or directoryg )
+/dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitaalns-ocmoraley: :s enreconnected toso r /dev/vigil/vitalsb
+ack after 3.020 ms [reconnects=34]
+guardian: sensor-rm killed (9) -> restarted pid=402448407 in 0.866 ms [restarts=35]
+sensor-rma:n ormeasluym:i nlgo spta t/dev/vigil/vitalsi e(nBad file descriptort) ,( swcielnla rrieoc:o nnormaln)
+ecvitals-core: sensor lost, reconnecting
+t
+vsientsaorl-srm-: cseorrve:in g wa/dev/vigil/vitalsi atnid ng/dev/vigil/ctl ( scfenoariro : /dev/vigil/vitals normal)(
+No such file or directory)
+anviomtaalls-y:c orreconnected toe:  s/dev/vigil/vitalse
+nsor back after 3.062 ms [reconnects=35]
+anomaly: hr= 72 bpm  rr= 844 ms  beats=69  lost=35  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   39 us  exec=  43 us  missed=0  lost=54  reconnects=35  hb=0
+guardian: sensor-rm killed (9) -> restarted pid=402468887 in 0.822 ms [restarts=36]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: swaeintsionrg- rfmor:  /dev/vigil/vitals r(eNo such file or directory)s
+uming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back aafnteorm a2.309l yms:  [reconnected tor ec/dev/vigil/vitalsonn
+ects=36]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnecvitals-core: sensor lost, reconnecting
+t
+vitaguardian: sensor-rm killed (9) -> restarted pid=402489367 in 1.039 ms [restarts=37]
+ls-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 4.378 ms [reconnects=37]
+anomaly: reconnected to /dev/vigil/vitals
+anomaly: hr= 72 bpm  rr= 832 ms  beats=70  lost=63  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   44 us  exec=  55 us  missed=0  lost=57  reconnects=37  hb=0
+guardian: sensor-rm killed (9) -> restarted pid=402509847 in 0.885 ms [restarts=38]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: wsaeintsinog rf-orrm /dev/vigil/vitals:  (rNo such file or directorye)
+suming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor bacakn aoftemra l2.511y m:s  [rreconnected toe co/dev/vigil/vitalsnn
+ects=38]
+guardian: sensor-rm killed (9) -> restarted pid=402534423 in 0.815 ms [restarts=39]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: wasiteinngs foorr- r/dev/vigil/vitals m(:No such file or directory )
+resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.116 ms [reconnects=39]
+anomaly: reconnected to /dev/vigil/vitals
+anomaly: hr= 72 bpm  rr= 832 ms  beats=71  lost=65  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   49 us  exec=  59 us  missed=0  lost=59  reconnects=39  hb=0
+guardian: sensor-rm killed (9) -> restarted pid=402550807 in 0.987 ms [restarts=40]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vsietnaslso-rc-orrme::  wraietsinugm fiorng /dev/vigil/vitals  (pNo such file or directorya)t
+ient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+avitnaolsm-calory:e:  sereconnected ton so/dev/vigil/vitalsr 
+back after 3.034 ms [reconnects=40]
+guardian: sensor-rm killed (9) -> restarted pid=402575383 in 0.762 ms [restarts=41]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waitisnegn fsoorr /dev/vigil/vitals -(rNo such file or directorym):
+ resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensora nboamck aaflteyr :2.399  mreconnected tos [ re/dev/vigil/vitalsc
+onnects=41]
+anomaly: hr= 72 bpm  rr= 840 ms  beats=72  lost=67  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   49 us  exec=  54 us  missed=0  lost=61  reconnects=41  hb=0
+vitals-core: sensor lost, reconnecting
+vitals-coguardian: sensor-rm killed (9) -> restarted pid=402591767 in 1.041 ms [restarts=42]
+re: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario:a nnormalom)a
+ly: lost /dev/vigil/vitalss e(nBad file descriptors)o,r -rwim:l sl erervcionngn ec/dev/vigil/vitals ta
+nd /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 4.270 ms [reconnects=42]
+anomaly: reconnected to /dev/vigil/vitals
+guardian: sensor-rm killed (9) -> restarted pid=402612247 in 0.979 ms [restarts=43]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will recosnennescotr
+-rm: resuming pvitals-core: sensor lost, reconnecting
+ativeitnatl s-(scocerne:a rwiaoit:i nnormalg) f
+or /dev/vigil/vitals (No such file or directory)s
+ensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.047a nmos ma[rley:co nreconnected tone cts/dev/vigil/vitals
+=43]
+anomaly: hr= 72 bpm  rr= 832 ms  beats=73  lost=69  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  47 us  missed=0  lost=64  reconnects=43  hb=0
+guardian: sensor-rm killed (9) -> restarted pid=402636823 in 0.946 ms [restarts=44]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+sensvitals-core: sensor lost, reconnecting
+or-vrimt:a lress-ucmoiren: g waiptaitngi efonrt  /dev/vigil/vitals ((sNo such file or directoryc)
+enario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after a2.243 nmos m[arelyco:n nreconnected toec t/dev/vigil/vitalss
+=44]
+guardian: sensor-rm killed (9) -> restarted pid=402653207 in 0.809 ms [restarts=45]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+sensor-rmvitals-core: sensor lost, reconnecting
+: resuvmiitnagl sp-actoiree:nt w a(itsincg efnora ri/dev/vigil/vitals o(:No such file or directory)
+ normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.012 ms [reconnects=45]
+anomaly: reconnected to /dev/vigil/vitals
+anomaly: hr= 72 bpm  rr= 824 ms  beats=74  lost=71  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   54 us  exec=  52 us  missed=0  lost=66  reconnects=45  hb=0
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will rguardian: sensor-rm killed (9) -> restarted pid=402677783 in 0.810 ms [restarts=46]
+econnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: sensor back after 4.057 ms [reconnects=46]
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+guardian: sensor-rm killed (9) -> restarted pid=402694167 in 0.940 ms [restarts=47]
+sensor-rm: resuming patienta n(osmcealnayr:i ol:o snormalt) 
+/dev/vigil/vitals (Bad file descriptor), wsienlslor- rmr: esceonrvninegc t/dev/vigil/vitals 
+and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 4.370 ms [reconnects=47]
+anomaly: reconnected to /dev/vigil/vitals
+anomaly: hr= 72 bpm  rr= 832 ms  beats=75  lost=73  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+guardian: sensor-rm killed (9) -> restarted pid=402714647 in 0.794 ms [restarts=48]
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vsitealns-scoorr-er:m w:a irteisnug mfoirn /dev/vigil/vitalsg ( No such file or directory)
+patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+vitals-core: sensor back after 2.021 ms [reconnects=48]
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   57 us  exec=  52 us  missed=0  lost=71  reconnects=48  hb=0
+anomaly: lost /dev/vigil/vitals (Bad file descriptor), will rguardian: sensor-rm killed (9) -> restarted pid=402735127 in 0.923 ms [restarts=49]
+econnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+anomaly: reconnected to /dev/vigil/vitals
+vitals-core: sensor back after 4.046 ms [reconnects=49]
+anomaly: hr= 72 bpm  rr= 828 ms  beats=76  lost=75  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
+guardian: sensor-rm killed (9) -> restarted pid=402755607 in 0.970 ms [restarts=50]
+anomaly: sleonssto r/dev/vigil/vitals- r(mBad file descriptor:) , rewsiulmli nrge copnanetcietn
+t (scenvitals-core: sensor lost, reconnecting
+ario: vnormalit)al
+s-core:s enwsaori-trimn:g s erfvoinrg  /dev/vigil/vitals/dev/vigil/vitals  (aNo such file or directory)
+nd /dev/vigil/ctl (scenario: normal)
+avitnaolmsa-lyc:ore :reconnected to  s/dev/vigil/vitalsens
+or back after 3.064 ms [reconnects=50]
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   49 us  exec=  60 us  missed=0  lost=74  reconnects=50  hb=0
+anomaly: loguardian: sensor-rm killed (9) -> restarted pid=402776087 in 0.936 ms [restarts=51]
+st /dev/vigil/vitals (Bad file descriptor), will reconnect
+vitals-core: sensor lost, reconnecting
+vitals-core: waiting for /dev/vigil/vitals (No such file or directory)
+sensor-rm: resuming patient (scenario: normal)
+sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
+viatnalosm-calory:e:  reconnected tos en/dev/vigil/vitals
+sor back after 3.190 ms [reconnects=51]
+anomaly: hr= 72 bpm  rr= 820 ms  beats=78  lost=77  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   61 us  exec=  60 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=79  lost=77  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   45 us  exec=  45 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=80  lost=77  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   40 us  exec=  41 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=81  lost=77  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   51 us  exec=  75 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=83  lost=77  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   40 us  exec=  47 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=84  lost=77  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   45 us  exec=  56 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=85  lost=77  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   53 us  exec=  45 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 852 ms  beats=86  lost=77  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.013 P(AFib)=0.00
+anomaly: hr= 72 bpm  rr= 824 ms  beats=87  lost=77  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   54 us  exec=  99 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=89  lost=77  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   89 us  exec= 217 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=90  lost=77  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  49 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=91  lost=77  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   43 us  exec=  50 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=92  lost=77  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   39 us  exec=  50 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=93  lost=77  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   59 us  exec=  45 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=95  lost=77  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   72 us  exec=  66 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=96  lost=77  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  49 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=97  lost=78  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   61 us  exec=  49 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=98  lost=78  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   31 us  exec=  26 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=99  lost=82  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   27 us  exec=  36 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=101  lost=93  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  354 us  exec=  82 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=102  lost=96  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   24 us  exec=  40 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 816 ms  beats=103  lost=125  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  199 us  exec=  28 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=104  lost=135  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   26 us  exec=  21 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=105  lost=139  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.014 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   22 us  exec=  30 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=107  lost=153  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  248 us  exec=  44 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=108  lost=181  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.014 P(AFib)=0.00
+anomaly: hr= 72 bpm  rr= 840 ms  beats=109  lost=213  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  172 us  exec= 286 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=110  lost=224  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   23 us  exec=  32 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=111  lost=230  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   27 us  exec=  36 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=113  lost=231  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   10 us  exec=  18 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=114  lost=232  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   17 us  exec=  21 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 816 ms  beats=115  lost=232  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   40 us  exec=  52 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=116  lost=234  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   23 us  exec=  14 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=117  lost=234  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  450 us  exec= 321 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=119  lost=234  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   23 us  exec=  39 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=120  lost=235  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   68 us  exec=  34 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=121  lost=239  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   21 us  exec=  25 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=122  lost=239  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  381 us  exec=  71 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=123  lost=239  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   63 us  exec=  83 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=125  lost=239  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   39 us  exec=  50 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=126  lost=239  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  247 us  exec=  62 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=127  lost=239  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   72 us  exec=  51 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=128  lost=239  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  64 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=129  lost=239  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  184 us  exec= 131 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=131  lost=239  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  112 us  exec=  70 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=132  lost=239  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   77 us  exec=  70 us  missed=0  lost=75  reconnects=51  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=133  lost=239  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00

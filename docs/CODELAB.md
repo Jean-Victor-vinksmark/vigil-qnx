@@ -14,7 +14,7 @@ In seven steps of about 10 minutes each, you build the core of **Vigil**, a pati
 
 **You need** a Linux PC (x86_64), about 10 GB of free disk, and a free QNX account. You don't need any hardware: everything runs in QEMU. You should be comfortable writing C. No QNX experience is required.
 
-> 📸 Screenshots and terminal output from a real QEMU run will be added at each step.
+> Every output below was copied from a real run: QNX SDP 8.0, QEMU 8.2 with KVM, 4 vCPUs, on 2026-12-10. The code of each step is in [`docs/codelab/`](codelab/), and it compiles with `qcc -Wall -Wextra` without a warning.
 
 ---
 
@@ -35,11 +35,23 @@ In seven steps of about 10 minutes each, you build the core of **Vigil**, a pati
 
    ```sh
    mkdir -p ~/qnx-vm && cd ~/qnx-vm
-   mkqnximage --type=qemu --arch=x86_64
+   mkqnximage --type=qemu --arch=x86_64 --cpu=4 --ssh-ident=$HOME/.ssh/id_ed25519.pub
    mkqnximage --run
    ```
 
-   Check `mkqnximage --help` for the options of your SDP version (networking, number of CPUs).
+   `--ssh-ident` installs your public key for `root`, so `ssh` and `scp` work without a password. If you have no key yet: `ssh-keygen -t ed25519`. Check `mkqnximage --help` for the other options of your SDP version.
+
+   **Pitfall:** `mkqnximage --run` connects the VM to a network bridge, which needs `sudo` the first time (`qemu-bridge-helper`). Without `sudo`, start QEMU yourself with user-mode networking and forward SSH to port 2222:
+
+   ```sh
+   qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 1G -overcommit cpu-pm=on \
+     -kernel output/ifs.bin -drive file=output/disk-qemu.vmdk,if=ide \
+     -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22 -device virtio-net-pci,netdev=net0 \
+     -display none -serial file:output/serial.log -daemonize
+   ssh -p 2222 root@127.0.0.1          # scp needs -P 2222 -O
+   ```
+
+   `-overcommit cpu-pm=on` keeps the virtual CPUs awake on the host. Without it, the guest sometimes gets its timer interrupt several milliseconds late, which shows up as jitter in steps 4 and 5 and is not QNX's fault.
 
 5. Write `hello.c`:
 
@@ -60,7 +72,7 @@ In seven steps of about 10 minutes each, you build the core of **Vigil**, a pati
 
    ```sh
    qcc -Vgcc_ntox86_64 -o hello hello.c
-   scp hello root@<vm-ip>:/tmp/
+   scp -O -P 2222 hello root@127.0.0.1:/tmp/
    # on the target:
    /tmp/hello
    ```
@@ -68,8 +80,10 @@ In seven steps of about 10 minutes each, you build the core of **Vigil**, a pati
 **Expected:**
 
 ```
-hello from QNX 8.0.0 on x86_64
+hello from QNX 8.0.0 on x86pc
 ```
+
+`x86pc` is QNX's name for the x86_64 PC board, the same name `uname -a` shows.
 
 **What just happened:** `qcc` is QNX's compiler driver. `-V` picks the target, so the same Linux machine builds for x86_64 (QEMU) and for aarch64le (Raspberry Pi 5). In this repo, `make` builds for QEMU and `make ARCH=aarch64le` builds for the Pi.
 
@@ -155,7 +169,7 @@ int main(void)
 **Run it:**
 
 ```sh
-qcc -Vgcc_ntox86_64 -o hello-rm hello-rm.c && scp hello-rm root@<vm-ip>:/tmp/
+qcc -Vgcc_ntox86_64 -o hello-rm hello-rm.c && scp -O -P 2222 hello-rm root@127.0.0.1:/tmp/
 # on the target:
 /tmp/hello-rm &
 cat /dev/hello
@@ -165,6 +179,16 @@ ls -l /dev/hello     # ...and the path is gone; the system is fine
 ```
 
 **Expected:** `cat` prints `hello from a resource manager`. After `slay`, `ls` reports that `/dev/hello` doesn't exist.
+
+```
+# cat /dev/hello
+hello from a resource manager
+# ls -l /dev/hello
+cr--r--r--  1 root root 0,   1 2026-12-10 21:29 /dev/hello
+# slay hello-rm
+# ls -l /dev/hello
+ls: /dev/hello: No such file or directory
+```
 
 **In Vigil:** [`src/sensor-rm/main.c`](../src/sensor-rm/main.c) is the same skeleton. `io_read` returns a human-readable snapshot of the vitals, so `cat /dev/vigil/vitals` works during the demo.
 
@@ -227,7 +251,26 @@ else
     printf("seq=%llu ecg=%d uV\n", (unsigned long long)s.seq, s.ecg_uv);
 ```
 
+The full client is [`docs/codelab/devctl-client.c`](codelab/devctl-client.c). It calls `devctl()` five times, 4 ms apart, against the real `sensor-rm` (start it, or the whole system with `./guardian /tmp`, first):
+
+```sh
+qcc -Vgcc_ntox86_64 -Iinclude -o devctl-client docs/codelab/devctl-client.c   # from the repo root
+```
+
 **Expected:** each call prints a new `seq` and an ECG value.
+
+```
+# /tmp/devctl-client
+seq=459522 ecg=-97 uV
+seq=459523 ecg=-131 uV
+seq=459524 ecg=-105 uV
+seq=459526 ecg=-114 uV
+seq=459527 ecg=-104 uV
+# cat /dev/vigil/vitals
+seq=459529 ecg_uv=-139 spo2=98.5% resp=16 bp=120/80
+```
+
+`seq` jumps from 459524 to 459526: `usleep(4000)` plus the call took a bit more than one 4 ms sample period. `vitals-core` doesn't sleep, it uses the timer of step 4.
 
 **Pitfall:** `devctl()` returns `EOK` (0) or an error number. It does **not** return -1 and set `errno` like `read()` does.
 
@@ -274,8 +317,8 @@ int main(void)
         .it_value    = { 0, PERIOD_NS },
         .it_interval = { 0, PERIOD_NS },
     };
-    uint64_t expected = now_ns() + PERIOD_NS;
     timer_settime(timer, 0, &its, NULL);
+    uint64_t expected = 0;                      /* set by the first tick */
 
     /* 3. Wait for each tick and measure the lateness. */
     uint64_t worst = 0, missed = 0;
@@ -286,9 +329,21 @@ int main(void)
             continue;
 
         uint64_t t = now_ns();
-        uint64_t late = t > expected ? t - expected : 0;   /* unsigned! */
+        if (expected == 0)                   /* anchor on the first tick: the */
+            expected = t;                    /* timer fires on the clock's phase */
+        int over = timer_getoverrun(timer);  /* expirations merged into */
+        if (over > 0) {                      /* this pulse: never run    */
+            missed   += (uint64_t)over;
+            expected += (uint64_t)over * PERIOD_NS;
+        }
+        if (t < expected)                    /* earlier than the grid: the */
+            expected = t;                    /* grid was late, move it back */
+        uint64_t late = t - expected;
         if (late > worst)  worst = late;
-        if (late > PERIOD_NS) missed++;      /* a whole period late */
+        if (late > PERIOD_NS) {              /* a whole period late: count */
+            missed  += late / PERIOD_NS;     /* the skipped slots once and */
+            expected = t;                    /* restart the grid from here */
+        }
         expected += PERIOD_NS;
 
         if (ticks % 250 == 0) {              /* once per second */
@@ -303,9 +358,21 @@ int main(void)
 
 **Expected:** one line per second, with a jitter of a few tens of microseconds and `missed=0`.
 
-> 📸 Add a capture of the output on QEMU here.
+```
+# /tmp/loop
+worst_jitter=51 us missed=0
+worst_jitter=38 us missed=0
+worst_jitter=39 us missed=0
+worst_jitter=38 us missed=0
+```
 
 **Why it matters:** the period comes from the kernel's timer, not from your code's run time, so the loop doesn't drift. `expected` advances by exactly one period per tick, so any delay shows up in the measurement instead of being hidden.
+
+**Three details we learned on the real target:**
+
+- **Anchor on the first tick.** The timer fires on the phase of the system clock (1 ms ticks), not exactly 4 ms after `timer_settime()`. Our first version measured from `now_ns() + PERIOD_NS` and printed `worst_jitter=1000 us` on an idle system: a constant offset, not jitter.
+- **Count overruns.** If a pulse is still waiting when the timer expires again, the kernel does not queue a second one: it merges them. `timer_getoverrun()` tells you how many expirations the pulse stands for. Ignore it and `expected` falls behind for good.
+- **Restart the grid after a hiccup.** A tick more than a whole period late is counted once, with the slots it skipped, and the grid restarts from it. Otherwise a single 6 ms stall in the VM made *every* following tick look late, and `missed` grew by 250 per second forever.
 
 **In Vigil:** [`src/vitals-core/main.c`](../src/vitals-core/main.c) is this loop, plus a `devctl()` to `sensor-rm` (step 3) on every tick.
 
@@ -327,20 +394,48 @@ pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
 
 Also pass `50` instead of `SIGEV_PULSE_PRIO_INHERIT` in `SIGEV_PULSE_INIT`, so the timer pulse itself is delivered at priority 50.
 
-**Experiment.** Run the loop, then start a CPU hog next to it:
+**Experiment.** You need a hog that really fills **every** CPU: on a 4-CPU target, a single busy process just runs on another core and the loop doesn't notice. [`docs/codelab/hog.c`](codelab/hog.c) starts one spinning thread per CPU at the default priority:
 
 ```sh
 /tmp/loop &
-pidin -p loop                  # shows the priority, e.g. 50f (FIFO)
-/tmp/chaos.sh hog 20           # burns the CPU for 20 s
+pidin -p loop                  # shows the priority: 10r (default), 50f with FIFO
+/tmp/hog & sleep 10; slay hog  # every CPU busy for 10 s
 ```
 
-Do it twice: first without the `pthread_setschedparam` call (default priority), then with it.
+Do it twice: first without the `pthread_setschedparam` call (default priority), then with it. Two runs of each, on QEMU with 4 vCPUs:
 
 | Run | Worst jitter under the hog | `missed` |
 |---|---|---|
-| Default priority | *to measure* | *to measure* |
-| `SCHED_FIFO` 50 | *to measure* | *to measure* |
+| Default priority (10, round-robin) | 3 043 µs and 4 006 µs | 0 and 1 |
+| `SCHED_FIFO` 50 | 61 µs and 382 µs | 0 and 0 |
+
+At the default priority, the loop shares its priority with the hog and waits for a time slice (1 to 4 ms), right up to its 4 ms deadline:
+
+```
+worst_jitter=56 us missed=0       <- idle
+worst_jitter=231 us missed=0
+worst_jitter=2010 us missed=0     <- hog starts
+worst_jitter=2012 us missed=0
+worst_jitter=1113 us missed=0
+worst_jitter=3011 us missed=0
+worst_jitter=4006 us missed=1     <- one tick missed its deadline
+worst_jitter=2013 us missed=1
+worst_jitter=48 us missed=1       <- hog stopped
+```
+
+At FIFO 50, nothing changes when the hog starts:
+
+```
+worst_jitter=35 us missed=0       <- idle
+worst_jitter=15 us missed=0       <- hog starts
+worst_jitter=21 us missed=0
+worst_jitter=13 us missed=0
+worst_jitter=36 us missed=0
+worst_jitter=48 us missed=0
+worst_jitter=21 us missed=0       <- hog stopped
+```
+
+The repo's `tools/chaos/chaos.sh hog` is a shell loop that calls `date` on every iteration, so it sleeps often and uses only one CPU. It did not disturb even the default-priority loop. Use `hog.c` for this experiment.
 
 **Expected:** at the default priority, the hog shares the CPU with the loop, so jitter jumps and ticks can be missed. At FIFO 50, the kernel preempts the hog the moment the pulse arrives, and the jitter stays where it was.
 
@@ -390,13 +485,14 @@ cd /tmp && ./guardian /tmp &
 slay -s KILL sensor-rm
 ```
 
-**Expected:**
+**Expected:** a restart in about a millisecond.
 
 ```
-guardian: sensor-rm killed (9) -> restarted pid=... in 0.4xx ms [restarts=1]
+guardian: sensor-rm killed (9) -> restarted pid=401735703 in 0.907 ms [restarts=1]
+guardian: sensor-rm killed (9) -> restarted pid=401772567 in 0.864 ms [restarts=2]
 ```
 
-> 📸 Add a capture of the output on QEMU here.
+Over 51 kills, the restart took 0.91 ms median and 1.27 ms at worst.
 
 **Going further: detecting hangs.** `waitpid()` only catches processes that die. A process stuck in an infinite loop is alive but useless. To catch hangs, each child sends a **heartbeat pulse** to the guardian every 100 ms, and the guardian restarts any child that stays silent for 300 ms ([ARCHITECTURE §3.4](ARCHITECTURE.md)). The QNX pieces are:
 
@@ -425,8 +521,10 @@ slay -s USR2 anomaly           # the AI spins on every CPU
 Watch `vitals-core`'s output while they run. The whole demo rests on this one number:
 
 ```
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  12 us  missed=0  lost=0  reconnects=0  hb=250
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   34 us  exec=  49 us  missed=0  lost=1  reconnects=1  hb=0
 ```
+
+That line is from right after `chaos.sh kill sensor-rm`: one sample lost while the driver restarted, one reconnection, and no missed deadline. (`hb` counts heartbeats to `guardian`, which arrive with issue #12.)
 
 **The lesson that cost us a bug.** The first version of `vitals-core` reconnected to a dead sensor like this:
 
@@ -444,15 +542,17 @@ Killing `sensor-rm` then froze the loop for a whole second, about 250 missed tic
 
 The same rule applies to everyone who talks to a process that may die: `anomaly` sends its events to `telemetry` from its own thread, with a 1 ms `TimerTimeout()` too.
 
-**Results**
+**Results** on QEMU (4 vCPUs), whole system started by `guardian`, read once per second with `core-probe` (raw logs in [`docs/logs/codelab/`](logs/codelab/)):
 
-| Fault | `missed` | Worst jitter | Restart time |
-|---|---|---|---|
-| None (baseline) | *to measure* | *to measure* | n/a |
-| `kill sensor-rm` | *to measure* | *to measure* | *to measure* |
-| `storm 50` | *to measure* | *to measure* | *to measure* |
-| CPU hog | *to measure* | *to measure* | n/a |
-| AI crash / AI spin | see [ISOLATION.md](ISOLATION.md) | | |
+| Fault | `missed` | Worst jitter | Restart time | Samples lost |
+|---|---|---|---|---|
+| None (baseline, 20 s) | 0 | 2 287 µs (one spike; usually under 150 µs) | n/a | 0 |
+| `chaos.sh kill sensor-rm` | 0 | 113 µs | 0.91 ms | 1 |
+| `chaos.sh storm 50` | 0 | 89 µs | 0.91 ms median, 1.27 ms max | 74 (about 1.5 per kill) |
+| `hog.c` on all 4 CPUs, 20 s | 0 | 450 µs | n/a | 0 |
+| AI crash / AI spin | see [ISOLATION.md](ISOLATION.md) | | | |
+
+The baseline spike comes from the VM, not from the load: it happened with nothing running, and the loop stayed well inside its 4 ms slot.
 
 ---
 
