@@ -40,6 +40,70 @@ typedef enum vigil_alarm {
 #define VIGIL_ALM_SPO2_LOW     (1u << 4)   /* MEDIUM: SpO2 < 90 %             */
 #define VIGIL_ALM_SENSOR_LOST  (1u << 5)   /* LOW (technical): no sample > 250 ms */
 
+/* ---- vitals-core state server (W1 #40, contract #19) -------------------
+ *
+ * vitals-core registers VIGIL_CORE_NAME with name_attach(). A client
+ * (telemetry) does name_open(VIGIL_CORE_NAME, 0), then MsgSend()s a
+ * vigil_core_msg_t and gets back a vigil_core_state_reply_t, truncated
+ * after ecg_count samples. The server is stateless: each client says which
+ * ECG samples it already has (ecg_after), so several clients never steal
+ * samples from each other. Requests from threads above priority 49 are
+ * refused (EPERM): nobody may preempt the critical loop through it.
+ */
+#define VIGIL_CORE_NAME        "vigil/core"
+
+/* Message types: above _IO_MAX (0x1FF), the range QNX reserves for I/O. */
+#define VIGIL_MSG_BASE         0x5600u
+#define VIGIL_MSG_CORE_GET_STATE   (VIGIL_MSG_BASE + 0x01)
+
+#define VIGIL_ECG_BATCH_MAX    500u          /* 2 s at 250 Hz              */
+#define VIGIL_ECG_GAP          INT32_MIN     /* no sample on that tick     */
+
+/* Snapshot of the critical loop, refreshed on every tick. */
+typedef struct vigil_core_state {
+    uint64_t seq;               /* tick number since vitals-core started    */
+    uint64_t t_ns;              /* CLOCK_MONOTONIC at that tick             */
+    uint64_t missed_total;      /* missed deadlines since start (must be 0) */
+    uint64_t samples_lost;      /* ticks without a sample (sensor gone)     */
+    uint64_t sensor_reconnects;
+    uint64_t beats;             /* R peaks detected since start             */
+    uint32_t worst_jitter_us;   /* worst lateness over the last second      */
+    uint32_t max_jitter_us;     /* worst lateness since start               */
+    uint32_t worst_exec_us;     /* worst tick execution time, last second   */
+    uint32_t alarm_flags;       /* VIGIL_ALM_* currently active             */
+    int32_t  ecg_uv;            /* last sample (held during a gap)          */
+    uint32_t last_rr_ms;        /* last RR interval, 0 if none              */
+    uint16_t hr_bpm;            /* heart rate, 0 if unknown                 */
+    uint16_t spo2_x10;
+    uint16_t resp_rpm;
+    uint16_t sys_mmhg;
+    uint16_t dia_mmhg;
+    uint8_t  alarm;             /* vigil_alarm_t: highest active level      */
+    uint8_t  sensor_ok;         /* 1 if this tick had a fresh sample        */
+    uint32_t pid;               /* vitals-core pid: changes on a restart    */
+    uint32_t reserved[2];
+} vigil_core_state_t;
+
+typedef struct vigil_core_msg {
+    uint16_t type;              /* VIGIL_MSG_CORE_GET_STATE                 */
+    uint16_t subtype;           /* 0                                        */
+    uint32_t max_ecg;           /* at most this many ECG samples (<= 500)   */
+    uint64_t ecg_after;         /* send samples of ticks > ecg_after; 0 =
+                                   the last max_ecg samples                 */
+} vigil_core_msg_t;
+
+typedef struct vigil_core_state_reply {
+    vigil_core_state_t state;
+    uint64_t ecg_first;         /* tick seq of ecg[0]                       */
+    uint32_t ecg_count;         /* valid entries in ecg[]                   */
+    uint32_t ecg_dropped;       /* asked for but already overwritten        */
+    int32_t  ecg[VIGIL_ECG_BATCH_MAX]; /* uV, or VIGIL_ECG_GAP              */
+} vigil_core_state_reply_t;
+
+/* Bytes of a reply that carries n ECG samples. */
+#define VIGIL_CORE_REPLY_SIZE(n) \
+    (sizeof(vigil_core_state_reply_t) - sizeof(int32_t) * (VIGIL_ECG_BATCH_MAX - (n)))
+
 #ifdef __QNX__
 #include <devctl.h>
 /* devctl() command: fetch the latest sample in binary form. */
