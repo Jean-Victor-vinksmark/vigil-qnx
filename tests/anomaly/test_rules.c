@@ -18,6 +18,7 @@
 #include "../../src/anomaly/synth.h"
 
 static int failures;
+static int g_model;               /* 0: v1 rules, 1: v2 model (#32) */
 
 #define CHECK(cond, ...) do {                                   \
         if (!(cond)) { failures++; printf("  FAIL: " __VA_ARGS__); printf("\n"); } \
@@ -42,6 +43,7 @@ static result_t run(double hr, synth_rhythm_t rh, double noise, double jitter,
         s.rr_jitter = jitter;
     rpeak_init(&d);
     rules_init(&r);
+    r.use_model = g_model;
 
     result_t res = { -1, 0, 0, RHYTHM_UNKNOWN, 0, { 0 } };
     uint64_t t_ns = 1000000000ull;
@@ -73,7 +75,7 @@ static void show(const char *name, const result_t *x)
            x->f.pnn50, x->first_afib_s, x->changes);
 }
 
-int main(void)
+static void suite(void)
 {
     /* AFib detected in < 30 s, at several rates, and stays on */
     const double af_rates[] = { 70, 90, 120 };
@@ -112,6 +114,7 @@ int main(void)
     {
         rules_t r;
         rules_init(&r);
+        r.use_model = g_model;
         int afib = 0;
         for (int i = 0; i < 60; i++) {
             uint32_t rr = 833 + (uint32_t)((i * 7) % 21) - 10;   /* +-10 ms */
@@ -129,6 +132,7 @@ int main(void)
     {
         rules_t r;
         rules_init(&r);
+        r.use_model = g_model;
         synth_t s;
         synth_init(&s, 90, SYNTH_AFIB, 0, 99);
         for (int i = 0; i < 60; i++)
@@ -141,6 +145,47 @@ int main(void)
         CHECK(during == RHYTHM_AFIB && r.state == RHYTHM_NORMAL, "conversion not reported");
     }
 
+}
+
+int main(void)
+{
+    /* The same acceptance criteria (#29) for both detectors. */
+    for (g_model = 0; g_model <= 1; g_model++) {
+        printf("-- %s\n", g_model ? "v2 model (model.h)" : "v1 rules");
+        suite();
+    }
+
+    /* Why v2 (#32): a milder AFib (RR spread +/-25 % instead of +/-40 %)
+     * that v1 misses or sees late. v2 must find it in < 30 s. */
+    printf("-- mild AFib (+/-25 %%), v1 vs v2\n");
+    for (uint64_t seed = 1; seed <= 3; seed++) {
+        double first[2];
+        for (int m = 0; m <= 1; m++) {
+            synth_t s;
+            rpeak_t d;
+            rules_t r;
+            synth_init(&s, 90, SYNTH_AFIB, 30, seed);
+            s.af_spread  = 0.25;
+            s.beat_len_s = synth_next_beat_len(&s);
+            rpeak_init(&d);
+            rules_init(&r);
+            r.use_model = m;
+            first[m] = -1;
+            for (uint64_t i = 1; i <= 120ull * VIGIL_SAMPLE_HZ; i++) {
+                uint32_t rr;
+                if (rpeak_feed(&d, i * VIGIL_PERIOD_NS,
+                               synth_step(&s, 1.0 / VIGIL_SAMPLE_HZ), &rr) && rr) {
+                    rules_feed(&r, rr);
+                    if (r.state == RHYTHM_AFIB && first[m] < 0)
+                        first[m] = (double)i / VIGIL_SAMPLE_HZ;
+                }
+            }
+        }
+        printf("mild afib 90 bpm, seed %llu      -> v1 at %6.1f s, v2 at %6.1f s (-1 = never)\n",
+               (unsigned long long)seed, first[0], first[1]);
+        CHECK(first[1] >= 0 && first[1] < 30, "v2 mild AFib seed %llu at %.1f s",
+              (unsigned long long)seed, first[1]);
+    }
     if (failures) {
         printf("%d check(s) failed\n", failures);
         return EXIT_FAILURE;
