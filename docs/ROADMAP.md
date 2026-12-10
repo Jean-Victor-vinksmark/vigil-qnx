@@ -18,12 +18,12 @@
 Chaque workstream a **un responsable**. Les autres membres peuvent aider, mais le responsable décide et merge.
 
 ### W1 : Noyau temps réel (`vitals-core`)
-**Responsable :** _à définir_
-- [ ] Détection des pics R (Pan-Tompkins simplifié) → HR
-- [ ] Logique d'alarmes (HR < 40 / > 140, SpO2 < 90 %, asystolie > 4 s), avec trois niveaux de priorité
-- [ ] Histogramme de jitter (buckets de 10 µs) exposé à telemetry
-- [ ] Serveur `name_attach("vigil/core")` pour `GET_STATE` (voir ARCHITECTURE §3.2)
-- [ ] Choisir et documenter les priorités finales ; vérifier si QNX 8.0 propose une isolation de budget CPU (partitions) utilisable
+**Responsable :** Jean-Victor (détails : [VITALS-CORE.md](VITALS-CORE.md))
+- [x] Détection des pics R (Pan-Tompkins simplifié) → HR
+- [x] Logique d'alarmes (HR < 40 / > 140, SpO2 < 90 %, asystolie > 4 s), avec trois niveaux de priorité
+- [x] Histogramme de jitter (buckets de 10 µs) exposé à telemetry (graphes QNX à enregistrer sur la cible)
+- [x] Serveur `name_attach("vigil/core")` pour `GET_STATE` (voir ARCHITECTURE §3.2)
+- [x] Choisir et documenter les priorités finales ; vérifier si QNX 8.0 propose une isolation de budget CPU (partitions) utilisable → [PRIORITIES.md](PRIORITIES.md) (mesures à faire sur la cible)
 
 ### W2 : Driver et capteur (`sensor-rm`)
 **Responsable :** _à définir_
