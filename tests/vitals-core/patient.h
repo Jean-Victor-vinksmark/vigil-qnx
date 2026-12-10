@@ -42,7 +42,11 @@ typedef struct { scen_gen_t g; } patient_t;
 static inline void patient_init(patient_t *p, int scen, uint64_t seed, double noise)
 {
     scen_init(&p->g, (vigil_scenario_t)scen, seed);
+#ifdef SCEN_WHITE_UV        /* noise_gain arrived with W2's noise (#53) */
     p->g.noise_gain = noise;
+#else
+    (void)noise;
+#endif
 }
 static inline void patient_set(patient_t *p, int scen)
 {
