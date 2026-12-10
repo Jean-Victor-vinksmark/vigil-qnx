@@ -1,7 +1,7 @@
 /*
  * sensor-rm — QNX resource manager exposing simulated patient vitals.
  *
- *   sensor-rm [-s normal|tachy|brady|afib|desat|asystole]
+ *   sensor-rm [-s normal|tachy|brady|afib|desat|asystole] [-n gain]
  *
  *   cat /dev/vigil/vitals                 -> human-readable snapshot
  *   devctl(fd, DCMD_VIGIL_GET_SAMPLE, ...)-> binary vigil_sample_t
@@ -13,7 +13,8 @@
  * without hardware. Its state lives in shared memory (see state.h): when
  * guardian restarts a killed sensor-rm, the patient carries on unchanged.
  * -s forces a fresh patient in the given scenario; without -s we resume the
- * saved one, or start "normal". A real I2C sensor (e.g. MAX30102 on a Raspberry Pi 5) can
+ * saved one, or start "normal". -n scales the realistic noise (breathing,
+ * 50 Hz hum, white noise): 0 gives a clean trace for tests, default 1. A real I2C sensor (e.g. MAX30102 on a Raspberry Pi 5) can
  * replace vigil_fill_sample() later.
  *
  * Samples sit on a fixed 250 Hz grid derived from CLOCK_MONOTONIC: every
@@ -207,7 +208,7 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
 
 static void usage(const char *prog)
 {
-    fprintf(stderr, "usage: %s [-s scenario]\n  scenarios:", prog);
+    fprintf(stderr, "usage: %s [-s scenario] [-n noise_gain]\n  scenarios:", prog);
     for (int i = 0; i < VIGIL_SCEN_COUNT; i++)
         fprintf(stderr, " %s", scen_name((vigil_scenario_t)i));
     fprintf(stderr, "\n");
@@ -217,8 +218,9 @@ int main(int argc, char **argv)
 {
     vigil_scenario_t scenario = VIGIL_SCEN_NORMAL;
     int forced = 0;
+    double noise = -1.0;                       /* < 0: keep the saved gain */
     int opt;
-    while ((opt = getopt(argc, argv, "s:h")) != -1) {
+    while ((opt = getopt(argc, argv, "s:n:h")) != -1) {
         int sc;
         switch (opt) {
         case 's':
@@ -230,6 +232,16 @@ int main(int argc, char **argv)
             scenario = (vigil_scenario_t)sc;
             forced   = 1;
             break;
+        case 'n': {
+            char *end;
+            noise = strtod(optarg, &end);
+            if (*end != '\0' || !(noise >= 0.0 && noise <= 10.0)) {
+                fprintf(stderr, "sensor-rm: noise gain must be 0..10\n");
+                usage(argv[0]);
+                return 2;
+            }
+            break;
+        }
         case 'h':
             usage(argv[0]);
             return EXIT_SUCCESS;
@@ -261,6 +273,8 @@ int main(int argc, char **argv)
         if (st)
             state_mark_valid(st);
     }
+    if (noise >= 0.0)
+        g_patient->noise_gain = noise;
 
     /*
      * Real-time priority. While it serves a message, QNX runs the thread at
