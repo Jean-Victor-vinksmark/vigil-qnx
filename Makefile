@@ -3,6 +3,7 @@
 #   make                 # QNX x86_64 (QEMU / VMware target)
 #   make ARCH=aarch64le  # QNX aarch64 (Raspberry Pi 5)
 #   make host            # Linux build of the portable parts (guardian, stubs)
+#   make test            # host unit tests (vitals-core timing and clinical logic)
 #   make clean
 
 ARCH    ?= x86_64
@@ -19,10 +20,12 @@ else
 QCC := qcc -Vgcc_ntox86_64
 endif
 
-.PHONY: all host clean
+.PHONY: all host test clean
+# Lets each binary depend on the headers next to its main.c.
+.SECONDEXPANSION:
 all: $(addprefix $(OUT)/,$(QNX_BINS))
 
-$(OUT)/%: src/%/main.c include/vigil/protocol.h | $(OUT)
+$(OUT)/%: src/%/main.c $$(wildcard src/%/*.h) include/vigil/protocol.h | $(OUT)
 	$(QCC) $(CFLAGS) -o $@ $< -lm
 
 host: $(addprefix build/host/,$(HOST_BINS))
@@ -30,7 +33,20 @@ host: $(addprefix build/host/,$(HOST_BINS))
 build/host/%: src/%/main.c include/vigil/protocol.h | build/host
 	$(CC) $(CFLAGS) -o $@ $<
 
-$(OUT) build/host:
+# vitals-core: the timing and clinical logic is plain C in src/vitals-core/*.h
+# and is checked here on the host (no QNX needed).
+CORE_TESTS := $(patsubst tests/vitals-core/%.c,build/test/vitals-core/%,\
+                $(wildcard tests/vitals-core/test_*.c))
+TESTS += $(CORE_TESTS)
+
+test: $(TESTS)
+	@for t in $(TESTS); do echo "== $$t"; ./$$t || exit 1; done
+
+build/test/vitals-core/%: tests/vitals-core/%.c $(wildcard tests/vitals-core/*.h) \
+                          $(wildcard src/vitals-core/*.h) include/vigil/protocol.h | build/test/vitals-core
+	$(CC) $(CFLAGS) -o $@ $< -lm
+
+$(OUT) build/host build/test/vitals-core:
 	mkdir -p $@
 
 clean:

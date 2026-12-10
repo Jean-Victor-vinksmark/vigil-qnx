@@ -68,7 +68,8 @@ Each supervised process sends a pulse to `guardian` every 100 ms. If no pulse ar
 
 | Fault injected | Expected behaviour |
 |---|---|
-| `kill -9 sensor-rm` | `vitals-core` gets an error from `devctl` and reopens the device. `guardian` restarts the driver in under 1 ms. At most a couple of samples are lost, and the gap is shown on the dashboard. |
+| `kill -9 sensor-rm` | `vitals-core` gets an error from `devctl`, holds the last sample and hands the reconnection to its link thread, so the loop never blocks. `guardian` restarts the driver in under 1 ms. A few samples are counted in `samples_lost` (not in `missed`), and the gap is shown on the dashboard. See [VITALS-CORE.md](VITALS-CORE.md) §5. |
+| `sensor-rm` hung (`SIGSTOP`) | `devctl` is bounded by `TimerTimeout()` and returns `ETIMEDOUT` after 1 ms. Same path as above. |
 | Sensor crash storm (50 kills) | Same as above, repeated. `missed` stays at 0 for the core's own timing. |
 | CPU hog in a non-critical process | `vitals-core` jitter stays bounded thanks to its priority. The AI slows down, the heart loop doesn't. |
 | `anomaly` crash / infinite loop | Restarted by `guardian`. The alarms from `vitals-core` are unaffected. |
