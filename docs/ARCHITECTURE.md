@@ -15,13 +15,14 @@
 | Process | Role | Priority / policy | Criticality | Talks to |
 |---|---|---|---|---|
 | `sensor-rm` | Resource manager at `/dev/vigil/vitals`. Produces samples (synthetic now; MAX30102 over I2C on the Pi later). | SCHED_FIFO 52 (just above the core, so it answers the core's request without delay) | Critical | Served to `vitals-core` and `anomaly` |
-| `vitals-core` | 250 Hz loop: fetches a sample, detects R-peaks, computes HR, evaluates alarms, measures jitter | SCHED_FIFO 50 | **Critical** | `sensor-rm` (devctl), `telemetry` (state) |
+| `vitals-core` | 250 Hz loop: fetches a sample, detects R-peaks, computes HR, evaluates alarms, measures jitter. Helper threads: link (50), guardian link (50), report (49), `vigil/core` server (client's priority) | SCHED_FIFO 50 | **Critical** | `sensor-rm` (devctl), `telemetry` (state), `guardian` (heartbeats) |
 | `guardian` | Spawns everything, detects death or hang, restarts, logs restart latency | SCHED_FIFO 60 | Critical | All processes |
-| `anomaly` | On-device arrhythmia detection (rules, then a tiny model) | SCHED_OTHER / low | Non-critical | `sensor-rm` (read), `telemetry` |
-| `telemetry` | Aggregates state and streams JSON to the host | Low | Non-critical | Everyone → host dashboard |
+| `telemetry` | Aggregates state and streams JSON to the host | SCHED_FIFO 30 (above the demo CPU hog, so the dashboard stays live) | Non-critical | Everyone → host dashboard |
+| CPU hog (`chaos.sh`) | Demo load | SCHED_FIFO 20 | Non-critical | - |
+| `anomaly` | On-device arrhythmia detection (rules, then a tiny model) | SCHED_OTHER 10 | Non-critical | `sensor-rm` (read), `telemetry` |
 | `dashboard` | Web UI on the host: ECG trace, jitter gauge, restarts, alarms | n/a (host) | n/a | `telemetry` over TCP |
 
-> Priorities are a first draft. Workstream W1 tunes them and documents the final values.
+> Final values, reasons, the decision on CPU partitions (not available in QNX 8.0, not needed) and the measurements under load: [PRIORITIES.md](PRIORITIES.md).
 
 ## 3. Interfaces
 
@@ -33,42 +34,158 @@
 
 `vigil_sample_t` is defined in `include/vigil/protocol.h`. **Any change to it must be agreed by the whole team** because every process depends on it.
 
-### 3.2 `vitals-core` → `telemetry` (to define, W2/W4)
+### 3.2 `vitals-core` → `telemetry` (W1 #40, contract #19)
 
-The proposal is that `vitals-core` registers a name with `name_attach("vigil/core")`, and `telemetry` sends a `GET_STATE` message at 20 Hz to get:
+`vitals-core` registers the name `vigil/core` with `name_attach()`. `telemetry` sends a `VIGIL_MSG_CORE_GET_STATE` message at 20 Hz and gets back the state snapshot plus every ECG sample since its previous request (up to 2 s):
 
 ```c
-typedef struct {
-    uint64_t seq;
-    int32_t  ecg_uv;
-    uint16_t hr_bpm;
-    uint8_t  alarm;            /* vigil_alarm_t */
-    uint32_t worst_jitter_us;  /* over the last second */
-    uint64_t missed_total;
-} vigil_core_state_t;
+vigil_core_msg_t req = { .type = VIGIL_MSG_CORE_GET_STATE,
+                         .max_ecg = VIGIL_ECG_BATCH_MAX,
+                         .ecg_after = last_tick_received };
+MsgSend(coid, &req, sizeof req, &reply, sizeof reply);
+/* reply.state: hr_bpm, spo2_x10, alarm, alarm_flags, worst_jitter_us,
+ *              missed_total, samples_lost, ...
+ * reply.ecg[0 .. ecg_count-1]: one value per tick from tick ecg_first,
+ *              VIGIL_ECG_GAP where the sensor was gone */
 ```
 
-The ECG trace for the dashboard comes from a small ring buffer that is sent in batches.
+The structures are in `include/vigil/protocol.h`; the field-by-field description and the client rules are in [VITALS-CORE.md](VITALS-CORE.md) §8. The loop hands its state to the server thread through a sequence lock and a ring buffer, so a slow or spamming client can never delay a tick.
 
-### 3.3 `telemetry` → `dashboard` (W4)
+### 3.3 `telemetry` → `dashboard` (W4 #19, #22)
 
-`telemetry` streams newline-delimited JSON over TCP port 7070 (or WebSocket):
+`telemetry` listens on **TCP port 7070** (`VIGIL_TELEMETRY_PORT`) and streams **one JSON object per line** (`\n`-terminated, UTF-8) to every connected client. The host bridge (`dashboard/`) turns it into a WebSocket for the browser.
+
+Common rules:
+
+- Every line has `type` and `t`. `t` is the target's `CLOCK_MONOTONIC` in seconds (float). All target processes share that clock, so lines from different processes can be ordered by `t`.
+- Units are in the field names when they are not obvious (`_us`, `ms`, `hr` in bpm, `spo2` in %, blood pressure in mmHg, ECG in µV).
+- A value that is not known yet is `null`, never `0`.
+- Clients **ignore unknown types and unknown fields**: we add fields without breaking anyone.
+
+| `type` | When | Comes from |
+|---|---|---|
+| `hello` | Once, right after a client connects | `telemetry` |
+| `core` | 20 Hz | `vitals-core` (`GET_STATE`, §3.2) |
+| `link` | When `telemetry` loses or finds `vigil/core` again | `telemetry` |
+| `restart` | Each restart, or when `guardian` gives up | `guardian` (§3.5) |
+| `anomaly` | Each change of rhythm | `anomaly` (§3.5) |
+| `hist` | 1 Hz, once W1 #41 is merged | `vitals-core` (`GET_HIST`) |
+
+**`hello`**
 
 ```json
-{"t":123.456,"type":"core","hr":72,"alarm":0,"jitter_us":41,"missed":0,"ecg":[812,790,...]}
-{"t":123.460,"type":"restart","proc":"sensor-rm","signal":9,"ms":0.42,"count":3}
-{"t":123.500,"type":"anomaly","label":"AFib suspected","confidence":0.81}
+{"type":"hello","t":120.002,"v":1,"sample_hz":250,"period_us":4000}
 ```
+
+`v` is the version of this format (1). `period_us` is the loop period, which is also the deadline the jitter gauge is drawn against.
+
+**`core`**
+
+```json
+{"type":"core","t":123.456,"pid":4100,"seq":30864,
+ "hr":72,"spo2":98.5,"resp":14,"sys":120,"dia":80,
+ "alarm":2,"alarms":["HR_HIGH"],
+ "jitter_us":41,"jitter_max_us":63,"exec_us":12,
+ "missed":0,"lost":3,"reconnects":1,"sensor_ok":true,
+ "ecg_first":30852,"ecg_dropped":0,"ecg":[812,790,null,null,640]}
+```
+
+| Field | Meaning | From `vigil_core_state_reply_t` |
+|---|---|---|
+| `pid` | `vitals-core` pid. When it changes, the core restarted: reset the trace. | `state.pid` |
+| `seq` | Tick of this snapshot | `state.seq` |
+| `hr`, `spo2`, `resp`, `sys`, `dia` | bpm, % (one decimal), breaths/min, mmHg, mmHg; `null` if 0 | `state.hr_bpm`, `spo2_x10 / 10`, ... |
+| `alarm` | 0 none, 1 LOW, 2 MEDIUM, 3 HIGH | `state.alarm` |
+| `alarms` | Active conditions: `ASYSTOLE`, `SPO2_CRIT`, `HR_LOW`, `HR_HIGH`, `SPO2_LOW`, `SENSOR_LOST` | `state.alarm_flags` (`VIGIL_ALM_*`) |
+| `jitter_us` | Worst lateness over the last second | `state.worst_jitter_us` |
+| `jitter_max_us` | Worst lateness since start | `state.max_jitter_us` |
+| `exec_us` | Worst tick execution time over the last second | `state.worst_exec_us` |
+| `missed` | Missed deadlines since start. **The number of the demo: must stay 0.** | `state.missed_total` |
+| `lost` | Ticks without a sensor sample (sensor killed). Not a missed deadline. | `state.samples_lost` |
+| `reconnects` | Sensor reconnections | `state.sensor_reconnects` |
+| `sensor_ok` | The last tick had a fresh sample | `state.sensor_ok` |
+| `ecg_first` | Tick of `ecg[0]`; `ecg[i]` is tick `ecg_first + i` | `ecg_first` |
+| `ecg` | ECG in µV, one value per tick (250 Hz). `null` = no sample on that tick: **draw a gap, don't interpolate.** | `ecg[]`, `VIGIL_ECG_GAP` → `null` |
+| `ecg_dropped` | Samples `telemetry` was too late to get (> 4 s behind) | `ecg_dropped` |
+
+A batch holds every tick since the previous line (about 12 at 20 Hz, at most 500). If `ecg_first` of a line is not the last tick of the previous line + 1 (same `pid`), ticks were lost between `telemetry` and the core: also draw a gap.
+
+**`link`**
+
+```json
+{"type":"link","t":130.100,"core":false}
+```
+
+`core:false`: `telemetry` gets no answer from `vigil/core` (the core is restarting). `core:true` when it answers again. The dashboard shows the WebSocket state separately.
+
+**`restart`**
+
+```json
+{"type":"restart","t":123.460,"proc":"sensor-rm","cause":"killed","detail":9,"ms":0.42,"count":3,"pid":4213}
+{"type":"restart","t":140.020,"proc":"anomaly","cause":"failed","detail":0,"ms":null,"count":10,"pid":null}
+```
+
+| Field | Meaning |
+|---|---|
+| `proc` | Process name: `sensor-rm`, `vitals-core`, `anomaly`, `telemetry` |
+| `cause` | `killed` (signal), `exited`, `hang` (no heartbeat), `failed` (restart budget spent: guardian gave up, show it in red) |
+| `detail` | Signal number for `killed`, exit status for `exited`, else 0 |
+| `ms` | Death seen → new process spawned, in ms (float). `null` for `failed`. |
+| `count` | Restarts of this process since boot |
+| `pid` | New pid, `null` for `failed` |
+
+A restart of `telemetry` itself cannot be streamed while it is down: `guardian`'s event is dropped (§3.5), and the dashboard sees the TCP link drop and come back.
+
+**`anomaly`**
+
+```json
+{"type":"anomaly","t":123.500,"rhythm":"afib","label":"AFib suspected","confidence":0.81,"hr":118}
+```
+
+`rhythm` is one of `unknown`, `normal`, `afib`, `tachy`, `brady`. `confidence` is 0..1. `label` is ready to display. `hr` is anomaly's own estimate (`null` if unknown). Sent only when the rhythm changes, so the dashboard keeps the last one until the next.
+
+**`hist`**
+
+```json
+{"type":"hist","t":124.000,"bucket_us":10,"window_s":1.0,"counts":[230,18,2]}
+```
+
+Jitter histogram of the last `window_s` seconds: `counts[i]` = ticks that woke between `i*bucket_us` and `(i+1)*bucket_us` µs late. Trailing zeros are trimmed; index 400 is "≥ 4 ms" (a missed deadline).
 
 ### 3.4 `guardian` heartbeats (W3)
 
 Each supervised process sends a pulse to `guardian` every 100 ms. If no pulse arrives for 300 ms, the process is considered hung, killed and restarted. This complements `waitpid()`, which only catches crashes.
 
+### 3.5 Events to `telemetry` (W4 #21, W3 #15, W5 #30)
+
+`telemetry` registers `vigil/telemetry` with `name_attach()`. `guardian` sends a `vigil_event_restart_t` after each restart, and `anomaly` sends a `vigil_event_anomaly_t` when the rhythm changes. Both are defined in `include/vigil/protocol.h`.
+
+```c
+static int coid = -1;
+if (coid == -1)
+    coid = name_open(VIGIL_TELEMETRY_NAME, 0);
+if (coid != -1) {
+    uint64_t timeout = VIGIL_EVENT_TIMEOUT_NS;      /* 1 ms */
+    TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY,
+                 NULL, &timeout, NULL);
+    if (MsgSend(coid, &ev, sizeof ev, NULL, 0) == -1) {
+        name_close(coid);                           /* drop the event,   */
+        coid = -1;                                  /* reconnect next time */
+    }
+}
+```
+
+Why it is safe for the sender:
+
+- **Never blocked more than 1 ms.** `TimerTimeout()` bounds the time spent `SEND`- or `REPLY`-blocked. If `telemetry` is dead (`name_open` fails) or hung (`SIGSTOP`), the event is dropped. Events are best effort: no patient-side decision depends on them.
+- **Reply first.** `telemetry` copies the message and `MsgReply()`s at once, then formats the JSON. With priority inheritance its receive thread briefly runs at the sender's priority (`guardian`: 60, above the critical loop), so the work done at that priority is a copy of under 64 bytes.
+
 ## 4. Failure modes we demonstrate
 
 | Fault injected | Expected behaviour |
 |---|---|
-| `kill -9 sensor-rm` | `vitals-core` gets an error from `devctl` and reopens the device. `guardian` restarts the driver in under 1 ms. At most a couple of samples are lost, and the gap is shown on the dashboard. |
+| `kill -9 sensor-rm` | `vitals-core` gets an error from `devctl`, holds the last sample and hands the reconnection to its link thread, so the loop never blocks. `guardian` restarts the driver in under 1 ms. A few samples are counted in `samples_lost` (not in `missed`), and the gap is shown on the dashboard. See [VITALS-CORE.md](VITALS-CORE.md) §5. |
+| `sensor-rm` hung (`SIGSTOP`) | `devctl` is bounded by `TimerTimeout()` and returns `ETIMEDOUT` after 1 ms. Same path as above. |
 | Sensor crash storm (50 kills) | Same as above, repeated. `missed` stays at 0 for the core's own timing. |
 | CPU hog in a non-critical process | `vitals-core` jitter stays bounded thanks to its priority. The AI slows down, the heart loop doesn't. |
 | `anomaly` crash / infinite loop | Restarted by `guardian`. The alarms from `vitals-core` are unaffected. |
