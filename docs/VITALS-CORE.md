@@ -10,7 +10,8 @@ Code: [`src/vitals-core/`](../src/vitals-core/). Workstream W1, issue #36.
 |---|---|---|---|
 | `main.c` | Timer, pulses, threads, `devctl()` to `sensor-rm` | yes | syntax only |
 | `timing.h` | Deadline bookkeeping: lateness, execution time, missed ticks | no | `tests/vitals-core/test_timing.c` |
-| `core.h` | What happens to each tick's sample: hold, loss accounting | no | `tests/vitals-core/test_core.c` |
+| `core.h` | What happens to each tick's sample: hold, loss accounting, heart rate | no | `tests/vitals-core/test_core.c` |
+| `rpeak.h` | R-peak detection (simplified Pan-Tompkins) and heart rate | no | `tests/vitals-core/test_rpeak.c` |
 
 Everything that decides something (timing, and later heart rate and alarms) is plain C in a header, with no allocation and a bounded cost per tick. `main.c` only moves data in and out. This is what lets `make test` replay hours of signal on a laptop without QNX.
 
@@ -30,7 +31,7 @@ The link thread has the same priority as the loop. Under `SCHED_FIFO`, a thread 
 
 ## 3. One tick
 
-1. The QNX timer (`timer_create()` + `SIGEV_PULSE_INIT`, armed with `TIMER_ABSTIME`) delivers a pulse at priority 50. The kernel wakes the loop.
+1. The QNX timer (`timer_create()` + `SIGEV_PULSE_INIT`, armed with `TIMER_ABSTIME`) delivers a pulse at priority 50. The kernel wakes the loop. The timer is armed in the middle of a 4 ms slot of `CLOCK_MONOTONIC`, because `sensor-rm` serves one sample per slot: with 2 ms of margin on each side, jitter never makes the loop read the same sample twice (if it ever does, the duplicate is counted as `stale` and ignored).
 2. `tt_wake()` records the lateness of the wake-up, and the timer overruns if the kernel merged expirations (`timer_getoverrun()`).
 3. `devctl(DCMD_VIGIL_GET_SAMPLE)` fetches the sample. It is preceded by `TimerTimeout()`, so it can stay blocked for **1 ms at most**.
 4. `core_tick()` processes the sample (or its absence).
@@ -71,7 +72,40 @@ The 4 ms grid is anchored on the first wake-up, not on the time the timer was ar
 
 Expected result of `chaos.sh kill sensor-rm` and `chaos.sh storm 50`: `missed=0`, and `lost` grows by a few samples per kill (guardian's restart time plus up to 1 ms of retry).
 
-## 6. Checking it on the target
+## 6. Heart rate (issue #38)
+
+`rpeak.h` is a simplified Pan-Tompkins (IEEE Trans. Biomed. Eng., 1985), written in integers with O(1) work per sample:
+
+| Step | Formula | Why |
+|---|---|---|
+| Low-pass | `l[n] = x[n] + … + x[n-4]` | 5 samples at 250 Hz is exactly one period of 50 Hz: mains hum cancels out. |
+| Slope | `d[n] = 2l[n] + l[n-1] - l[n-3] - 2l[n-4]` | The Pan-Tompkins derivative. Also removes the baseline wander from breathing. |
+| Energy | `e[n] = d[n]²` | The QRS is by far the steepest part of the ECG. |
+| Window | `w[n] = e[n-37] + … + e[n]` (150 ms) | One smooth bump per QRS. |
+| Threshold | `thr = npk + (spk - npk) / 4` | `spk` and `npk` follow the heights of QRS bumps and noise bumps (1/8 new, 7/8 old). Floors: 3 × `npk`, and an absolute level equal to a ~0.1 mV QRS, so a flat line never makes a beat. |
+| Refractory | 200 ms | No T wave is counted as a beat. |
+
+The beat is timed at the steepest sample of the QRS, using the samples' own timestamps (`t_ns`). A gap in the input therefore does not shift anything, and an RR interval that spans a gap longer than 100 ms is thrown away. After such a gap the filters are refilled (190 ms) and a QRS already in progress is skipped, because its start was lost.
+
+**Heart rate** = mean of the last 8 RR intervals, limited to the last 5 s of rhythm. Without the 5 s cap, 8 beats at 35 bpm would be 14 s of history, and a bradycardia would take that long to show.
+
+Results of `make test` (120 s per run, 20 s warm-up, 5 random seeds, against `sensor-rm`'s own generator `src/sensor-rm/scenario.h` when it is in the tree, otherwise against the fallback in `tests/vitals-core/patient.h`):
+
+| Scenario | Clean signal | With noise (breathing, 50 Hz, white noise) | Criterion |
+|---|---|---|---|
+| normal | 72 bpm | 72 bpm | 72 ± 2 |
+| tachy | 149–151 bpm | 149–151 bpm | 150 ± 2 |
+| brady | 35 bpm | 35 bpm | 35 ± 2 |
+| afib | 85–122 bpm, irregular | 85–122 bpm, irregular | stays near ~100 |
+| asystole | 0 beats in 5 × 300 s | 0 beats in 5 × 300 s | no false beat |
+| normal → brady | HR < 40 after 6.2 s | | |
+| normal → tachy | HR > 140 after 5.0 s | | |
+| 2 samples lost every 0.5 s (`chaos.sh storm`) | HR unchanged | | 72 / 150 / 35 ± 2 |
+| 300 ms outage every 5 s | HR unchanged | | 72 ± 2 |
+
+Cost: about 8 ns per sample on a laptop (x86_64, -O2). Even 100 times slower on the target, that is under 1 µs of the 4 ms period. The loop's `exec` figure shows the real cost on the target.
+
+## 7. Checking it on the target
 
 ```sh
 # on the QNX target, with the binaries in /tmp

@@ -12,6 +12,9 @@
  * They are counted apart in samples_lost, and the last valid sample is held
  * so that nothing downstream sees a fake zero (no ghost alarm on a gap).
  *
+ * Heart rate: every fresh sample goes through the R-peak detector
+ * (rpeak.h); the HR is the mean of the last RR intervals.
+ *
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef VIGIL_CORE_CORE_H
@@ -21,6 +24,7 @@
 #include <string.h>
 
 #include "vigil/protocol.h"
+#include "rpeak.h"
 
 typedef struct core {
     vigil_sample_t last;           /* last valid sample, held during gaps    */
@@ -31,11 +35,18 @@ typedef struct core {
     uint32_t gap_ticks;            /* current run of ticks without a sample  */
     uint32_t longest_gap_ticks;
     uint64_t gaps;                 /* number of separate gaps                */
+    uint64_t samples_stale;        /* same seq as the previous tick          */
+
+    rpeak_t  rpeak;                /* R-peak detector (rpeak.h)              */
+    uint16_t hr_bpm;               /* current heart rate, 0 = unknown        */
+    uint32_t last_rr_ms;           /* RR interval closed by the last beat    */
+    int      beat;                 /* a beat was confirmed on this tick      */
 } core_t;
 
 static inline void core_init(core_t *c)
 {
     memset(c, 0, sizeof *c);
+    rpeak_init(&c->rpeak);
 }
 
 /* True while the current gap is longer than `ticks`. */
@@ -50,6 +61,7 @@ static inline int core_gap_longer_than(const core_t *c, uint32_t ticks)
  */
 static inline void core_tick(core_t *c, const vigil_sample_t *s)
 {
+    c->beat = 0;
     if (s == NULL) {
         if (!c->have_sample)       /* still starting up: nothing is lost yet */
             return;
@@ -61,10 +73,29 @@ static inline void core_tick(core_t *c, const vigil_sample_t *s)
         return;
     }
 
+    /* Same sample as last tick: sensor-rm serves one sample per 4 ms slot
+     * of CLOCK_MONOTONIC, and two ticks fell in the same slot. Nothing new
+     * to process; the loop's timer phase (main.c) makes this rare. */
+    if (c->have_sample && s->seq == c->last.seq) {
+        c->samples_stale++;
+        return;
+    }
+
     c->last        = *s;
     c->have_sample = 1;
     c->gap_ticks   = 0;
     c->samples_ok++;
+
+    /* Heart rate. A gap needs nothing special here: rpeak times beats with
+     * the samples' own timestamps, and drops an RR that spans a gap longer
+     * than 100 ms. */
+    uint32_t rr;
+    if (rpeak_feed(&c->rpeak, s->t_ns, s->ecg_uv, &rr)) {
+        c->beat = 1;
+        if (rr)
+            c->last_rr_ms = rr;
+    }
+    c->hr_bpm = (uint16_t)rpeak_hr_bpm(&c->rpeak);
 }
 
 #endif /* VIGIL_CORE_CORE_H */

@@ -70,8 +70,23 @@ static void test_storm(void)
     CHECK(c.samples_ok == 50 * 125, "ok=%llu", (unsigned long long)c.samples_ok);
 }
 
+/* Two ticks in the same 4 ms slot of sensor-rm: the second is stale. */
+static void test_stale(void)
+{
+    core_t c;
+    core_init(&c);
+    vigil_sample_t a = sample(10, 5), b = sample(11, 6);
+    core_tick(&c, &a);
+    core_tick(&c, &a);
+    core_tick(&c, &b);
+    CHECK(c.samples_stale == 1, "stale=%llu", (unsigned long long)c.samples_stale);
+    CHECK(c.samples_ok == 2, "ok=%llu", (unsigned long long)c.samples_ok);
+    CHECK(c.samples_lost == 0, "lost=%llu", (unsigned long long)c.samples_lost);
+}
+
 int main(void)
 {
+    test_stale();
     test_startup_is_not_loss();
     test_gap_holds_last_sample();
     test_storm();
