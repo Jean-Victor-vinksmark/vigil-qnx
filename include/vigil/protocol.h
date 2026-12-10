@@ -150,6 +150,79 @@ typedef struct vigil_core_hist_reply {
 #define VIGIL_HB_PERIOD_MS     100u
 #define VIGIL_HB_TIMEOUT_MS    300u
 
+/* ---- events to telemetry (W4 #19 #21, W3 #15, W5 #30) ------------------
+ *
+ * telemetry registers VIGIL_TELEMETRY_NAME with name_attach(). guardian
+ * (restarts) and anomaly (detections) connect with name_open() and
+ * MsgSend() one event; the reply is empty, status EOK.
+ *
+ * Rules for senders, so that a dead or hung telemetry never blocks them:
+ *   - arm TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY,
+ *     NULL, &VIGIL_EVENT_TIMEOUT_NS, NULL) right before each MsgSend();
+ *   - on any error (ETIMEDOUT, EBADF, ESRCH...): drop the event,
+ *     name_close() the connection and name_open() again before the next
+ *     event. Events are best effort: the patient never depends on them.
+ *
+ * telemetry replies (MsgReply) as soon as it has copied the message, before
+ * any formatting: with priority inheritance its receive thread briefly
+ * runs at the sender's priority (guardian: 60), so that work stays tiny.
+ */
+#define VIGIL_TELEMETRY_NAME   "vigil/telemetry"
+#define VIGIL_TELEMETRY_PORT   7070          /* TCP, JSON lines to the host */
+#define VIGIL_EVENT_TIMEOUT_NS 1000000ull    /* 1 ms max blocked in MsgSend */
+
+#define VIGIL_MSG_EVENT_RESTART    (VIGIL_MSG_BASE + 0x10)
+#define VIGIL_MSG_EVENT_ANOMALY    (VIGIL_MSG_BASE + 0x11)
+
+#define VIGIL_PROC_NAME_MAX    16            /* "vitals-core" + NUL fits    */
+#define VIGIL_LABEL_MAX        32
+
+/* Why guardian restarted (or gave up on) a process. */
+typedef enum vigil_restart_cause {
+    VIGIL_CAUSE_KILLED = 0,     /* died on a signal (detail = signal)       */
+    VIGIL_CAUSE_EXITED = 1,     /* exited by itself (detail = exit status)  */
+    VIGIL_CAUSE_HANG   = 2,     /* no heartbeat for VIGIL_HB_TIMEOUT_MS     */
+    VIGIL_CAUSE_FAILED = 3,     /* restart budget spent: guardian gave up,
+                                   the process stays down (pid = 0)         */
+} vigil_restart_cause_t;
+
+/* guardian -> telemetry, once per restart (or once when giving up). */
+typedef struct vigil_event_restart {
+    uint16_t type;              /* VIGIL_MSG_EVENT_RESTART                  */
+    uint16_t subtype;           /* 0                                        */
+    uint8_t  cause;             /* vigil_restart_cause_t                    */
+    uint8_t  reserved8[3];
+    int32_t  detail;            /* signal number or exit status, else 0     */
+    uint32_t restart_us;        /* death seen -> new process spawned        */
+    uint64_t t_ns;              /* CLOCK_MONOTONIC when the death was seen  */
+    uint32_t count;           /* restarts of this process since boot      */
+    uint32_t pid;               /* new pid, 0 if not restarted              */
+    char     proc[VIGIL_PROC_NAME_MAX]; /* "sensor-rm", NUL-terminated      */
+} vigil_event_restart_t;
+
+/* Rhythm classes of anomaly (same values as rhythm_t in src/anomaly). */
+typedef enum vigil_rhythm {
+    VIGIL_RHYTHM_UNKNOWN = 0,   /* not enough beats yet                     */
+    VIGIL_RHYTHM_NORMAL  = 1,
+    VIGIL_RHYTHM_AFIB    = 2,
+    VIGIL_RHYTHM_TACHY   = 3,
+    VIGIL_RHYTHM_BRADY   = 4,
+} vigil_rhythm_t;
+
+/* anomaly -> telemetry, only when the rhythm changes (plus once at start). */
+typedef struct vigil_event_anomaly {
+    uint16_t type;              /* VIGIL_MSG_EVENT_ANOMALY                  */
+    uint16_t subtype;           /* 0                                        */
+    uint8_t  rhythm;            /* vigil_rhythm_t                           */
+    uint8_t  reserved8;
+    uint16_t confidence_pm;     /* confidence in per mille (810 = 81 %)     */
+    uint64_t t_ns;              /* CLOCK_MONOTONIC of the decision          */
+    uint16_t hr_bpm;            /* anomaly's own HR estimate, 0 if unknown  */
+    uint16_t reserved16;
+    uint32_t reserved32;
+    char     label[VIGIL_LABEL_MAX]; /* "AFib suspected", NUL-terminated    */
+} vigil_event_anomaly_t;
+
 #ifdef __QNX__
 #include <devctl.h>
 /* devctl() command: fetch the latest sample in binary form. */
