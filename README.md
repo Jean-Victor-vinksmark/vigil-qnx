@@ -99,9 +99,9 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 | What | Result |
 |---|---|
 | Missed deadlines of the 250 Hz loop during `chaos.sh demo` | *to measure* (goal: **0**) |
-| Worst jitter of the critical loop, idle / under CPU hog | *to measure* |
-| `sensor-rm` restart time after `kill -9` | *to measure* |
-| `anomaly` crashed or spinning on every CPU: effect on `vitals-core` | *to measure* (goal: `missed = 0`) |
+| Worst jitter of the critical loop, idle / `anomaly` spinning on all 4 CPUs | 798 µs / 661 µs (period 4 ms) |
+| `sensor-rm` restart time after `kill -9` | 0.86 ms median, 1.14 ms max (10 kills); 1-2 ECG samples marked as a gap per kill, no missed deadline |
+| `anomaly` crashed or spinning on every CPU: effect on `vitals-core` | **`missed = 0`** in all 4 scenarios, 67 restarts in 0.87 ms median ([details](docs/ISOLATION.md#results)) |
 | AFib detection on the device (synthetic data, held-out recordings) | 82 % of AFib windows found at a 98.7 % specificity (rules alone: 62 %), see [docs/ANOMALY-MODEL.md](docs/ANOMALY-MODEL.md) |
 | AFib banner after the scenario switch | about 15 s (needs 20 beats of evidence) |
 

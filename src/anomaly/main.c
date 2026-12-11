@@ -18,12 +18,22 @@
  * On the host (`make host`) there is no /dev/vigil/vitals: the same
  * pipeline runs on a synthetic ECG (synth.h), e.g. `anomaly --hr 150`.
  *
+ * Fault injection, to prove the AI can never hurt the critical path (#31,
+ * docs/ISOLATION.md):
+ *   anomaly --crash [s]   segfault on purpose after s seconds (default 10)
+ *   anomaly --spin [s]    after s seconds, burn 100 % of every CPU forever
+ *   slay -s USR1 anomaly  same as --crash, on the running instance
+ *   slay -s USR2 anomaly  same as --spin,  on the running instance
+ * The signals matter for the demo: guardian restarts anomaly without
+ * arguments, so the supervised instance is broken with a signal.
+ *
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
 #include <sched.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -287,6 +297,71 @@ static void report_rhythm(const rules_t *r)
 }
 
 /* ------------------------------------------------------------------ */
+/* Fault injection (#31)                                               */
+/* ------------------------------------------------------------------ */
+
+enum { FAULT_NONE = 0, FAULT_CRASH, FAULT_SPIN };
+static volatile sig_atomic_t g_fault = FAULT_NONE;
+
+static void on_fault_signal(int sig)
+{
+    g_fault = sig == SIGUSR1 ? FAULT_CRASH : FAULT_SPIN;
+}
+
+static void *spin_thread(void *arg)
+{
+    (void)arg;
+    volatile uint64_t n = 0;
+    for (;;)
+        n++;                        /* never yields, never sleeps */
+    return NULL;
+}
+
+static void do_fault(int fault)
+{
+    if (fault == FAULT_CRASH) {
+        fprintf(stderr, "anomaly: injected fault: segfault now\n");
+        fflush(NULL);
+        volatile int *bad = NULL;
+        *bad = 42;                  /* SIGSEGV: the kernel kills only us */
+        abort();                    /* not reached */
+    }
+
+    /* Spin on every CPU so the hog cannot simply land on a free core:
+     * the only thing protecting vitals-core is then its priority. */
+    long ncpu = sysconf(_SC_NPROCESSORS_ONLN);
+    if (ncpu < 1)
+        ncpu = 1;
+    fprintf(stderr, "anomaly: injected fault: infinite loop on %ld CPU(s)\n", ncpu);
+    fflush(NULL);
+    for (long i = 1; i < ncpu; i++) {
+        pthread_t th;
+        pthread_create(&th, NULL, spin_thread, NULL);  /* inherits our prio */
+    }
+    spin_thread(NULL);
+}
+
+/* Parse --crash/--spin [seconds]; returns the deadline in ns, 0 if none. */
+static uint64_t parse_fault_args(int argc, char **argv, int *fault)
+{
+    *fault = FAULT_NONE;
+    for (int i = 1; i < argc; i++) {
+        int f = !strcmp(argv[i], "--crash") ? FAULT_CRASH
+              : !strcmp(argv[i], "--spin")  ? FAULT_SPIN : FAULT_NONE;
+        if (f == FAULT_NONE)
+            continue;
+        double secs = 10;
+        if (i + 1 < argc && argv[i + 1][0] != '-')
+            secs = atof(argv[++i]);
+        *fault = f;
+        fprintf(stderr, "anomaly: will inject %s in %.1f s\n",
+                f == FAULT_CRASH ? "a segfault" : "an infinite loop", secs);
+        return now_ns() + (uint64_t)(secs * 1e9);
+    }
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
 
 static void set_low_priority(void)
 {
@@ -304,6 +379,11 @@ static void set_low_priority(void)
 int main(int argc, char **argv)
 {
     set_low_priority();
+
+    int planned_fault;
+    uint64_t fault_at = parse_fault_args(argc, argv, &planned_fault);
+    signal(SIGUSR1, on_fault_signal);
+    signal(SIGUSR2, on_fault_signal);
 
     source_t src;
     source_init(&src, argc, argv);
@@ -329,6 +409,11 @@ int main(int argc, char **argv)
     for (;;) {
         sleep_until(next);
         next += VIGIL_PERIOD_NS;
+
+        if (g_fault != FAULT_NONE)
+            do_fault(g_fault);
+        if (fault_at && now_ns() >= fault_at)
+            do_fault(planned_fault);
 
         /* Non-critical: if we fell behind (CPU hog), skip ahead instead of
          * bursting to catch up. The detector handles the gap by time. */
