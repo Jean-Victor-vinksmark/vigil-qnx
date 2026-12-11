@@ -32,10 +32,13 @@
 #include <stdint.h>
 #include <string.h>
 
-/* Past this many periods late, the loop was stopped (debugger, SIGSTOP):
- * count every slot skipped as missed and restart the grid from now, instead
- * of reporting every following tick as late forever. */
-#define TT_RESYNC_PERIODS  50u
+/* A tick this many periods late means its slot is gone: the loop was stopped
+ * (debugger, SIGSTOP) or the timer moved to a later phase without reporting
+ * an overrun (seen in QEMU/KVM when the host delivers the interrupt ms late,
+ * docs/ISOLATION.md). Count the skipped slots as missed once and restart the
+ * grid from now. Waiting longer (it was 50) kept measuring against the old
+ * phase after such a step, so every following tick was counted as missed. */
+#define TT_RESYNC_PERIODS  1u
 
 typedef struct tick_timing {
     uint64_t period_ns;
