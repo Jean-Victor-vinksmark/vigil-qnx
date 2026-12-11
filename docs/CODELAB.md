@@ -374,7 +374,7 @@ worst_jitter=38 us missed=0
 - **Count overruns.** If a pulse is still waiting when the timer expires again, the kernel does not queue a second one: it merges them. `timer_getoverrun()` tells you how many expirations the pulse stands for. Ignore it and `expected` falls behind for good.
 - **Restart the grid after a hiccup.** A tick more than a whole period late is counted once, with the slots it skipped, and the grid restarts from it. Otherwise a single 6 ms stall in the VM made *every* following tick look late, and `missed` grew by 250 per second forever.
 
-**In Vigil:** [`src/vitals-core/main.c`](../src/vitals-core/main.c) is this loop, plus a `devctl()` to `sensor-rm` (step 3) on every tick.
+**In Vigil:** [`src/vitals-core/main.c`](../src/vitals-core/main.c) is this loop, plus a `devctl()` to `sensor-rm` (step 3) on every tick. The three rules above live in [`src/vitals-core/timing.h`](../src/vitals-core/timing.h) (`tt_wake`, `tt_done`), with host tests for each case in `tests/vitals-core/test_timing.c`.
 
 ---
 

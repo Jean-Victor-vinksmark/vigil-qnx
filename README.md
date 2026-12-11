@@ -57,7 +57,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 |---|---|---|
 | `include/vigil/protocol.h` | Shared types: `vigil_sample_t`, `vigil_scenario_t`, `DCMD_VIGIL_GET_SAMPLE` / `SET_SCENARIO`, `vigil/core` messages, constants | ✅ v0 |
 | `src/sensor-rm/` | Resource manager serving `/dev/vigil/vitals` (synthetic ECG with clinical scenarios, realistic noise and breathing, SpO2, BP) and `/dev/vigil/ctl` (switch scenario live); keeps the patient across restarts in shared memory | ✅ v1 (host-tested) |
-| `src/vitals-core/` | 250 Hz critical loop: timer pulses, `devctl`, R-peak / HR, alarms, jitter histogram, `vigil/core` server, heartbeats ([details](docs/VITALS-CORE.md)) | ✅ v1 (host-tested) |
+| `src/vitals-core/` | 250 Hz critical loop: timer pulses, `devctl`, R-peak / HR, alarms, jitter histogram, `vigil/core` server, heartbeats ([details](docs/VITALS-CORE.md)) | ✅ v1 (host-tested, measured on QNX 8.0 in QEMU) |
 | `src/guardian/` | Supervisor: spawns everything, restarts dead processes, times restarts | ✅ v0 (tested on Linux) |
 | `src/anomaly/` | On-device AFib / tachy / brady detection at low priority: own `devctl` connection, R peaks, RR features, a small model exported to C ([details](docs/ANOMALY-MODEL.md)), events to `telemetry`, fault injection ([isolation proof](docs/ISOLATION.md)) | ✅ v2 (host-tested) |
 | `src/telemetry/` | Streams system state to the dashboard | 🚧 stub |
@@ -129,6 +129,8 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 | `src/vitals-core/main.c` | `main` | `ChannelCreate`, `SIGEV_PULSE_INIT`, `timer_create` (4 ms), `MsgReceivePulse` loop, `SCHED_FIFO` |
 | `src/vitals-core/main.c` | `sensor_fetch` | `devctl(DCMD_VIGIL_GET_SAMPLE)` bounded by `TimerTimeout` |
 | `src/vitals-core/main.c` | `server_thread`, `heartbeat` | `name_attach("vigil/core")`, `MsgReply`, `MsgSendPulse` to `guardian` |
+| `src/vitals-core/main.c` | `sensor_drop`, `link_thread` | the loop never calls `open()`: a dead fd goes to the link thread by `MsgSendPulse`, which reconnects off the critical path |
+| `src/vitals-core/timing.h` | `tt_wake`, `tt_done` | deadline bookkeeping fed by `timer_getoverrun()`: jitter, `missed`, resync after a timer step (host-tested) |
 | `src/anomaly/main.c` | `source_read`, `event_thread` | its own `devctl` connection; `name_open("vigil/telemetry")` + `TimerTimeout` + `MsgSend` |
 | `src/guardian/main.c` | `main`, `start` | `posix_spawn`, `waitpid`, restart timing |
 
