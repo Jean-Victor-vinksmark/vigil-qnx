@@ -55,28 +55,30 @@ Raw logs are kept in `/tmp/isolation/*.log`: copy them to `docs/logs/`.
 
 ## Results
 
-Measured on 2026-12-10, QEMU 8.2.2 with KVM, 4 vCPUs, 1 GB, `-overcommit cpu-pm=on`, QNX 8.0.0 (`QNX vigil 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64`). `tools/isolation.sh 60`, everything started by `guardian`. Raw logs: [docs/logs/isolation/](logs/isolation/).
+Measured on 2026-12-11 with the binaries of `main` (after #72), QEMU 8.2.2 with KVM, 4 vCPUs, 1 GB, `-overcommit cpu-pm=on`, QNX 8.0.0 (`QNX vigil 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64`). `tools/isolation.sh 60`, everything started by `guardian`. Raw logs: [docs/logs/isolation/](logs/isolation/).
 
 | Scenario | Duration | `missed` | Worst jitter (µs) | Median of the per-second worst (µs) | `anomaly` restarted | Samples read by the core |
 |---|---|---|---|---|---|---|
-| Baseline | 60 s | **0** | 798 | 59 | n/a | 250/s, 0 holes |
-| Infinite loop on all 4 CPUs | 60 s | **0** | 661 | 39 | yes, after the kill | 250/s, 0 holes |
-| Crash ×10 (segfault) | 60 s | **0** | 1 272 | 84 | 10 times | 250/s, 0 holes |
-| Crash every 1 s (segfault) | 60 s | **0** | 2 897 | 97 | 56 times | 250/s, 0 holes |
+| Baseline | 60 s | **0** | 3 546 | 55 | n/a | 250/s, 0 holes |
+| Infinite loop on all 4 CPUs | 60 s | **0** | 1 220 | 47 | yes, after the kill | 250/s, 0 holes |
+| Crash ×10 (segfault) | 60 s | **0** | 672 | 64 | 10 times | 250/s, 0 holes |
+| Crash every 1 s (segfault) | 60 s | **0** | 859 | 63 | 56 times | 250/s, 0 holes |
 
-- `guardian` restarted `anomaly` 67 times (66 segfaults + 1 kill). Restart time: median 0.87 ms, max 1.69 ms.
-- During the infinite loop, `anomaly` burns all 4 CPUs at priority 10. `vitals-core` (`SCHED_FIFO` 50) preempts it on every tick: jitter is even lower than the baseline, because the vCPUs never go idle.
+- `guardian` restarted `anomaly` 67 times (66 segfaults + 1 kill). Restart time: median 0.34 ms, max 0.59 ms.
+- During the infinite loop, `anomaly` burns all 4 CPUs at priority 10. `vitals-core` (`SCHED_FIFO` 50) preempts it on every tick: the median jitter is the same as the baseline.
+- The worst value of the whole run, 3 546 µs, happened in the baseline, with nothing running: a late timer interrupt from the VM (see the caveat below). It is still inside the 4 ms slot, so no deadline was missed.
 - `core-probe` (W1) saw `vitals-core` publish 250 ECG samples per second in every scenario, with 0 holes and 0 dropped samples.
-- The period is 4 ms, so a worst jitter of 2.9 ms still leaves every tick inside its slot.
+
+A first run on 2026-12-10, with a local build that already had the #72 fix, gave the same picture: `missed = 0` everywhere, worst jitter 661 to 2 897 µs.
 
 ### Bonus: killing the driver
 
-`slay -s KILL sensor-rm` 10 times, 6 s apart, same VM and build. `guardian` restarted `sensor-rm` in 0.86 ms median (0.79-1.14 ms). Each kill cost `vitals-core` 1 or 2 samples (16 in total), published as gap markers, and no missed deadline (`missed` stayed at 3 through the 10 kills: those 3 come from one VM timer step before the test, see below). Logs: `sensor-kill9-*.log`.
+`slay -s KILL sensor-rm` 10 times, 6 s apart, same VM and binaries. `guardian` restarted `sensor-rm` in 0.55 ms median (0.49-0.86 ms). The 10 kills cost `vitals-core` 11 samples in total, published as gap markers, with `missed` at 0 and a worst jitter of 817 µs. Logs: `sensor-kill9-*.log`.
 
 ### Caveat: timer phase steps in the VM
 
-The run above uses a `vitals-core` built with `TT_RESYNC_PERIODS` set to 1 instead of 50 in `src/vitals-core/timing.h`. No other change. This value is now the default on `main`. With that value, a tick more than one period late counts the skipped slots as `missed` and restarts the grid. `missed` stayed at 0, so no such step happened during this run.
+In QEMU/KVM the guest sometimes receives a timer interrupt several ms late (host scheduling, host suspend). QNX then keeps the periodic timer on the new phase, without reporting an overrun (`timer_getoverrun()` = 0). A standalone 4 ms timer test saw steps of 2 to 39 ms, and one of 588 s when the laptop went to sleep.
 
-Why it matters: in QEMU/KVM the guest sometimes receives a timer interrupt several ms late (host scheduling, host suspend). QNX then keeps the periodic timer on the new phase, without reporting an overrun (`timer_getoverrun()` = 0). A standalone 4 ms timer test saw steps of 2 to 39 ms, and one of 588 s when the laptop went to sleep. With the old value (50 periods = 200 ms), `timing.h` keeps measuring against the old grid after such a step. Every later tick then looks ~8 ms late and is counted as missed (≈ 250/s), although `core-probe` still sees 250 samples/s and 0 holes. Three runs with the default build hit this, and their `missed` column is meaningless.
+With the old `TT_RESYNC_PERIODS` (50 periods = 200 ms), `timing.h` kept measuring against the old grid after such a step. Every later tick then looked ~8 ms late and was counted as missed (≈ 250/s), although `core-probe` still saw 250 samples/s and 0 holes. Three runs on 2026-12-10 hit this, and their `missed` column was meaningless.
 
-On real hardware the timer interrupt is not ms late, so this should not happen. Fix adopted by W1: `timing.h` now resyncs after one period instead of 50, and `test_phase_step` in `tests/vitals-core/test_timing.c` checks that a 6 ms phase step costs exactly one missed slot.
+Fix adopted by W1 (#72): `timing.h` now resyncs after one period instead of 50, and `test_phase_step` in `tests/vitals-core/test_timing.c` checks that a 6 ms phase step costs exactly one missed slot. On real hardware the timer interrupt is not ms late, so this should not happen at all. Two more things keep the VM honest: start QEMU with `-overcommit cpu-pm=on`, and keep the host awake during a measurement (`systemd-inhibit`).

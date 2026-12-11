@@ -1,713 +1,710 @@
-sensor-rm: resuming patient (scenario: normal)
 sensor-rm: serving /dev/vigil/vitals and /dev/vigil/ctl (scenario: normal)
 vitals-core: connected to /dev/vigil/vitals
 vitals-core: no vigil/guardian yet (No such file or directory), no heartbeats
 vitals-core: system clock period 1000 us, loop period 4000 us
 vitals-core: serving vigil/core
-vitals-core: hr=  0 bpm  spo2=98.5%  alarm=none    worst_jitter=    0 us  exec=   0 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: AFib detector v2 (model.h)
+vitals-core: hr=  0 bpm  spo2=98.5%  alarm=none    worst_jitter=    0 us  exec=   0 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
 telemetry: stub running (TODO)
-vitals-core: hr=  0 bpm  spo2=98.5%  alarm=none    worst_jitter=   67 us  exec=  69 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr=  0 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  44 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr=  0 bpm  spo2=98.5%  alarm=none    worst_jitter=   35 us  exec=  69 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr=  0 bpm  spo2=98.5%  alarm=none    worst_jitter=   28 us  exec=  81 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: hr=  0 bpm  rr=   0 ms  beats=1  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr=  0 bpm  spo2=98.5%  alarm=none    worst_jitter=   56 us  exec=  64 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 73 bpm  rr= 820 ms  beats=2  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec= 133 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=4  lost=0  Learning (0.00)  nRMSSD=0.014 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   59 us  exec=  87 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=5  lost=0  Learning (0.00)  nRMSSD=0.007 CV=0.010 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   44 us  exec=  72 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=6  lost=0  Learning (0.00)  nRMSSD=0.007 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   45 us  exec=  67 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=7  lost=0  Learning (0.00)  nRMSSD=0.006 CV=0.010 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   42 us  exec=  85 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 812 ms  beats=8  lost=0  Learning (0.00)  nRMSSD=0.009 CV=0.012 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  67 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=10  lost=0  Learning (0.00)  nRMSSD=0.014 CV=0.018 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   43 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 816 ms  beats=11  lost=0  Learning (0.00)  nRMSSD=0.017 CV=0.018 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  71 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=12  lost=0  Learning (0.00)  nRMSSD=0.018 CV=0.017 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   53 us  exec=  99 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=13  lost=0  Learning (0.00)  nRMSSD=0.017 CV=0.017 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  69 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=14  lost=0  Learning (0.00)  nRMSSD=0.016 CV=0.016 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   46 us  exec=  80 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=16  lost=0  Learning (0.00)  nRMSSD=0.016 CV=0.016 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   61 us  exec=  78 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=17  lost=0  Learning (0.00)  nRMSSD=0.017 CV=0.016 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   59 us  exec=  75 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=18  lost=0  Learning (0.00)  nRMSSD=0.016 CV=0.016 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   67 us  exec= 104 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=19  lost=0  Learning (0.00)  nRMSSD=0.016 CV=0.015 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   82 us  exec=  92 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=20  lost=0  Learning (0.00)  nRMSSD=0.016 CV=0.015 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  58 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=2  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   40 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=3  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   36 us  exec=  66 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 816 ms  beats=4  lost=0  Learning (0.00)  nRMSSD=0.021 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  49 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=5  lost=0  Learning (0.00)  nRMSSD=0.011 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   66 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=7  lost=0  Learning (0.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   58 us  exec=  66 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=8  lost=0  Learning (0.00)  nRMSSD=0.012 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  584 us  exec=  45 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=9  lost=0  Learning (0.00)  nRMSSD=0.012 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  166 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=10  lost=0  Learning (0.00)  nRMSSD=0.011 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   90 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 860 ms  beats=11  lost=0  Learning (0.00)  nRMSSD=0.014 CV=0.016 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   69 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 816 ms  beats=13  lost=0  Learning (0.00)  nRMSSD=0.017 CV=0.015 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   42 us  exec=  44 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=14  lost=0  Learning (0.00)  nRMSSD=0.017 CV=0.015 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   40 us  exec=  48 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=15  lost=0  Learning (0.00)  nRMSSD=0.017 CV=0.015 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  49 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=16  lost=0  Learning (0.00)  nRMSSD=0.016 CV=0.015 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   60 us  exec=  75 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=17  lost=0  Learning (0.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   48 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=19  lost=0  Learning (0.00)  nRMSSD=0.017 CV=0.014 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  53 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=20  lost=0  Learning (0.00)  nRMSSD=0.017 CV=0.014 P(AFib)=0.00
 anomaly: rhythm -> Normal rhythm (confidence 1.00)
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   53 us  exec=  70 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=22  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.015 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   46 us  exec=  94 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 848 ms  beats=23  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.015 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   92 us  exec=  67 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=24  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
-anomaly: hr= 72 bpm  rr= 828 ms  beats=25  lost=0  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.014 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   33 us  exec=  62 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=26  lost=0  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.014 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   54 us  exec=  67 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 852 ms  beats=27  lost=0  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.014 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   48 us  exec=  74 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 812 ms  beats=29  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.015 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   42 us  exec=  64 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=30  lost=0  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.015 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   61 us  exec=  85 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 848 ms  beats=31  lost=0  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.015 P(AFib)=0.00
-vitals-core: hr= 71 bpm  spo2=98.5%  alarm=none    worst_jitter=   43 us  exec=  74 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=32  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   47 us  exec=  65 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 828 ms  beats=33  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   47 us  exec=  64 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=35  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   61 us  exec=  65 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 848 ms  beats=36  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   63 us  exec=  77 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=37  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   61 us  exec=  73 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 828 ms  beats=38  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  65 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 828 ms  beats=39  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   61 us  exec=  85 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=41  lost=0  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  140 us  exec=  79 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=42  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.012 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  53 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 820 ms  beats=43  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
-anomaly: hr= 72 bpm  rr= 844 ms  beats=44  lost=0  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  542 us  exec=  83 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 848 ms  beats=45  lost=0  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   89 us  exec=  73 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 828 ms  beats=47  lost=0  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  332 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=48  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  67 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=49  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   55 us  exec=  53 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=50  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   45 us  exec=  63 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 828 ms  beats=51  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   46 us  exec=  65 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=53  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   57 us  exec=  89 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=54  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  104 us  exec= 134 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=55  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   44 us  exec= 102 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=56  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   68 us  exec=  84 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=57  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   78 us  exec=  86 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=59  lost=0  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   88 us  exec= 103 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=60  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   55 us  exec= 141 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=61  lost=0  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.010 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   65 us  exec=  67 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=62  lost=0  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   64 us  exec=  71 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=63  lost=0  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  498 us  exec= 103 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 820 ms  beats=65  lost=0  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.010 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   43 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=66  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   67 us  exec=  91 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=67  lost=0  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  114 us  exec=  81 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=68  lost=0  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.009 P(AFib)=0.00
-anomaly: hr= 72 bpm  rr= 824 ms  beats=69  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   60 us  exec=  73 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=71  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   56 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=72  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   80 us  exec=  62 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=73  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   57 us  exec=  98 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 816 ms  beats=74  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   83 us  exec=  99 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=75  lost=0  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.010 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  798 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=77  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.010 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   48 us  exec=  89 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 820 ms  beats=78  lost=0  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   46 us  exec=  74 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=79  lost=0  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   54 us  exec= 109 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=80  lost=0  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   59 us  exec=  79 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=81  lost=0  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.011 P(AFib)=0.00
-anomaly: injected fault: infinite loop on 4 CPU(s)
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  112 us  exec=  82 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  661 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   43 us  exec=  45 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   17 us  exec=  27 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   39 us  exec=  30 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  500 us  exec= 249 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   96 us  exec=  62 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   31 us  exec=  32 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  259 us  exec=  38 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   42 us  exec=  35 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   30 us  exec=  30 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   25 us  exec=  35 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   25 us  exec=  48 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   13 us  exec=  22 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   10 us  exec=  18 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   14 us  exec=  26 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   21 us  exec=  28 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   20 us  exec=  31 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   19 us  exec=  30 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   24 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  168 us  exec=  62 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   21 us  exec=  30 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   39 us  exec=  28 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   51 us  exec=  46 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   75 us  exec=  66 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   35 us  exec=  37 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   84 us  exec=  61 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   24 us  exec=  29 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   29 us  exec=  25 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   21 us  exec=  27 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   32 us  exec=  38 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   25 us  exec=  32 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   26 us  exec=  25 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   28 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  171 us  exec=  43 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   35 us  exec=  40 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  34 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   63 us  exec=  43 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  202 us  exec=  55 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  49 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  485 us  exec=  53 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   32 us  exec=  40 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   24 us  exec=  27 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   34 us  exec=  30 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   48 us  exec=  23 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  280 us  exec=  46 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   27 us  exec=  31 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  71 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   51 us  exec= 103 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   30 us  exec=  43 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   48 us  exec=  39 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   36 us  exec=  80 us  missed=0  lost=0  reconnects=0  hb=0
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   53 us  exec=  47 us  missed=0  lost=0  reconnects=0  hb=0
-guardian: started sensor-rm    pid=2928661
-guardian: started vitals-core  pid=2928664
-guardian: started anomaly      pid=2928665
-guardian: started telemetry    pid=2928666
-guardian: anomaly killed (9) -> restarted pid=3231769 in 0.456 ms [restarts=1]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  645 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   68 us  exec=  58 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-anomaly: hr=  0 bpm  rr=   0 ms  beats=1  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   74 us  exec=  71 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3330073 in 0.879 ms [restarts=2]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  154 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   81 us  exec=  79 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter= 1113 us  exec= 207 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3350553 in 0.581 ms [restarts=3]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   48 us  exec=  60 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   71 us  exec=  72 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   67 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3371033 in 0.679 ms [restarts=4]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   73 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   58 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-anomaly: injected fault: segfault now
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   47 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=21  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
+anomaly: hr= 72 bpm  rr= 828 ms  beats=22  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.014 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   99 us  exec=  55 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=23  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  101 us  exec=  48 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=25  lost=0  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  53 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=26  lost=0  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   54 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=27  lost=0  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   63 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=28  lost=0  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   55 us  exec=  61 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=29  lost=0  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   45 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 812 ms  beats=31  lost=0  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=32  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   55 us  exec=  48 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=33  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=34  lost=0  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   88 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=35  lost=0  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 73 bpm  spo2=98.5%  alarm=none    worst_jitter=  188 us  exec= 120 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 73 bpm  rr= 812 ms  beats=37  lost=2  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   99 us  exec=  62 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 852 ms  beats=38  lost=2  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   39 us  exec=  86 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=39  lost=5  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter= 3546 us  exec=  96 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=40  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.013 P(AFib)=0.00
+anomaly: hr= 72 bpm  rr= 832 ms  beats=41  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   53 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=43  lost=6  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
 vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   73 us  exec=  55 us  missed=0  lost=0  reconnects=0  hb=0
-guardian: anomaly killed (11) -> restarted pid=3391513 in 1.009 ms [restarts=5]
+anomaly: hr= 72 bpm  rr= 824 ms  beats=44  lost=6  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   46 us  exec=  48 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=45  lost=6  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  117 us  exec=  65 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=46  lost=6  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   53 us  exec=  94 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=47  lost=6  Normal rhythm (1.00)  nRMSSD=0.014 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter= 1512 us  exec=  65 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=49  lost=6  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   40 us  exec=  74 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=50  lost=6  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  172 us  exec= 100 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=51  lost=6  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   75 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=52  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   89 us  exec= 135 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=53  lost=6  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   55 us  exec=  83 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=55  lost=6  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  146 us  exec=  72 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=56  lost=6  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   85 us  exec= 103 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=57  lost=6  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   49 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=58  lost=6  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  48 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=59  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 71 bpm  spo2=98.5%  alarm=none    worst_jitter=   90 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=61  lost=6  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  68 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=62  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   85 us  exec=  66 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=63  lost=6  Normal rhythm (1.00)  nRMSSD=0.015 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  55 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=64  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.012 P(AFib)=0.00
+anomaly: hr= 72 bpm  rr= 828 ms  beats=65  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=67  lost=6  Normal rhythm (1.00)  nRMSSD=0.018 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   53 us  exec=  58 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=68  lost=6  Normal rhythm (1.00)  nRMSSD=0.018 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   55 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=69  lost=6  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   47 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=70  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   51 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=71  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   49 us  exec= 222 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=73  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 852 ms  beats=74  lost=6  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   49 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=75  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=76  lost=6  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   48 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=77  lost=6  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   59 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=78  lost=6  Normal rhythm (1.00)  nRMSSD=0.017 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   54 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=80  lost=6  Normal rhythm (1.00)  nRMSSD=0.016 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter= 1220 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: infinite loop on 4 CPU(s)
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   97 us  exec=  60 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   45 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   21 us  exec=  19 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   22 us  exec=  20 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  42 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  252 us  exec= 243 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   30 us  exec=  31 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  169 us  exec=  35 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  467 us  exec= 233 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  273 us  exec=1301 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  447 us  exec=  38 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   23 us  exec=  29 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  163 us  exec= 158 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   76 us  exec=  31 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  961 us  exec=  38 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  115 us  exec=  32 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  155 us  exec=  72 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter= 1032 us  exec=  70 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   49 us  exec=  48 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   57 us  exec=  41 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   29 us  exec=  40 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   26 us  exec=  28 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  151 us  exec=  37 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   20 us  exec=  37 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   29 us  exec=  39 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   90 us  exec=  35 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   22 us  exec=  33 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   34 us  exec=  27 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   47 us  exec=  65 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   18 us  exec=  27 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  135 us  exec=  32 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   94 us  exec=  31 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  223 us  exec=  62 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  42 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   33 us  exec=  38 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  720 us  exec=  66 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   25 us  exec=  34 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   20 us  exec=  26 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   32 us  exec=  31 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   24 us  exec=  25 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   44 us  exec=  61 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   36 us  exec=  34 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   93 us  exec=  43 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  147 us  exec= 185 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  145 us  exec=  42 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   40 us  exec=  44 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   24 us  exec=  34 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   22 us  exec=  35 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   22 us  exec=  41 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  31 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   27 us  exec=  37 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   43 us  exec=  28 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   22 us  exec=  26 us  missed=0  lost=0  reconnects=0  hb=0
+guardian: started sensor-rm    pid=794647
+guardian: started vitals-core  pid=794648
+guardian: started anomaly      pid=794649
+guardian: started telemetry    pid=794650
+guardian: anomaly killed (9) -> restarted pid=1024025 in 0.549 ms [restarts=1]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   60 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  126 us  exec=  61 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   95 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  159 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3411993 in 1.685 ms [restarts=6]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  103 us  exec=  69 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   74 us  exec=  61 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   61 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3432473 in 1.178 ms [restarts=7]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   68 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   77 us  exec=  68 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  147 us  exec=  71 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3452953 in 0.822 ms [restarts=8]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   63 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   66 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   84 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3473433 in 0.910 ms [restarts=9]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  105 us  exec= 115 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   54 us  exec=  66 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   59 us  exec=  68 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3493913 in 0.805 ms [restarts=10]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   67 us  exec=  68 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   80 us  exec=  93 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   85 us  exec=  60 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3514393 in 1.126 ms [restarts=11]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter= 1272 us  exec=  71 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  260 us  exec=  78 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  114 us  exec=  47 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: hr=  0 bpm  rr=   0 ms  beats=1  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  818 us  exec=  83 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 828 ms  beats=2  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   86 us  exec= 102 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=3  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  106 us  exec= 112 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=4  lost=0  Learning (0.00)  nRMSSD=0.005 CV=0.004 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  683 us  exec=  71 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=5  lost=0  Learning (0.00)  nRMSSD=0.005 CV=0.003 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  113 us  exec=  77 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=7  lost=0  Learning (0.00)  nRMSSD=0.005 CV=0.005 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  217 us  exec=  84 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=8  lost=0  Learning (0.00)  nRMSSD=0.006 CV=0.007 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  268 us  exec=  93 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=9  lost=0  Learning (0.00)  nRMSSD=0.006 CV=0.007 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  323 us  exec= 318 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 828 ms  beats=10  lost=0  Learning (0.00)  nRMSSD=0.007 CV=0.007 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=11  lost=0  Learning (0.00)  nRMSSD=0.007 CV=0.007 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   84 us  exec=  73 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=13  lost=0  Learning (0.00)  nRMSSD=0.008 CV=0.008 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  126 us  exec=  72 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=14  lost=0  Learning (0.00)  nRMSSD=0.007 CV=0.008 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  159 us  exec=  77 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 820 ms  beats=15  lost=0  Learning (0.00)  nRMSSD=0.008 CV=0.008 P(AFib)=0.00
-vitals-core: hr= 73 bpm  spo2=98.5%  alarm=none    worst_jitter=   70 us  exec=  60 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=16  lost=0  Learning (0.00)  nRMSSD=0.008 CV=0.008 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   86 us  exec=  82 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=17  lost=0  Learning (0.00)  nRMSSD=0.008 CV=0.008 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   91 us  exec=  74 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 828 ms  beats=19  lost=0  Learning (0.00)  nRMSSD=0.010 CV=0.008 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   78 us  exec=  79 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=20  lost=0  Learning (0.00)  nRMSSD=0.010 CV=0.008 P(AFib)=0.00
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=1122329 in 0.320 ms [restarts=2]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   58 us  exec=  63 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  70 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  105 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=1142809 in 0.363 ms [restarts=3]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   78 us  exec=  55 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  672 us  exec=  49 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   70 us  exec=  53 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=1163289 in 0.371 ms [restarts=4]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   56 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   54 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=1183769 in 0.424 ms [restarts=5]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  211 us  exec=  62 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   66 us  exec=  46 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   51 us  exec= 245 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=1204249 in 0.300 ms [restarts=6]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   55 us  exec=  53 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   56 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   58 us  exec=  47 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=1224729 in 0.411 ms [restarts=7]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  38 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   42 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  102 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=1245209 in 0.324 ms [restarts=8]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   74 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  66 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   73 us  exec=  44 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=1265689 in 0.283 ms [restarts=9]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   57 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  45 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=1286169 in 0.363 ms [restarts=10]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  41 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   60 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  229 us  exec=  47 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=1306649 in 0.344 ms [restarts=11]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   58 us  exec=  60 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   43 us  exec=  42 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   36 us  exec=  37 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr=  0 bpm  rr=   0 ms  beats=1  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   41 us  exec=  39 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 74 bpm  rr= 816 ms  beats=2  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   48 us  exec=  37 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 852 ms  beats=3  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   58 us  exec=  42 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=5  lost=0  Learning (0.00)  nRMSSD=0.020 CV=0.017 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  182 us  exec=  47 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=6  lost=0  Learning (0.00)  nRMSSD=0.017 CV=0.015 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   57 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=7  lost=0  Learning (0.00)  nRMSSD=0.014 CV=0.014 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   77 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=8  lost=0  Learning (0.00)  nRMSSD=0.012 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   66 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 820 ms  beats=9  lost=0  Learning (0.00)  nRMSSD=0.014 CV=0.013 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   66 us  exec=  46 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=11  lost=0  Learning (0.00)  nRMSSD=0.013 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   81 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=12  lost=0  Learning (0.00)  nRMSSD=0.012 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   57 us  exec= 155 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=13  lost=0  Learning (0.00)  nRMSSD=0.012 CV=0.012 P(AFib)=0.00
+anomaly: hr= 72 bpm  rr= 824 ms  beats=14  lost=0  Learning (0.00)  nRMSSD=0.012 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   93 us  exec=  81 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=15  lost=0  Learning (0.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   64 us  exec=  46 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=17  lost=0  Learning (0.00)  nRMSSD=0.012 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   77 us  exec= 273 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=18  lost=0  Learning (0.00)  nRMSSD=0.011 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  77 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=19  lost=0  Learning (0.00)  nRMSSD=0.011 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  68 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 844 ms  beats=20  lost=0  Learning (0.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
 anomaly: rhythm -> Normal rhythm (confidence 1.00)
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   83 us  exec= 109 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 840 ms  beats=21  lost=0  Normal rhythm (1.00)  nRMSSD=0.010 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   66 us  exec=  80 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 844 ms  beats=22  lost=1  Normal rhythm (1.00)  nRMSSD=0.010 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  103 us  exec=  69 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=23  lost=1  Normal rhythm (1.00)  nRMSSD=0.010 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   75 us  exec=  67 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 828 ms  beats=25  lost=1  Normal rhythm (1.00)  nRMSSD=0.010 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   78 us  exec=  67 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=26  lost=1  Normal rhythm (1.00)  nRMSSD=0.010 CV=0.009 P(AFib)=0.00
-anomaly: hr= 72 bpm  rr= 844 ms  beats=27  lost=1  Normal rhythm (1.00)  nRMSSD=0.010 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  102 us  exec= 372 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=28  lost=1  Normal rhythm (1.00)  nRMSSD=0.010 CV=0.009 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  104 us  exec=  69 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 812 ms  beats=30  lost=1  Normal rhythm (1.00)  nRMSSD=0.011 CV=0.010 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   68 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 856 ms  beats=31  lost=1  Normal rhythm (1.00)  nRMSSD=0.011 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   74 us  exec=  60 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 832 ms  beats=32  lost=1  Normal rhythm (1.00)  nRMSSD=0.011 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   92 us  exec= 100 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 824 ms  beats=33  lost=1  Normal rhythm (1.00)  nRMSSD=0.011 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   88 us  exec=  76 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 820 ms  beats=34  lost=1  Normal rhythm (1.00)  nRMSSD=0.011 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  110 us  exec=  64 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: hr= 72 bpm  rr= 836 ms  beats=36  lost=1  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.011 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   76 us  exec=  78 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   59 us  exec=  70 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 852 ms  beats=21  lost=0  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.012 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   76 us  exec=  72 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=23  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   80 us  exec=  64 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=24  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   66 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 848 ms  beats=25  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   51 us  exec=  40 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 836 ms  beats=26  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  42 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=27  lost=0  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   87 us  exec=  39 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=29  lost=1  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   83 us  exec=  42 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=30  lost=1  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  121 us  exec=  32 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=31  lost=1  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  104 us  exec=  39 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 828 ms  beats=32  lost=1  Normal rhythm (1.00)  nRMSSD=0.013 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  137 us  exec= 209 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 824 ms  beats=33  lost=1  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.011 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  313 us  exec=  81 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 840 ms  beats=35  lost=1  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.010 P(AFib)=0.00
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   56 us  exec=  58 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: hr= 72 bpm  rr= 832 ms  beats=36  lost=1  Normal rhythm (1.00)  nRMSSD=0.012 CV=0.010 P(AFib)=0.00
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3616793 in 1.066 ms [restarts=12]
+guardian: anomaly killed (11) -> restarted pid=1409049 in 0.407 ms [restarts=12]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   89 us  exec=  60 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  46 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3637273 in 1.044 ms [restarts=13]
+guardian: anomaly killed (11) -> restarted pid=1429529 in 0.309 ms [restarts=13]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   82 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   57 us  exec=  45 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3657753 in 0.748 ms [restarts=14]
+guardian: anomaly killed (11) -> restarted pid=1450009 in 0.316 ms [restarts=14]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   89 us  exec=  72 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  164 us  exec=  71 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3678233 in 1.111 ms [restarts=15]
+guardian: anomaly killed (11) -> restarted pid=1470489 in 0.333 ms [restarts=15]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  294 us  exec= 107 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  154 us  exec=  40 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3698713 in 0.787 ms [restarts=16]
+guardian: anomaly killed (11) -> restarted pid=1490969 in 0.341 ms [restarts=16]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   95 us  exec=  61 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   64 us  exec=  58 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3719193 in 1.138 ms [restarts=17]
+guardian: anomaly killed (11) -> restarted pid=1511449 in 0.321 ms [restarts=17]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   80 us  exec=  58 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   69 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3739673 in 0.874 ms [restarts=18]
+guardian: anomaly killed (11) -> restarted pid=1531929 in 0.296 ms [restarts=18]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   74 us  exec=  81 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   51 us  exec=  42 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3760153 in 0.580 ms [restarts=19]
+guardian: anomaly killed (11) -> restarted pid=1552409 in 0.370 ms [restarts=19]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  235 us  exec= 104 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   59 us  exec=  45 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3780633 in 0.923 ms [restarts=20]
+guardian: anomaly killed (11) -> restarted pid=1572889 in 0.367 ms [restarts=20]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  411 us  exec= 103 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   63 us  exec=  61 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3801113 in 0.985 ms [restarts=21]
+guardian: anomaly killed (11) -> restarted pid=1593369 in 0.329 ms [restarts=21]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   55 us  exec=  47 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3821593 in 0.863 ms [restarts=22]
+guardian: anomaly killed (11) -> restarted pid=1613849 in 0.304 ms [restarts=22]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   68 us  exec=  67 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  168 us  exec= 306 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3842073 in 1.055 ms [restarts=23]
+guardian: anomaly killed (11) -> restarted pid=1634329 in 0.341 ms [restarts=23]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  114 us  exec=  85 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   49 us  exec=  46 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3862553 in 0.804 ms [restarts=24]
+guardian: anomaly killed (11) -> restarted pid=1654809 in 0.327 ms [restarts=24]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  201 us  exec= 415 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   86 us  exec=  77 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3883033 in 0.782 ms [restarts=25]
+guardian: anomaly killed (11) -> restarted pid=1675289 in 0.407 ms [restarts=25]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  100 us  exec=  86 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   40 us  exec=  35 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3903513 in 1.027 ms [restarts=26]
+guardian: anomaly killed (11) -> restarted pid=1695769 in 0.386 ms [restarts=26]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   83 us  exec=  71 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   55 us  exec=  42 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3923993 in 0.892 ms [restarts=27]
+guardian: anomaly killed (11) -> restarted pid=1716249 in 0.311 ms [restarts=27]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  292 us  exec=1736 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   52 us  exec=  40 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3944473 in 0.893 ms [restarts=28]
+guardian: anomaly killed (11) -> restarted pid=1736729 in 0.433 ms [restarts=28]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   83 us  exec=  65 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   72 us  exec=  53 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3964953 in 0.792 ms [restarts=29]
+guardian: anomaly killed (11) -> restarted pid=1757209 in 0.377 ms [restarts=29]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  634 us  exec=  66 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   49 us  exec=  43 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=3985433 in 1.035 ms [restarts=30]
+guardian: anomaly killed (11) -> restarted pid=1777689 in 0.329 ms [restarts=30]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   98 us  exec= 117 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec= 114 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4005913 in 1.056 ms [restarts=31]
+guardian: anomaly killed (11) -> restarted pid=1798169 in 0.439 ms [restarts=31]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  295 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   55 us  exec=  34 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4026393 in 1.217 ms [restarts=32]
+guardian: anomaly killed (11) -> restarted pid=1818649 in 0.314 ms [restarts=32]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  100 us  exec=  74 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   50 us  exec=  36 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4046873 in 0.897 ms [restarts=33]
+guardian: anomaly killed (11) -> restarted pid=1839129 in 0.394 ms [restarts=33]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  122 us  exec=  64 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  113 us  exec=  49 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4067353 in 0.850 ms [restarts=34]
+guardian: anomaly killed (11) -> restarted pid=1859609 in 0.338 ms [restarts=34]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   68 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   60 us  exec=  53 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4087833 in 0.875 ms [restarts=35]
+guardian: anomaly killed (11) -> restarted pid=1880089 in 0.363 ms [restarts=35]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  41 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   67 us  exec=  47 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4108313 in 0.874 ms [restarts=36]
+guardian: anomaly killed (11) -> restarted pid=1900569 in 0.405 ms [restarts=36]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   66 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   58 us  exec=  40 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4128793 in 0.928 ms [restarts=37]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   89 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4149273 in 0.821 ms [restarts=38]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  139 us  exec=  90 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4169753 in 0.915 ms [restarts=39]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   77 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4190233 in 0.753 ms [restarts=40]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   85 us  exec=  79 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4210713 in 0.775 ms [restarts=41]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   81 us  exec= 151 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4231193 in 1.125 ms [restarts=42]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   85 us  exec=  60 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4251673 in 0.874 ms [restarts=43]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   78 us  exec=  47 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4272153 in 0.827 ms [restarts=44]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  102 us  exec=  63 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4292633 in 0.889 ms [restarts=45]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   73 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4313113 in 0.999 ms [restarts=46]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  206 us  exec=  75 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4333593 in 0.699 ms [restarts=47]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter= 2897 us  exec= 213 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4354073 in 0.762 ms [restarts=48]
-anomaly: AFib detector v2 (model.h)
-anomaly: no vigil/telemetry yet (No such file or directory), will retry
-anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  242 us  exec=  68 us  missed=0  lost=0  reconnects=0  hb=0
-anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4374553 in 0.989 ms [restarts=49]
+guardian: anomaly killed (11) -> restarted pid=1921049 in 0.315 ms [restarts=37]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4395033 in 0.782 ms [restarts=50]
+guardian: anomaly killed (11) -> restarted pid=1941529 in 0.332 ms [restarts=38]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  101 us  exec=  68 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   53 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4415513 in 1.034 ms [restarts=51]
+guardian: anomaly killed (11) -> restarted pid=1962009 in 0.318 ms [restarts=39]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  232 us  exec= 111 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   82 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4435993 in 1.012 ms [restarts=52]
+guardian: anomaly killed (11) -> restarted pid=1982489 in 0.312 ms [restarts=40]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  102 us  exec=  49 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   70 us  exec=  69 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4456473 in 0.872 ms [restarts=53]
+guardian: anomaly killed (11) -> restarted pid=2002969 in 0.336 ms [restarts=41]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   79 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   60 us  exec=  55 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4476953 in 0.999 ms [restarts=54]
+guardian: anomaly killed (11) -> restarted pid=2023449 in 0.324 ms [restarts=42]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  198 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  859 us  exec=  60 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4497433 in 0.867 ms [restarts=55]
+guardian: anomaly killed (11) -> restarted pid=2043929 in 0.375 ms [restarts=43]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   94 us  exec=  64 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   40 us  exec=  73 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4517913 in 0.797 ms [restarts=56]
+guardian: anomaly killed (11) -> restarted pid=2064409 in 0.332 ms [restarts=44]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   99 us  exec=  80 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   66 us  exec=  58 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4538393 in 0.692 ms [restarts=57]
+guardian: anomaly killed (11) -> restarted pid=2084889 in 0.295 ms [restarts=45]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  106 us  exec= 127 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   90 us  exec=  55 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4558873 in 0.868 ms [restarts=58]
+guardian: anomaly killed (11) -> restarted pid=2105369 in 0.433 ms [restarts=46]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  887 us  exec= 100 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   61 us  exec=  72 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4579353 in 0.780 ms [restarts=59]
+guardian: anomaly killed (11) -> restarted pid=2125849 in 0.360 ms [restarts=47]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  164 us  exec=  80 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  118 us  exec=  62 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4599833 in 0.786 ms [restarts=60]
+guardian: anomaly killed (11) -> restarted pid=2146329 in 0.372 ms [restarts=48]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   79 us  exec=  56 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  134 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4620313 in 0.709 ms [restarts=61]
+guardian: anomaly killed (11) -> restarted pid=2166809 in 0.312 ms [restarts=49]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   88 us  exec=  70 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   71 us  exec=  60 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4640793 in 0.747 ms [restarts=62]
+guardian: anomaly killed (11) -> restarted pid=2187289 in 0.398 ms [restarts=50]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   98 us  exec=  47 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   56 us  exec=  48 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4661273 in 0.800 ms [restarts=63]
+guardian: anomaly killed (11) -> restarted pid=2207769 in 0.304 ms [restarts=51]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  130 us  exec=  99 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   75 us  exec=  69 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4681753 in 0.997 ms [restarts=64]
+guardian: anomaly killed (11) -> restarted pid=2228249 in 0.323 ms [restarts=52]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  277 us  exec=  59 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   79 us  exec=  40 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4702233 in 0.810 ms [restarts=65]
+guardian: anomaly killed (11) -> restarted pid=2248729 in 0.319 ms [restarts=53]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 73 bpm  spo2=98.5%  alarm=none    worst_jitter=   88 us  exec=  86 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   63 us  exec=  51 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4722713 in 0.783 ms [restarts=66]
+guardian: anomaly killed (11) -> restarted pid=2269209 in 0.367 ms [restarts=54]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   73 us  exec=  50 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   59 us  exec=  54 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: injected fault: segfault now
-guardian: anomaly killed (11) -> restarted pid=4743193 in 1.004 ms [restarts=67]
+guardian: anomaly killed (11) -> restarted pid=2289689 in 0.335 ms [restarts=55]
 anomaly: AFib detector v2 (model.h)
 anomaly: no vigil/telemetry yet (No such file or directory), will retry
 anomaly: connected to /dev/vigil/vitals
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   90 us  exec=  49 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   56 us  exec=  44 us  missed=0  lost=0  reconnects=0  hb=0
+guardian: anomaly killed (11) -> restarted pid=2310169 in 0.337 ms [restarts=56]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   86 us  exec=  39 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=2330649 in 0.368 ms [restarts=57]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=2351129 in 0.364 ms [restarts=58]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   58 us  exec=  49 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=2371609 in 0.318 ms [restarts=59]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   59 us  exec=  57 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=2392089 in 0.314 ms [restarts=60]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  49 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=2412569 in 0.585 ms [restarts=61]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  43 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=2433049 in 0.364 ms [restarts=62]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   65 us  exec=  62 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=2453529 in 0.402 ms [restarts=63]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   61 us  exec=  52 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=2474009 in 0.316 ms [restarts=64]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   66 us  exec=  49 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=2494489 in 0.404 ms [restarts=65]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  43 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=2514969 in 0.323 ms [restarts=66]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   62 us  exec=  66 us  missed=0  lost=0  reconnects=0  hb=0
+anomaly: injected fault: segfault now
+guardian: anomaly killed (11) -> restarted pid=2535449 in 0.519 ms [restarts=67]
+anomaly: AFib detector v2 (model.h)
+anomaly: no vigil/telemetry yet (No such file or directory), will retry
+anomaly: connected to /dev/vigil/vitals
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  107 us  exec=  65 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  150 us  exec= 120 us  missed=0  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=  108 us  exec=  37 us  missed=0  lost=0  reconnects=0  hb=0
 anomaly: hr=  0 bpm  rr=   0 ms  beats=0  lost=0  Learning (0.00)  nRMSSD=0.000 CV=0.000 P(AFib)=0.00
-vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   97 us  exec=  70 us  missed=2  lost=0  reconnects=0  hb=0
+vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   78 us  exec=  36 us  missed=0  lost=0  reconnects=0  hb=0
