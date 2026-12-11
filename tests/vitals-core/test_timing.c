@@ -102,6 +102,41 @@ static void test_resync(void)
     CHECK(t.missed == 500, "after: missed=%llu", (unsigned long long)t.missed);
 }
 
+/* The timer moved 6 ms later without an overrun (VM timer step): one slot
+ * is lost, then the loop runs on the new phase without counting more. */
+static void test_phase_step(void)
+{
+    tick_timing_t t;
+    tt_init(&t, P, 250);
+    for (uint64_t k = 0; k < 10; k++)
+        tick(&t, 0, k, 0, 1000);
+    uint64_t step = 6000000ull;
+    for (uint64_t k = 10; k < 1000; k++)
+        tick(&t, step, k, 0, 1000);
+    CHECK(t.missed == 1, "missed=%llu", (unsigned long long)t.missed);
+    CHECK(t.resyncs == 1, "resyncs=%llu", (unsigned long long)t.resyncs);
+    CHECK(t.last_late_ns == 0, "last_late=%u", t.last_late_ns);
+}
+
+/* One tick woken 4.2 ms late (a real missed deadline), the next pulse was
+ * queued meanwhile: exactly one missed slot, then back on the grid. */
+static void test_one_late_tick(void)
+{
+    tick_timing_t t;
+    tt_init(&t, P, 250);
+    for (uint64_t k = 0; k < 10; k++)
+        tick(&t, 0, k, 0, 1000);
+    uint64_t wake = 10 * P + 4200000ull;
+    tt_wake(&t, wake, 0);
+    tt_done(&t, wake, wake + 1000);
+    tt_wake(&t, wake + 2000, 0);         /* queued pulse of slot 11 */
+    tt_done(&t, wake + 2000, wake + 3000);
+    for (uint64_t k = 12; k < 600; k++)
+        tick(&t, 0, k, 0, 1000);
+    CHECK(t.missed == 1, "missed=%llu", (unsigned long long)t.missed);
+    CHECK(t.last_late_ns == 0, "last_late=%u", t.last_late_ns);
+}
+
 /* First wake-up was late by 300 us: the grid moves to the true phase. */
 static void test_reanchor(void)
 {
@@ -125,5 +160,7 @@ int main(void)
     test_overrun();
     test_resync();
     test_reanchor();
+    test_phase_step();
+    test_one_late_tick();
     return check_report("test_timing");
 }
