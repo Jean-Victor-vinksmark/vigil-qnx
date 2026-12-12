@@ -55,6 +55,8 @@ The structures are in `include/vigil/protocol.h`; the field-by-field description
 
 `telemetry` listens on **TCP port 7070** (`VIGIL_TELEMETRY_PORT`) and streams **one JSON object per line** (`\n`-terminated, UTF-8) to every connected client. The host bridge (`dashboard/`) turns it into a WebSocket for the browser.
 
+The port has no authentication and no encryption, and it listens on every interface (QEMU and a Raspberry Pi are both reached from outside the target). That is fine here because the patient is synthetic and the stream is read-only: nothing a client sends is ever used. With real patients it would need TLS and client authentication.
+
 Common rules:
 
 - Every line has `type` and `t`. `t` is the target's `CLOCK_MONOTONIC` in seconds (float). All target processes share that clock, so lines from different processes can be ordered by `t`.
@@ -64,12 +66,12 @@ Common rules:
 
 | `type` | When | Comes from |
 |---|---|---|
-| `hello` | Once, right after a client connects | `telemetry` |
+| `hello` | Once, right after a client connects. `link`, the last `anomaly` and one `core` line with the last 2 s of ECG follow. | `telemetry` |
 | `core` | 20 Hz | `vitals-core` (`GET_STATE`, §3.2) |
 | `link` | When `telemetry` loses or finds `vigil/core` again | `telemetry` |
 | `restart` | Each restart, or when `guardian` gives up | `guardian` (§3.5) |
 | `anomaly` | Each change of rhythm | `anomaly` (§3.5) |
-| `hist` | 1 Hz, once W1 #41 is merged | `vitals-core` (`GET_HIST`) |
+| `hist` | 1 Hz | `vitals-core` (`GET_HIST`) |
 
 **`hello`**
 
@@ -110,13 +112,15 @@ Common rules:
 
 A batch holds every tick since the previous line (about 12 at 20 Hz, at most 500). If `ecg_first` of a line is not the last tick of the previous line + 1 (same `pid`), ticks were lost between `telemetry` and the core: also draw a gap.
 
+The first `core` line after `hello` carries the last 2 s of ECG. A client that was connected before (telemetry restarted) has already seen most of these ticks: **skip the ticks you already have**, and the trace continues without a hole.
+
 **`link`**
 
 ```json
 {"type":"link","t":130.100,"core":false}
 ```
 
-`core:false`: `telemetry` gets no answer from `vigil/core` (the core is restarting). `core:true` when it answers again. The dashboard shows the WebSocket state separately.
+`core:false`: `telemetry` got no answer from `vigil/core` for 3 polls (150 ms). A normal restart of the core is faster than that: it only shows as a new `pid`. `core:true` when it answers again. The dashboard shows the WebSocket state separately.
 
 **`restart`**
 
@@ -168,17 +172,21 @@ if (coid != -1) {
     uint64_t timeout = VIGIL_EVENT_TIMEOUT_NS;      /* 1 ms */
     TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY,
                  NULL, &timeout, NULL);
-    if (MsgSend(coid, &ev, sizeof ev, NULL, 0) == -1) {
-        name_close(coid);                           /* drop the event,   */
+    if (MsgSend(coid, &ev, sizeof ev, NULL, 0) == -1 && errno != ETIMEDOUT) {
+        name_close(coid);                           /* telemetry died:     */
         coid = -1;                                  /* reconnect next time */
-    }
+    }                                               /* in all cases: event dropped */
 }
 ```
 
 Why it is safe for the sender:
 
-- **Never blocked more than 1 ms.** `TimerTimeout()` bounds the time spent `SEND`- or `REPLY`-blocked. If `telemetry` is dead (`name_open` fails) or hung (`SIGSTOP`), the event is dropped. Events are best effort: no patient-side decision depends on them.
-- **Reply first.** `telemetry` copies the message and `MsgReply()`s at once, then formats the JSON. With priority inheritance its receive thread briefly runs at the sender's priority (`guardian`: 60, above the critical loop), so the work done at that priority is a copy of under 64 bytes.
+- **`MsgSend()` never blocks more than 1 ms** (1.3 to 1.7 ms measured with the timer granularity). If `telemetry` is dead or hung (`SIGSTOP`), the event is dropped. Events are best effort: no patient-side decision depends on them.
+- **This depends on the server's channel.** The channel that `name_attach()` creates by itself has `_NTO_CHF_UNBLOCK`: when a client's timeout expires, the kernel only asks the server, with a pulse, to let the client go. A frozen server never reads the pulse, and the client stays `REPLY`-blocked as long as the freeze lasts, whatever its `TimerTimeout()`. So `telemetry` creates its own channel without the flag and hands it to `name_attach()` (`event_channel()` in `src/telemetry/main.c`).
+- **`name_open()` is not bounded**: it waits for a frozen `telemetry`. Keep the connection open after a timeout, and in a process that must never wait (`guardian`), do all this in a helper thread, as `anomaly` does in `event_thread()`.
+- **Reply first.** The receive thread of `telemetry` copies the message into a queue, `MsgReply()`s and goes back to `MsgReceive()`; the main loop formats the JSON. A QNX server thread runs at its client's priority until its next `MsgReceive()` (`guardian`: 60, above the critical loop), so the work done at that priority is a copy of under 64 bytes.
+
+To try it on the target: `./event-send restart sensor-rm killed 9 420 3`, or `./event-send anomaly afib 81 118` (`tools/event-send.c`).
 
 ## 4. Failure modes we demonstrate
 
@@ -189,7 +197,8 @@ Why it is safe for the sender:
 | Sensor crash storm (50 kills) | Same as above, repeated. `missed` stays at 0 for the core's own timing. |
 | CPU hog in a non-critical process | `vitals-core` jitter stays bounded thanks to its priority. The AI slows down, the heart loop doesn't. |
 | `anomaly` crash / infinite loop | Restarted by `guardian`. The alarms from `vitals-core` are unaffected. |
-| `telemetry` crash | The dashboard freezes briefly, then reconnects. The patient-side loop is unaffected. |
+| `telemetry` crash | The bridge reconnects in about half a second and gets the last 2 s of ECG: the trace has no hole. The patient-side loop is unaffected. |
+| `telemetry` hung (`SIGSTOP`) | The stream stops. Senders of events are released after 1 ms (§3.5), the loop is unaffected. |
 
 **Stretch goal: Linux comparison.** Run the same loop on stock Linux under the same CPU hog and show the jitter histogram side by side.
 

@@ -42,7 +42,7 @@ Chaque workstream a **un responsable**. Les autres membres peuvent aider, mais l
 
 ### W4 : Telemetry et dashboard
 **Responsable :** _à définir_
-- [ ] `telemetry` : agrégation + JSON lines sur TCP 7070
+- [x] `telemetry` : agrégation + JSON lines sur TCP 7070
 - [ ] Petit pont host (WebSocket) si besoin
 - [ ] `dashboard/` : tracé ECG défilant, jauge de jitter, compteur `missed`, timeline des redémarrages, bandeau d'alarmes
 - [ ] Rendu propre pour la vidéo (dark, lisible en 1080p)

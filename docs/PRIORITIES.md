@@ -16,7 +16,8 @@ Issue #43 (W1). This page fixes the priority of every thread in Vigil, explains 
 | 50 | FIFO | `vitals-core` link and guardian link threads | Equal to the loop: under FIFO they never preempt it, they only run while it waits. Nothing that cannot starve the loop can starve the reconnection. |
 | 49 | FIFO | `vitals-core` report thread (console) | Below the loop: `printf()` can block on the console. |
 | client's | (inherited) | `vitals-core` server thread (`vigil/core`) | Runs at the priority of whoever asks (QNX priority inheritance). Clients above 49 are refused. |
-| 30 | FIFO | `telemetry` (proposal for W4) | Above the demo CPU hog, so the dashboard stays live during the "flood the CPU" sequence. Still far below the loop. |
+| 30 | FIFO | `telemetry` main loop | Above the demo CPU hog, so the dashboard stays live during the "flood the CPU" sequence. Still far below the loop. |
+| sender's | (inherited) | `telemetry` event thread (`vigil/telemetry`) | Runs at the priority of whoever sends (`guardian`: 60) until its next `MsgReceive()`: it only copies the event and replies. |
 | 20 | FIFO | CPU hog of `chaos.sh` (proposal for #17) | Above the AI, below telemetry: during the demo the AI slows down, the dashboard keeps updating, the heart loop does not notice. |
 | 10 | OTHER | `anomaly` (AI) | Non-critical by design. It can be starved or killed without consequence. |
 | 10 | FIFO | `core-probe` (test tool) | Default; `-p` to change it. `measure-priorities.sh` runs it at 45. |

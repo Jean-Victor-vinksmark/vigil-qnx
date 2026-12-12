@@ -159,9 +159,18 @@ typedef struct vigil_core_hist_reply {
  * Rules for senders, so that a dead or hung telemetry never blocks them:
  *   - arm TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY,
  *     NULL, &VIGIL_EVENT_TIMEOUT_NS, NULL) right before each MsgSend();
- *   - on any error (ETIMEDOUT, EBADF, ESRCH...): drop the event,
- *     name_close() the connection and name_open() again before the next
- *     event. Events are best effort: the patient never depends on them.
+ *   - on ETIMEDOUT: keep the connection and do not send the event again,
+ *     telemetry may have taken it already;
+ *   - on any other error (EBADF, ESRCH...: telemetry died): name_close()
+ *     and name_open() again before the next event;
+ *   - name_open() has NO bound: it waits for a frozen telemetry. A process
+ *     that must never wait (guardian!) calls it, and better the whole
+ *     sending, from a helper thread, like event_thread() of anomaly.
+ * Events are best effort: the patient never depends on them.
+ *
+ * TimerTimeout() only works here because telemetry's channel has no
+ * _NTO_CHF_UNBLOCK. A plain name_attach() sets that flag, and then a frozen
+ * server holds its clients whatever their timeout (measured on QNX 8.0).
  *
  * telemetry replies (MsgReply) as soon as it has copied the message, before
  * any formatting: with priority inheritance its receive thread briefly
