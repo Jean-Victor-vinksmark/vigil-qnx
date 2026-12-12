@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
-  Vigil dashboard — placeholder layout (owned by W4).
-  TODO: connect to telemetry (JSON lines, see docs/ARCHITECTURE.md §3.3)
-  and draw the live ECG on the canvas.
+  Vigil dashboard (owned by W4), served by bridge.js, which forwards the
+  JSON lines of telemetry (docs/ARCHITECTURE.md §3.3). The ECG trace is in
+  ecg.js.
 -->
 <html lang="en">
 <head>
@@ -16,7 +16,7 @@
     header { display:flex; justify-content:space-between; padding:16px 24px; border-bottom:1px solid #1f2a36; }
     main { display:grid; grid-template-columns: 3fr 1fr; gap:16px; padding:16px 24px; }
     .panel { background:var(--panel); border-radius:12px; padding:16px; }
-    canvas { width:100%; height:260px; display:block; }
+    canvas { width:100%; height:420px; display:block; margin-top:8px; }
     .metric { font-size:2.5rem; font-variant-numeric: tabular-nums; color:var(--ok); }
     .label { color:var(--muted); font-size:.85rem; text-transform:uppercase; letter-spacing:.06em; }
     @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
@@ -25,7 +25,7 @@
 <body>
   <header><strong>VIGIL</strong><span class="label" id="link">QNX OS 8.0 · disconnected</span></header>
   <main>
-    <section class="panel"><div class="label">ECG lead II</div><canvas id="ecg"></canvas></section>
+    <section class="panel"><div class="label">ECG lead II · 8 s · <span style="color:#ffb020">▬</span> lost sample</div><canvas id="ecg"></canvas></section>
     <aside class="panel">
       <div class="label">Heart rate</div><div class="metric" id="hr">--</div>
       <div class="label">Worst jitter (1 s)</div><div class="metric" id="jitter">-- µs</div>
@@ -33,12 +33,13 @@
     </aside>
     <section class="panel" style="grid-column:1/-1"><div class="label">Restarts timeline</div><ul id="restarts"></ul></section>
   </main>
+  <script src="ecg.js"></script>
   <script>
     /* Live link to dashboard/bridge.js (W4 #23). Format: docs/ARCHITECTURE.md §3.3.
-     * Minimal wiring for now: the ECG trace (#24), gauges (#25) and the
-     * alarm / AI banners (#26) build on top of this. */
+     * Next: the gauges (#25), the alarm and AI banners (#26). */
     'use strict';
     const $ = (id) => document.getElementById(id);
+    const ecg = new Ecg.EcgTrace($('ecg'));
     const state = { ws: false, target: false, mode: null };
 
     function showLink() {
@@ -51,6 +52,7 @@
     const handlers = {
       bridge(m) { state.target = m.target; state.mode = m.mode; showLink(); },
       core(m) {
+        ecg.push(m);
         $('hr').textContent = m.hr ?? '--';
         $('jitter').textContent = `${m.jitter_us} µs`;
         $('missed').textContent = m.missed;

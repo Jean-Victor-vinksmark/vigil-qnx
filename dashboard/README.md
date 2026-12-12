@@ -38,6 +38,15 @@ Then open <http://localhost:8080/>.
 - **Replays to late browsers** the last `hello` and the last `anomaly` (sent only when the rhythm changes), so reloading the page keeps the AFib banner.
 - **Adds its own status line** for the header: `{"type":"bridge","mode":"tcp"|"mock","target":true|false,"endpoint":"127.0.0.1:7070"}`.
 
+## The ECG trace
+
+`ecg.js` draws the last 8 seconds on a canvas, like a bedside monitor: a bar sweeps from left to right and replaces the previous pass.
+
+- **The sweep follows the clock, not the packets.** If the stream stops, the bar keeps moving and leaves a blank, so a dead link never looks like a healthy heart. Samples that arrive late (`telemetry` restarts, then sends the last 2 s) are drawn where they belong.
+- **A lost sample is never smoothed over.** The line is cut, with an amber mark under it. One sample (4 ms) is about one pixel, so a cut is drawn at least 8 px wide: its width is not the real duration for very short losses.
+- **The scale is fixed** (-0.6 to 1.6 mV), so the amplitude can be compared from one moment to the next.
+- The bar runs 160 ms behind the newest sample to hide network jitter.
+
 ## The mock scenario
 
 Same format as the real `telemetry`, ECG at 250 Hz in batches at 20 Hz:
@@ -56,7 +65,9 @@ Same format as the real `telemetry`, ECG at 250 Hz in batches at 20 Hz:
 ## Tests
 
 ```sh
-node --test dashboard/test/bridge.test.js
+node --test dashboard/test/bridge.test.js dashboard/test/ecg.test.js
 ```
 
-They check the mock against the §3.3 format (no hole between ECG batches, ~250 samples/s), forwarding from a fake `telemetry` (lines split across TCP packets, bad lines, a message over 64 KiB), and reconnection in under 2 s.
+`bridge.test.js` checks the mock against the §3.3 format (no hole between ECG batches, ~250 samples/s), forwarding from a fake `telemetry` (lines split across TCP packets, bad lines, a message over 64 KiB), and reconnection in under 2 s.
+
+`ecg.test.js` checks the logic of the trace without a browser: where each sample goes, lost and late samples, restarts of `vitals-core`, and the speed of the bar.
