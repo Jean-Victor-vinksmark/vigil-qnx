@@ -43,9 +43,9 @@ Chaque workstream a **un responsable**. Les autres membres peuvent aider, mais l
 ### W4 : Telemetry et dashboard
 **Responsable :** _à définir_
 - [x] `telemetry` : agrégation + JSON lines sur TCP 7070
-- [ ] Petit pont host (WebSocket) si besoin
-- [ ] `dashboard/` : tracé ECG défilant, jauge de jitter, compteur `missed`, timeline des redémarrages, bandeau d'alarmes
-- [ ] Rendu propre pour la vidéo (dark, lisible en 1080p)
+- [x] Petit pont host (WebSocket) si besoin
+- [x] `dashboard/` : tracé ECG défilant, jauge de jitter, compteur `missed`, timeline des redémarrages, bandeau d'alarmes
+- [x] Rendu propre pour la vidéo (dark, lisible en 1080p)
 
 ### W5 : IA, docs et pitch (`anomaly` + Devpost)
 **Responsable :** _à définir_

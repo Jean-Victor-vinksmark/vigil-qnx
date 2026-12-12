@@ -36,7 +36,10 @@ test('AI banner', () => {
     assert.equal(rhythm({ rhythm: 'normal', label: 'Normal rhythm', confidence: 0.993 }).level, 'quiet');
     assert.equal(rhythm({ rhythm: 'unknown', label: 'Learning', confidence: 0 }).text, 'Learning');
     assert.equal(rhythm(null).level, 'quiet');
-    assert.equal(rhythm({ rhythm: 'normal', label: 'Normal rhythm', confidence: 1 }, true).text, 'AI stopped');
+    const before = { t: 100, rhythm: 'afib', label: 'AFib suspected', confidence: 0.81 };
+    assert.equal(rhythm(before, { t: 101, cause: 'failed' }).text, 'AI stopped');
+    assert.equal(rhythm(before, { t: 101, cause: 'killed' }).text, 'No result yet', 'said before it died');
+    assert.equal(rhythm(before, { t: 99, cause: 'killed' }).level, 'found');
 });
 
 test('causes', () => {
@@ -68,6 +71,18 @@ test('timeline: 50 kills in a row', () => {
     assert.equal(row(tl, 126, 'sensor-rm').marks.length, 50);
 });
 
+test('timeline: 1000 kills, and a process quiet for an hour, keep their counts', () => {
+    const tl = new Timeline();
+    tl.add(restart(100, 'anomaly', 4));
+    for (let i = 1; i <= 1000; i++) tl.add(restart(3600 + i * 0.5, 'sensor-rm', i));
+    const now = 3600 + 500;
+    assert.equal(row(tl, now, 'sensor-rm').count, 1000);
+    assert.equal(row(tl, now, 'sensor-rm').marks.length, WINDOW_S * 2, 'every kill of the last 2 minutes');
+    assert.equal(row(tl, now, 'anomaly').count, 4);
+    assert.equal(row(tl, now, 'anomaly').t, 100);
+    assert.ok(tl.events.length <= WINDOW_S * 2, 'memory stays bounded');
+});
+
 test('timeline: guardian gave up, then was told to start again', () => {
     const tl = new Timeline();
     tl.add(restart(100, 'anomaly', 10, { cause: 'failed', detail: 0, ms: null, pid: null }));
@@ -93,5 +108,5 @@ test('timeline: a lost stream is shown, not counted as a restart', () => {
     const tl = new Timeline();
     tl.streamLost(100, 0.51);
     const r = row(tl, 100, 'telemetry');
-    assert.deepEqual([r.count, r.cause, r.ms, r.marks[0].kind], [0, 'stream lost', '0.5 s', 'stream']);
+    assert.deepEqual([r.count, r.cause, r.ms, r.marks[0].kind], [0, 'stream lost', '510 ms', 'stream']);
 });

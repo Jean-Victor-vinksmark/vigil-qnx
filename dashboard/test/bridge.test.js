@@ -140,6 +140,52 @@ test('mock: stream follows the §3.3 format, ECG without holes', async () => {
     }
 });
 
+test('only our own page may open the WebSocket', async () => {
+    const b = startBridge({ ...base, mock: true });
+    const port = await b.ready;
+    const status = (origin) => new Promise((resolve, reject) => {
+        const req = http.get({ host: '127.0.0.1', port, path: '/ws', headers: {
+            Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': 13,
+            'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', ...(origin && { Origin: origin }) } });
+        req.on('upgrade', (res, s) => { s.destroy(); resolve(res.statusCode); });
+        req.on('response', (res) => { res.resume(); resolve(res.statusCode); });
+        req.on('error', reject);
+    });
+    try {
+        assert.equal(await status(`http://127.0.0.1:${port}`), 101);
+        assert.equal(await status(), 101, 'not a browser');
+        assert.equal(await status('https://example.com'), 403);
+    } finally {
+        await b.stop();
+    }
+});
+
+test('tcp: restarts kept for late pages: 2 minutes, and the last of each process', async () => {
+    const tel = await fakeTelemetry();
+    const b = startBridge({ ...base, mock: false, tport: tel.port });
+    const port = await b.ready;
+    const first = client(port);
+    try {
+        await first.opened;
+        await until(() => tel.connected() === 1);
+        tel.write('{"type":"restart","t":10,"proc":"anomaly","count":4}\n');
+        for (let i = 1; i <= 600; i++)
+            tel.write(`{"type":"restart","t":${1000 + i / 2},"proc":"sensor-rm","count":${i}}\n`);
+        await first.waitFor((m) => m.count === 600);
+        const late = client(port);
+        await late.opened;
+        await late.waitFor((m) => m.count === 600);
+        const got = late.msgs.filter((m) => m.type === 'restart');
+        assert.equal(got[0].proc, 'anomaly');
+        assert.equal(got.length, 1 + 240);
+        late.ws.close();
+    } finally {
+        first.ws.close();
+        await b.stop();
+        await tel.stop();
+    }
+});
+
 test('tcp: a page that joins late gets the restarts and the rhythm, not those of a previous boot', async () => {
     const tel = await fakeTelemetry();
     const b = startBridge({ ...base, mock: false, tport: tel.port });
