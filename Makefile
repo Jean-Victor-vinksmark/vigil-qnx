@@ -3,7 +3,9 @@
 #   make                 # QNX x86_64 (QEMU / VMware target)
 #   make ARCH=aarch64le  # QNX aarch64 (Raspberry Pi 5)
 #   make host            # Linux build of the portable parts (guardian, stubs)
-#   make test            # host unit tests (sensor-rm scenarios)
+#   make test            # host unit tests (sensor-rm, anomaly, vitals-core, telemetry)
+#   make linux-compare   # the vitals-core loop on Linux, for the jitter comparison
+#   make model           # retrain anomaly v2 and rewrite src/anomaly/model.h
 #   make test-sensor TARGET=root@<vm-ip>   # driver tests on the QNX target
 #   make clean
 
@@ -21,26 +23,59 @@ else
 QCC := qcc -Vgcc_ntox86_64
 endif
 
-.PHONY: all host test test-sensor clean
+.PHONY: all host test test-sensor linux-compare model clean
 # Lets each binary depend on the headers next to its main.c.
 .SECONDEXPANSION:
-all: $(addprefix $(OUT)/,$(QNX_BINS))
+all: $(addprefix $(OUT)/,$(QNX_BINS)) $(OUT)/core-probe $(OUT)/event-send
+
+# On-target test client for vitals-core's "vigil/core" server.
+$(OUT)/core-probe: tools/core-probe.c src/vitals-core/jitter.h include/vigil/protocol.h | $(OUT)
+	$(QCC) $(CFLAGS) -o $@ $<
+
+# On-target test client for telemetry's "vigil/telemetry" server.
+$(OUT)/event-send: tools/event-send.c include/vigil/protocol.h | $(OUT)
+	$(QCC) $(CFLAGS) -o $@ $<
+
+# On QNX the socket functions are in their own library.
+$(OUT)/telemetry: LDLIBS += -lsocket
 
 $(OUT)/%: src/%/main.c $$(wildcard src/%/*.h) include/vigil/protocol.h | $(OUT)
-	$(QCC) $(CFLAGS) -o $@ $< -lm
+	$(QCC) $(CFLAGS) -o $@ $< -lm $(LDLIBS)
 
 host: $(addprefix build/host/,$(HOST_BINS))
 
-build/host/%: src/%/main.c include/vigil/protocol.h | build/host
-	$(CC) $(CFLAGS) -o $@ $<
+# Same loop, same per-tick work and histogram as vitals-core, on Linux.
+linux-compare: build/host/linux-compare
+build/host/linux-compare: tools/linux-compare/main.c $(wildcard src/vitals-core/*.h) \
+                          include/vigil/protocol.h | build/host
+	$(CC) $(CFLAGS) -pthread -o $@ $< -lm
 
-TESTS := build/test/test_scenario build/test/test_state
+# anomaly v2 (#32): train on synthetic data, write the C header.
+model: build/host/anomaly-train
+	./build/host/anomaly-train src/anomaly/model.h
+build/host/anomaly-train: tools/anomaly-train/main.c $(wildcard src/anomaly/*.h) \
+                          include/vigil/protocol.h | build/host
+	$(CC) $(CFLAGS) -o $@ $< -lm
+
+build/host/%: src/%/main.c $$(wildcard src/%/*.h) include/vigil/protocol.h | build/host
+	$(CC) $(CFLAGS) -pthread -o $@ $< -lm
+
+# Host unit tests: every tests/<module>/test_*.c builds to
+# build/test/<module>/test_*, one folder per module so names never clash
+# (anomaly and vitals-core both have a test_rpeak.c, for example).
+TEST_MODULES := sensor-rm anomaly vitals-core telemetry
+TESTS := $(foreach m,$(TEST_MODULES),\
+           $(patsubst tests/$(m)/%.c,build/test/$(m)/%,$(wildcard tests/$(m)/test_*.c)))
 
 test: $(TESTS)
 	@for t in $(TESTS); do echo "== $$t"; ./$$t || exit 1; done
 
-build/test/test_%: tests/sensor-rm/test_%.c $(wildcard src/sensor-rm/*.h) include/vigil/protocol.h | build/test
-	$(CC) $(CFLAGS) -o $@ $< -lm
+define test_rule
+build/test/$(1)/%: tests/$(1)/%.c $$$$(wildcard tests/$(1)/*.h src/$(1)/*.h) \
+                   include/vigil/protocol.h | build/test/$(1)
+	$$(CC) $$(CFLAGS) -pthread -o $$@ $$< -lm
+endef
+$(foreach m,$(TEST_MODULES),$(eval $(call test_rule,$(m))))
 
 # On-target driver tests (cat, /dev/vigil/ctl, devctl latency, parallel
 # clients, restart). With TARGET, copies the binaries and the script to
@@ -62,7 +97,7 @@ endif
 $(OUT)/sensor-test: tools/sensor-test.c include/vigil/protocol.h | $(OUT)
 	$(QCC) $(CFLAGS) -o $@ $<
 
-$(OUT) build/host build/test:
+$(OUT) build/host $(addprefix build/test/,$(TEST_MODULES)):
 	mkdir -p $@
 
 clean:

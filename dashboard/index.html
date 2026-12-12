@@ -1,8 +1,9 @@
 <!doctype html>
 <!--
-  Vigil dashboard — placeholder layout (owned by W4).
-  TODO: connect to telemetry (JSON lines, see docs/ARCHITECTURE.md §3.3)
-  and draw the live ECG on the canvas.
+  Vigil dashboard (owned by W4), served by bridge.js, which forwards the
+  JSON lines of telemetry (docs/ARCHITECTURE.md §3.3). The ECG trace is in
+  ecg.js, the meaning of the numbers in metrics.js, alarms, AI result and
+  restarts in events.js.
 -->
 <html lang="en">
 <head>
@@ -10,28 +11,313 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vigil Monitor</title>
   <style>
-    :root { --bg:#0b0f14; --panel:#121a23; --text:#e6edf3; --muted:#7d8b99; --ok:#2ee59d; --alarm:#ff4d5e; }
+    /* Designed for 1920 x 1080 read from 2 m: the values to read from there
+     * are 72 units or more, their labels 18 or more. A unit is 1 px on that
+     * screen and follows the size of the window, so the page never scrolls. */
+    :root { --u:min(100vh / 1080, 100vw / 1920); }
+    @media (max-width: 1100px) { :root { --u:min(100vh / 1080, 100vw / 960); } }
+    :root { --bg:#0b0f14; --panel:#121a23; --line:#1f2a36; --text:#e6edf3; --muted:#93a1af;
+            --ok:#2ee59d; --warn:#ffb020; --bad:#ff4d5e; --spo2:#5cc8ff; --ai:#c4a5ff; }
     * { box-sizing: border-box; }
-    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui, sans-serif; }
-    header { display:flex; justify-content:space-between; padding:16px 24px; border-bottom:1px solid #1f2a36; }
-    main { display:grid; grid-template-columns: 3fr 1fr; gap:16px; padding:16px 24px; }
-    .panel { background:var(--panel); border-radius:12px; padding:16px; }
-    canvas { width:100%; height:260px; display:block; }
-    .metric { font-size:2.5rem; font-variant-numeric: tabular-nums; color:var(--ok); }
-    .label { color:var(--muted); font-size:.85rem; text-transform:uppercase; letter-spacing:.06em; }
-    @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+    body { margin:0; height:100vh; display:flex; flex-direction:column;
+           background:var(--bg); color:var(--text); font:calc(16*var(--u))/1.2 system-ui, sans-serif; }
+    header { display:flex; justify-content:space-between; align-items:center; padding:calc(12*var(--u)) calc(24*var(--u));
+             border-bottom:1px solid var(--line); font-size:calc(24*var(--u)); }
+    main { flex:1; min-height:0; display:grid; gap:calc(16*var(--u)); padding:calc(16*var(--u)) calc(24*var(--u));
+           grid-template: calc(68*var(--u)) minmax(0, 1fr) auto calc(190*var(--u)) / minmax(0, 1fr) calc(460*var(--u)); }
+    .panel { background:var(--panel); border:1px solid transparent; border-radius:calc(12*var(--u)); padding:calc(16*var(--u)) calc(20*var(--u)); min-width:0; }
+    .label { color:var(--muted); font-size:calc(22*var(--u)); }
+    .num { font-weight:600; line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+
+    #link::before { content:""; display:inline-block; width:calc(14*var(--u)); height:calc(14*var(--u)); margin-right:calc(12*var(--u));
+                    border-radius:50%; background:currentColor; }
+
+    /* Always there, so an alarm never moves the trace. */
+    .banner { display:flex; align-items:center; gap:calc(16*var(--u)); border-radius:calc(12*var(--u)); padding:0 calc(20*var(--u)); min-width:0;
+              background:var(--panel); color:var(--muted); font-size:calc(30*var(--u)); white-space:nowrap; overflow:hidden; }
+    .banner .tag { font-size:calc(20*var(--u)); padding:calc(4*var(--u)) calc(12*var(--u)); border-radius:calc(6*var(--u)); border:1px solid currentColor; }
+    .banner .tag:empty { display:none; }
+    .banner.low { color:var(--spo2); border:2px solid var(--spo2); }
+    .banner.medium { background:var(--warn); color:#141004; font-weight:600; }
+    .banner.high { background:#d3202f; color:#fff; font-weight:700; animation:alarm .7s steps(1) infinite; }
+    .banner.off, .banner.failed { color:var(--bad); }
+    .banner.found { background:var(--ai); color:#150a26; font-weight:600; }
+    @keyframes alarm { 50% { background:#5c0f17; } }      /* 1.4 Hz, the text stays readable */
+    @media (prefers-reduced-motion: reduce) { .banner.high { animation:none; } }
+
+    .trace { display:flex; flex-direction:column; }
+    .plot { position:relative; flex:1; min-height:0; margin-top:calc(8*var(--u)); }
+    .plot canvas { position:absolute; inset:0; width:100%; height:100%; }
+
+    .vitals { display:flex; flex-direction:column; justify-content:space-between; }
+    .vital + .vital { border-top:1px solid var(--line); padding-top:calc(10*var(--u)); }
+    .vital .label { display:flex; justify-content:space-between; }
+    #hr { font-size:calc(148*var(--u)); color:var(--ok); }
+    #spo2 { font-size:calc(104*var(--u)); color:var(--spo2); }
+    #bp { font-size:calc(74*var(--u)); }
+    #hr.medium, #spo2.medium { color:var(--warn); }
+    #hr.high, #spo2.high { color:var(--bad); }
+
+    .jitter .row { display:flex; align-items:baseline; gap:calc(24*var(--u)); margin-top:calc(8*var(--u)); }
+    #jitter { font-size:calc(72*var(--u)); min-width:calc(300*var(--u)); }
+    .gauge { position:relative; height:calc(24*var(--u)); margin:calc(22*var(--u)) 0 calc(34*var(--u)); border-radius:calc(4*var(--u)); background:#1d2833; }
+    #jitter-bar { height:100%; min-width:calc(4*var(--u)); width:0; border-radius:calc(4*var(--u)); background:currentColor; }
+    #jitter-max { position:absolute; top:calc(-4*var(--u)); bottom:calc(-4*var(--u)); width:3px; background:var(--text); }
+    .limit { position:absolute; top:calc(-10*var(--u)); bottom:calc(-10*var(--u)); width:calc(4*var(--u)); background:var(--bad); }
+    .limit span, .zero { position:absolute; top:calc(46*var(--u)); font-size:calc(20*var(--u)); color:var(--muted); white-space:nowrap; }
+    .limit span { transform:translateX(-85%); }
+    .zero { top:calc(36*var(--u)); }
+    .key { display:inline-block; width:3px; height:calc(20*var(--u)); background:var(--text); vertical-align:-3px; margin-right:calc(8*var(--u)); }
+
+    .missed { display:flex; flex-direction:column; justify-content:space-between; }
+    #missed { font-size:calc(130*var(--u)); }
+    #missed.long { font-size:calc(90*var(--u)); }
+    .missed.ok { color:inherit; border-color:var(--ok); }
+    .missed.ok #missed { color:var(--ok); }
+    .missed.bad { background:#c4202f; color:#fff; }
+    .missed.bad .label { color:#fff; }
+
+    /* Not live: nothing on screen may pass for a current value. */
+    .stale .num, .held .num { color:#5b6875 !important; }
+    .stale .gauge > :not(.limit):not(.zero) { visibility:hidden; }
+    .stale .missed { background:var(--panel); border-color:transparent; }
+    .stale .missed .label { color:var(--muted); }
+
+    .restarts { grid-column:1/-1; overflow:hidden; padding:calc(10*var(--u)) calc(20*var(--u)); }
+    .restarts table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:calc(21*var(--u)); }
+    .restarts th { text-align:left; font-weight:400; color:var(--muted); font-size:calc(19*var(--u)); }
+    .restarts td { border-top:1px solid var(--line); font-variant-numeric:tabular-nums; white-space:nowrap;
+                   height:calc(34*var(--u)); padding:0; overflow:hidden; }
+    .restarts tr.never td { color:var(--muted); }
+    .restarts tr.failed td { color:#fff; background:#c4202f; font-weight:600; }
+    .restarts tr.failed td:first-child { padding-left:calc(8*var(--u)); }
+    .axis { display:flex; justify-content:space-between; }
+    .lane { position:relative; height:calc(26*var(--u)); background:#1d2833; border-radius:3px; }
+    .lane i { position:absolute; top:3px; bottom:3px; width:calc(4*var(--u)); margin-left:calc(-4*var(--u)); border-radius:2px; background:var(--text); }
+    .lane i.stream { background:var(--warn); }
+    .lane i.failed { background:var(--bad); }
+
+    /* Half a 1080p screen, next to a terminal (docs/DEMO.md, 1:00). */
+    @media (max-width: 1100px) {
+      main { padding:calc(12*var(--u)) calc(16*var(--u)); gap:calc(12*var(--u));
+             grid-template: calc(60*var(--u)) calc(60*var(--u)) minmax(0, 1fr) auto auto auto / minmax(0, 1fr) calc(290*var(--u)); }
+      .banner, .trace, .vitals, .restarts { grid-column:1/-1; }
+      .banner { font-size:calc(26*var(--u)); }
+      .vitals { display:grid; grid-template-columns:1fr 1fr 1.5fr; gap:calc(20*var(--u)); }
+      .vital + .vital { border-top:0; padding-top:0; border-left:1px solid var(--line); padding-left:calc(20*var(--u)); }
+      #hr { font-size:calc(100*var(--u)); } #spo2 { font-size:calc(100*var(--u)); } #bp { font-size:calc(64*var(--u)); line-height:calc(100*var(--u)); }
+      .jitter .row { flex-wrap:wrap; gap:calc(4*var(--u)) calc(20*var(--u)); }
+      #jitter { font-size:calc(56*var(--u)); min-width:calc(230*var(--u)); }
+      #missed { font-size:calc(100*var(--u)); } #missed.long { font-size:calc(70*var(--u)); }
+      .missed .label { font-size:calc(20*var(--u)); }
+      .restarts table { font-size:calc(18*var(--u)); }
+      .restarts th { font-size:calc(17*var(--u)); }
+      .restarts col:nth-child(1) { width:calc(105*var(--u)) !important; } .restarts col:nth-child(2) { width:calc(80*var(--u)) !important; }
+      .restarts col:nth-child(3) { width:calc(225*var(--u)) !important; } .restarts col:nth-child(4) { width:calc(90*var(--u)) !important; }
+      .restarts col:nth-child(5) { width:calc(85*var(--u)) !important; }
+    }
+    /* A phone: scroll. */
+    @media (max-width: 640px) {
+      :root { --u:.7px; }
+      body { height:auto; }
+      main { display:flex; flex-direction:column; }
+      .banner { min-height:calc(52*var(--u)); }
+      .plot { min-height:calc(260*var(--u)); }
+    }
+
+    body.idle, body.idle * { cursor:none; }
   </style>
 </head>
-<body>
-  <header><strong>VIGIL</strong><span class="label">QNX OS 8.0 · disconnected</span></header>
+<body class="stale">
+  <header><strong>VIGIL</strong><span id="link" class="bad">Disconnected</span></header>
   <main>
-    <section class="panel"><div class="label">ECG lead II</div><canvas id="ecg"></canvas></section>
-    <aside class="panel">
-      <div class="label">Heart rate</div><div class="metric" id="hr">--</div>
-      <div class="label">Worst jitter (1 s)</div><div class="metric" id="jitter">-- µs</div>
-      <div class="label">Missed deadlines</div><div class="metric" id="missed">--</div>
-    </aside>
-    <section class="panel" style="grid-column:1/-1"><div class="label">Restarts timeline</div><ul id="restarts"></ul></section>
+    <div class="banner off" id="alarm" role="alert"><span class="tag" id="alarm-level"></span><span id="alarm-text">Alarms unavailable: no live data</span></div>
+    <div class="banner quiet" id="ai"><span class="tag">AI</span><span id="ai-text">No result yet</span></div>
+    <section class="panel trace">
+      <div class="label">ECG lead II · 8 s · <span class="warn">▬</span> lost sample</div>
+      <div class="plot"><canvas id="ecg"></canvas></div>
+    </section>
+    <section class="panel vitals" id="vitals">
+      <div class="vital"><div class="label"><span>Heart rate</span><span>bpm</span></div><div class="num" id="hr">--</div></div>
+      <div class="vital"><div class="label"><span>SpO₂</span><span>%</span></div><div class="num" id="spo2">--</div></div>
+      <div class="vital"><div class="label"><span>Blood pressure</span><span>mmHg</span></div><div class="num" id="bp">--</div></div>
+    </section>
+    <section class="panel jitter">
+      <div class="label">Worst jitter of the critical loop, last second</div>
+      <div class="row">
+        <div class="num" id="jitter">--</div>
+        <div class="label" id="jitter-share"></div>
+        <div class="label" style="margin-left:auto"><span class="key"></span>max since start: <span id="jitter-max-text">--</span></div>
+      </div>
+      <div class="gauge">
+        <div id="jitter-bar"></div><div id="jitter-max"></div>
+        <div class="limit" id="limit"><span>4 ms: deadline missed</span></div><div class="zero">0</div>
+      </div>
+    </section>
+    <section class="panel missed" id="missed-panel">
+      <div class="label">Missed deadlines</div>
+      <div class="num" id="missed">--</div>
+      <div class="label" id="missed-of">&nbsp;</div>
+    </section>
+    <section class="panel restarts">
+      <table>
+        <colgroup><col style="width:calc(150*var(--u))"><col style="width:calc(110*var(--u))"><col style="width:calc(300*var(--u))"><col style="width:calc(120*var(--u))"><col style="width:calc(120*var(--u))"><col></colgroup>
+        <thead><tr><th>Process</th><th>Restarts</th><th>Last one</th><th>Back in</th><th>At</th>
+          <th><div class="axis"><span>2 min ago</span><span>now</span></div></th></tr></thead>
+        <tbody id="restarts"></tbody>
+      </table>
+    </section>
   </main>
+  <script src="ecg.js"></script>
+  <script src="metrics.js"></script>
+  <script src="events.js"></script>
+  <script>
+    /* Live link to dashboard/bridge.js (W4 #23). Format: docs/ARCHITECTURE.md §3.3.
+     * The three .js files decide what to say, this one only displays it. */
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const ecg = new Ecg.EcgTrace($('ecg'));
+    const state = { ws: false, target: false, mode: null, core: null, at: -Infinity,
+                    t: null, rhythm: null, lostAt: null };
+    const timeline = new Events.Timeline();
+
+    /* 20 lines per second: touch the page only when something changes. */
+    function text(id, value) { if ($(id).textContent !== value) $(id).textContent = value; }
+    function level(el, name) {
+      for (const l of ['ok', 'warn', 'bad']) el.classList.toggle(l, l === name);
+    }
+
+    function showLink() {
+      const l = Metrics.link({ ...state, age: performance.now() - state.at });
+      text('link', l.text);
+      level($('link'), l.level);
+      if (!l.live && !document.body.classList.contains('stale')) {
+        for (const id of ['hr', 'spo2', 'bp', 'jitter', 'missed', 'jitter-max-text']) text(id, Metrics.NONE);
+        for (const id of ['jitter-share', 'missed-of']) text(id, '\u00a0');
+      }
+      document.body.classList.toggle('stale', !l.live);
+      if (!l.live) showAlarms(null);
+    }
+
+    function showAlarms(m) {
+      const a = Events.alarms(m);
+      if ($('alarm').className !== `banner ${a.level}`) $('alarm').className = `banner ${a.level}`;
+      text('alarm-level', { low: 'LOW', medium: 'MEDIUM', high: 'HIGH' }[a.level] || '');
+      text('alarm-text', a.text);
+      for (const id of ['hr', 'spo2'])
+        for (const l of ['medium', 'high']) $(id).classList.toggle(l, a[id] === l);
+    }
+
+    /* The target's clock now: the last t, plus the time since we got it. */
+    const targetNow = () => state.t + (performance.now() - state.at) / 1000;
+
+    function showRestarts() {
+      const now = state.t === null ? 0 : targetNow();
+      const rows = timeline.rows(now);
+      const body = $('restarts');
+      while (body.rows.length < rows.length) {
+        const tr = body.insertRow();
+        for (let i = 0; i < 6; i++) tr.insertCell();
+        tr.cells[5].innerHTML = '<div class="lane"></div>';
+      }
+      while (body.rows.length > rows.length) body.deleteRow(-1);
+      rows.forEach((r, i) => {
+        const tr = body.rows[i], lane = tr.cells[5].firstChild;
+        const at = r.t === null ? '' : new Date(Date.now() - (now - r.t) * 1000).toLocaleTimeString('en-GB');
+        [r.proc, r.count || '0', r.cause, r.ms, at].forEach((v, k) => {
+          if (tr.cells[k].textContent !== String(v)) tr.cells[k].textContent = v;
+        });
+        tr.className = r.failed ? 'failed' : r.t === null ? 'never' : '';
+        while (lane.children.length < r.marks.length) lane.append(document.createElement('i'));
+        while (lane.children.length > r.marks.length) lane.lastChild.remove();
+        r.marks.forEach((m, k) => {
+          lane.children[k].style.left = `${m.at * 100}%`;
+          lane.children[k].className = m.kind;
+        });
+      });
+      const ai = Events.rhythm(state.rhythm, rows.find((r) => r.proc === 'anomaly').failed);
+      $('ai').className = `banner ${ai.level}`;
+      text('ai-text', ai.text);
+    }
+
+    /* Silence sends no message, and the timeline moves by itself. */
+    setInterval(() => { showLink(); showRestarts(); }, 250);
+    showRestarts();
+    $('limit').style.left = `${Metrics.DEADLINE_US / Metrics.GAUGE_US * 100}%`;
+
+    function showCore(m) {
+      const v = Metrics.vitals(m), j = Metrics.jitter(m), d = Metrics.missed(m);
+      text('hr', v.hr); text('spo2', v.spo2); text('bp', v.bp);
+      $('vitals').classList.toggle('held', v.held);
+      text('jitter', j.text); text('jitter-share', j.share); text('jitter-max-text', j.max);
+      level($('jitter'), j.level);
+      level($('jitter-bar'), j.level);
+      $('jitter-bar').style.width = `${j.bar}%`;
+      $('jitter-max').style.left = `${j.maxAt}%`;
+      text('missed', d.text); text('missed-of', d.of);
+      $('missed').classList.toggle('long', d.text.length > 5);
+      level($('missed-panel'), d.level);
+    }
+
+    const handlers = {
+      bridge(m) {
+        state.target = m.target; state.mode = m.mode;
+        state.core = null;                   /* unknown until telemetry says so */
+        if (timeline.setBoot(m.boot)) { state.rhythm = null; state.lostAt = null; }
+        if (!m.target && state.t !== null && state.lostAt === null) state.lostAt = targetNow();
+        showLink();
+      },
+      link(m) { state.core = m.core; showLink(); },
+      core(m) {
+        state.core = true; state.at = performance.now(); state.t = m.t;
+        if (state.lostAt !== null) {
+          timeline.streamLost(state.lostAt, m.t - state.lostAt);
+          state.lostAt = null;
+        }
+        ecg.push(m);
+        showLink();
+        showCore(m);
+        showAlarms(m);
+      },
+      restart(m) { if (timeline.add(m)) showRestarts(); },
+      anomaly(m) { state.rhythm = m; showRestarts(); },
+    };
+
+    function connect() {
+      const ws = new WebSocket(`ws://${location.host}/ws`);
+      ws.onopen = () => { state.ws = true; showLink(); };
+      ws.onmessage = (e) => {
+        let m;
+        try { m = JSON.parse(e.data); } catch { return; }
+        const h = handlers[m.type];          /* unknown types are ignored */
+        if (h) h(m);
+      };
+      ws.onclose = () => {
+        state.ws = false; state.target = false; showLink();
+        setTimeout(connect, 1000);           /* bridge restarted: try again */
+      };
+    }
+    connect();
+
+    /* For the video: F or a double click = full screen. The pointer hides
+     * after 2 s without moving, full screen or not. */
+    function fullScreen() {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(() => { /* refused by the browser */ });
+    }
+    addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) fullScreen();
+    });
+    addEventListener('dblclick', fullScreen);
+    let idle;
+    function pointerMoved() {
+      document.body.classList.remove('idle');
+      clearTimeout(idle);
+      idle = setTimeout(() => document.body.classList.add('idle'), 2000);
+    }
+    addEventListener('mousemove', pointerMoved);
+    pointerMoved();
+  </script>
 </body>
 </html>
