@@ -118,6 +118,40 @@ static void test_phase_step(void)
     CHECK(t.last_late_ns == 0, "last_late=%u", t.last_late_ns);
 }
 
+/* Same, but the step is just under one period, so tt_wake() alone does not
+ * resync (seen in the VM: 3.93 to 3.99 ms, missed went up to 105). The first
+ * tick that ends past its deadline is counted, then the grid follows. */
+static void test_phase_step_under_period(void)
+{
+    for (uint64_t step = 3930000ull; step <= 3990000ull; step += 10000ull) {
+        tick_timing_t t;
+        tt_init(&t, P, 250);
+        for (uint64_t k = 0; k < 10; k++)
+            tick(&t, 0, k, 0, 20000);
+        for (uint64_t k = 10; k < 1000; k++)
+            tick(&t, step, k, k % 5 * 10000, 20000 + k % 7 * 5000);
+        CHECK(t.missed == 1, "step=%llu missed=%llu", (unsigned long long)step,
+              (unsigned long long)t.missed);
+        CHECK(t.last_late_ns <= 40000, "step=%llu last_late=%u",
+              (unsigned long long)step, t.last_late_ns);
+    }
+}
+
+/* The work itself is too long, tick after tick: every one is a miss. Moving
+ * the grid must not hide it. */
+static void test_overload(void)
+{
+    tick_timing_t t;
+    tt_init(&t, P, 250);
+    uint64_t wake = 0;
+    for (int i = 0; i < 100; i++) {          /* 5 ms of work, pulses queue up */
+        tt_wake(&t, wake, 0);
+        tt_done(&t, wake, wake + 5000000ull);
+        wake += 5000000ull;
+    }
+    CHECK(t.missed >= 100, "missed=%llu", (unsigned long long)t.missed);
+}
+
 /* One tick woken 4.2 ms late (a real missed deadline), the next pulse was
  * queued meanwhile: exactly one missed slot, then back on the grid. */
 static void test_one_late_tick(void)
@@ -161,6 +195,8 @@ int main(void)
     test_resync();
     test_reanchor();
     test_phase_step();
+    test_phase_step_under_period();
+    test_overload();
     test_one_late_tick();
     return check_report("test_timing");
 }
