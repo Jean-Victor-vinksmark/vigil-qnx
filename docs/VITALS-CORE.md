@@ -43,7 +43,7 @@ The loop itself never calls `printf()`: writing to the console is a message to t
 
 ## 3. One tick
 
-1. The QNX timer (`timer_create()` + `SIGEV_PULSE_INIT`, armed with `TIMER_ABSTIME`) delivers a pulse at priority 50. The kernel wakes the loop. The timer is armed in the middle of a 4 ms slot of `CLOCK_MONOTONIC`, because `sensor-rm` serves one sample per slot: with 2 ms of margin on each side, jitter never makes the loop read the same sample twice (if it ever does, the duplicate is counted as `stale` and ignored).
+1. The QNX timer (`timer_create()` + `SIGEV_PULSE_INIT`, armed with `TIMER_ABSTIME`) delivers a pulse at priority 50. The kernel wakes the loop. The timer is armed in the middle of a 4 ms slot of `CLOCK_MONOTONIC`, because `sensor-rm` serves one sample per slot: with 2 ms of margin on each side, jitter never makes the loop read the same sample twice (if it ever does, the duplicate is counted as `stale`, ignored, and published as a gap in the ECG).
 2. `tt_wake()` records the lateness of the wake-up, and the timer overruns if the kernel merged expirations (`timer_getoverrun()`).
 3. `devctl(DCMD_VIGIL_GET_SAMPLE)` fetches the sample. It is preceded by `TimerTimeout()`, so it can stay blocked for **1 ms at most**.
 4. `core_tick()` processes the sample (or its absence).

@@ -33,6 +33,7 @@
 typedef struct core {
     vigil_sample_t last;           /* last valid sample, held during gaps    */
     int            have_sample;    /* at least one sample since start        */
+    int            fresh;          /* this tick brought a new sample         */
 
     uint64_t samples_ok;           /* ticks with a fresh sample              */
     uint64_t samples_lost;         /* ticks without one, after the first     */
@@ -62,13 +63,22 @@ static inline int core_gap_longer_than(const core_t *c, uint32_t ticks)
     return c->have_sample && c->gap_ticks > ticks;
 }
 
+/* ECG value to publish for the tick just done. A sample read twice is a
+ * gap, not a second sample: after a freeze of vitals-core, the late ticks
+ * all read the same one, and repeating it would draw a flat line. */
+static inline int32_t core_ecg(const core_t *c)
+{
+    return c->fresh ? c->last.ecg_uv : VIGIL_ECG_GAP;
+}
+
 /*
  * One tick. `s` is the sample read this tick, or NULL if there was none
  * (sensor-rm dead, restarting, or too slow to answer).
  */
 static inline void core_tick(core_t *c, const vigil_sample_t *s)
 {
-    c->beat = 0;
+    c->beat  = 0;
+    c->fresh = 0;
     if (s == NULL) {
         if (!c->have_sample)       /* still starting up: nothing is lost yet */
             return;
@@ -92,6 +102,7 @@ static inline void core_tick(core_t *c, const vigil_sample_t *s)
 
     c->last        = *s;
     c->have_sample = 1;
+    c->fresh       = 1;
     c->gap_ticks   = 0;
     c->samples_ok++;
 
