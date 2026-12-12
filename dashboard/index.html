@@ -62,7 +62,7 @@
     .jitter .row { display:flex; align-items:baseline; gap:calc(24*var(--u)); margin-top:calc(8*var(--u)); }
     #jitter { font-size:calc(72*var(--u)); min-width:calc(300*var(--u)); }
     .gauge { position:relative; height:calc(24*var(--u)); margin:calc(22*var(--u)) 0 calc(34*var(--u)); border-radius:calc(4*var(--u)); background:#1d2833; }
-    #jitter-bar { height:100%; min-width:calc(4*var(--u)); width:0; border-radius:calc(4*var(--u)); background:currentColor; }
+    #jitter-bar { height:100%; width:0; border-radius:calc(4*var(--u)); background:currentColor; }
     #jitter-max { position:absolute; top:calc(-4*var(--u)); bottom:calc(-4*var(--u)); width:3px; background:var(--text); }
     .limit { position:absolute; top:calc(-10*var(--u)); bottom:calc(-10*var(--u)); width:calc(4*var(--u)); background:var(--bad); }
     .limit span, .zero { position:absolute; top:calc(46*var(--u)); font-size:calc(20*var(--u)); color:var(--muted); white-space:nowrap; }
@@ -224,7 +224,7 @@
       while (body.rows.length > rows.length) body.deleteRow(-1);
       rows.forEach((r, i) => {
         const tr = body.rows[i], lane = tr.cells[5].firstChild;
-        const at = r.t === null ? '' : new Date(Date.now() - (now - r.t) * 1000).toLocaleTimeString('en-GB');
+        const at = r.t === null || state.t === null ? '' : new Date(Date.now() - (now - r.t) * 1000).toLocaleTimeString('en-GB');
         [r.proc, r.count || '0', r.cause, r.ms, at].forEach((v, k) => {
           if (tr.cells[k].textContent !== String(v)) tr.cells[k].textContent = v;
         });
@@ -236,7 +236,7 @@
           lane.children[k].className = m.kind;
         });
       });
-      const ai = Events.rhythm(state.rhythm, rows.find((r) => r.proc === 'anomaly').failed);
+      const ai = Events.rhythm(state.rhythm, timeline.last.get('anomaly'));
       $('ai').className = `banner ${ai.level}`;
       text('ai-text', ai.text);
     }
@@ -294,7 +294,7 @@
         if (h) h(m);
       };
       ws.onclose = () => {
-        state.ws = false; state.target = false; showLink();
+        state.ws = false; state.target = false; state.core = null; showLink();
         setTimeout(connect, 1000);           /* bridge restarted: try again */
       };
     }

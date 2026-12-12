@@ -12,7 +12,6 @@
 
 (function (root) {
     const WINDOW_S = 120;                  /* length of the timeline         */
-    const KEEP = 500;                      /* restarts kept in memory        */
     const PROCS = ['sensor-rm', 'vitals-core', 'anomaly', 'telemetry'];
     const LEVELS = ['none', 'low', 'medium', 'high'];
 
@@ -52,11 +51,13 @@
         };
     }
 
-    /* AI banner for the last "anomaly" line (null if none yet). */
-    function rhythm(m, failed) {
-        if (failed)
+    /* AI banner for the last "anomaly" line (null if none yet). restarted =
+     * the last "restart" line of that process: what it said before dying is
+     * not a result any more. */
+    function rhythm(m, restarted) {
+        if (restarted && restarted.cause === 'failed')
             return { level: 'failed', text: 'AI stopped' };
-        if (!m)
+        if (!m || (restarted && restarted.t > m.t))
             return { level: 'quiet', text: 'No result yet' };
         if (m.rhythm === 'unknown')
             return { level: 'quiet', text: m.label };
@@ -91,8 +92,9 @@
         }
 
         clear() {
-            this.events = [];
-            this.seen = new Set();
+            this.events = [];              /* the last WINDOW_S, oldest first */
+            this.last = new Map();         /* process -> its last event       */
+            this.count = new Map();        /* process -> restarts since boot  */
         }
 
         /* When the target booted (Unix seconds, from bridge.js). If it
@@ -110,16 +112,18 @@
         /* One "restart" line. False if we already have it: the page was
          * reconnected, or guardian sent it twice. */
         add(m) {
-            const key = `${m.proc} ${m.cause} ${m.count} ${m.t}`;
-            if (this.seen.has(key))
+            const same = (e) => e && e.proc === m.proc && e.cause === m.cause
+                             && e.count === m.count && e.t === m.t;
+            if (same(this.last.get(m.proc)) || this.events.some(same))
                 return false;
-            this.seen.add(key);
             this.events.push(m);
             this.events.sort((a, b) => a.t - b.t);
-            while (this.events.length > KEEP) {
-                const e = this.events.shift();
-                this.seen.delete(`${e.proc} ${e.cause} ${e.count} ${e.t}`);
-            }
+            const newest = this.events[this.events.length - 1].t;
+            this.events = this.events.filter((e) => e.t > newest - WINDOW_S);
+            if (!this.last.has(m.proc) || m.t >= this.last.get(m.proc).t)
+                this.last.set(m.proc, m);
+            if (m.count != null)
+                this.count.set(m.proc, Math.max(m.count, this.count.get(m.proc) || 0));
             return true;
         }
 
@@ -136,22 +140,19 @@
         /* One row per process. at = position on the axis, 0 (old) to 1 (now). */
         rows(now) {
             const names = [...PROCS];
-            for (const e of this.events)
-                if (!names.includes(e.proc))
-                    names.push(e.proc);
+            for (const proc of this.last.keys())
+                if (!names.includes(proc))
+                    names.push(proc);
             return names.map((proc) => {
-                const mine = this.events.filter((e) => e.proc === proc);
-                const last = mine[mine.length - 1];
-                const counted = mine.filter((e) => e.count != null);
+                const last = this.last.get(proc);
                 return {
                     proc,
-                    count: counted.length ? counted[counted.length - 1].count : 0,
+                    count: this.count.get(proc) || 0,
                     failed: !!last && last.cause === 'failed',
                     cause: last ? cause(last) : 'no restart',
-                    ms: !last || last.ms == null ? '' : last.ms < 100 ? `${last.ms.toFixed(2)} ms`
-                                                                      : `${(last.ms / 1000).toFixed(1)} s`,
+                    ms: !last || last.ms == null ? '' : `${last.ms.toFixed(last.ms < 100 ? 2 : 0)} ms`,
                     t: last ? last.t : null,
-                    marks: mine.filter((e) => e.t > now - WINDOW_S && e.t <= now + 1)
+                    marks: this.events.filter((e) => e.proc === proc && e.t > now - WINDOW_S && e.t <= now + 1)
                                .map((e) => ({ at: Math.min(1, 1 - (now - e.t) / WINDOW_S),
                                               kind: e.cause === 'failed' ? 'failed'
                                                   : e.cause === 'stream' ? 'stream' : 'restart' })),
