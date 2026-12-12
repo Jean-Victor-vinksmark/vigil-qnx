@@ -47,6 +47,18 @@ Then open <http://localhost:8080/>.
 - **The scale is fixed** (-0.6 to 1.6 mV), so the amplitude can be compared from one moment to the next.
 - The bar runs 160 ms behind the newest sample to hide network jitter.
 
+## The numbers
+
+`metrics.js` decides what the numbers say, `index.html` only displays it.
+
+- **Not live means not shown.** If `bridge.js`, `telemetry` or `vitals-core` is gone, or if no data came for 1 s, every number becomes `--` and the header says which link is broken.
+- **Sensor lost:** `vitals-core` keeps the last known patient values, so they are shown in grey. During an asystole the heart rate is `--`: the last known rate means nothing.
+- **SpO2 is rounded down**, so the screen never reads 85 while the "below 85 %" alarm is on.
+- **Jitter gauge:** linear scale with the 4 ms deadline as a red mark. Amber from 2 ms, where `vitals-core` starts to read the wrong sensor slot; red from 4 ms, a missed deadline.
+- **Missed deadlines:** green at 0, otherwise the whole panel is red. The count starts again at 0 when `vitals-core` restarts, so it is always shown with the number of deadlines it covers.
+
+The page is laid out for a 1920 × 1080 screen read from 2 m.
+
 ## The mock scenario
 
 Same format as the real `telemetry`, ECG at 250 Hz in batches at 20 Hz:
@@ -65,9 +77,11 @@ Same format as the real `telemetry`, ECG at 250 Hz in batches at 20 Hz:
 ## Tests
 
 ```sh
-node --test dashboard/test/bridge.test.js dashboard/test/ecg.test.js
+node --test dashboard/test/*.test.js
 ```
 
 `bridge.test.js` checks the mock against the §3.3 format (no hole between ECG batches, ~250 samples/s), forwarding from a fake `telemetry` (lines split across TCP packets, bad lines, a message over 64 KiB), and reconnection in under 2 s.
 
 `ecg.test.js` checks the logic of the trace without a browser: where each sample goes, lost and late samples, restarts of `vitals-core`, and the speed of the bar.
+
+`metrics.test.js` checks the numbers: unknown and last known values, agreement with the alarm thresholds, gauge levels, and each way the link can be broken.
