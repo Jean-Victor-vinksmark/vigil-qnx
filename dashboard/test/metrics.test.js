@@ -25,7 +25,8 @@ test('vitals: the screen agrees with the alarms', () => {
     assert.equal(vitals(core({ spo2: 84.9, alarms: ['SPO2_CRIT'] })).spo2, '84');
     assert.equal(vitals(core({ spo2: 85.0 })).spo2, '85');
     assert.equal(vitals(core({ hr: 72, alarms: ['ASYSTOLE'] })).hr, '--', 'no beat: no old rate');
-    assert.equal(vitals(core({ alarms: ['SENSOR_LOST'] })).held, true);
+    assert.deepEqual(vitals(core({ alarms: ['SENSOR_LOST'] })), { held: true, hr: '72', spo2: '98', bp: '120/80' },
+                     'last known values kept');
 });
 
 test('jitter: bar, limit and levels', () => {
@@ -33,7 +34,8 @@ test('jitter: bar, limit and levels', () => {
     assert.equal(j.text, '41 µs');
     assert.equal(j.share, '1.0 % of the 4 ms limit');
     assert.equal(j.level, 'ok');
-    assert.ok(j.bar < j.maxAt);
+    assert.equal(j.bar, 41 / GAUGE_US * 100);
+    assert.equal(j.maxAt, 63 / GAUGE_US * 100);
     assert.equal(jitter(core({ jitter_us: 2000 })).level, 'warn');
     assert.equal(jitter(core({ jitter_us: 3999 })).level, 'warn');
     const late = jitter(core({ jitter_us: 4000 }));
@@ -44,8 +46,8 @@ test('jitter: bar, limit and levels', () => {
     assert.equal(jitter(core({ jitter_us: 900000 })).bar, 100, 'stays inside the gauge');
 });
 
-test('missed: green only at 0, always with the number of deadlines', () => {
-    assert.deepEqual(missed(core()), { text: '0', of: 'of 30,864 deadlines', level: 'ok' });
+test('missed: green only at 0, always with the number of ticks', () => {
+    assert.deepEqual(missed(core()), { text: '0', of: 'in 30,864 ticks', level: 'ok' });
     assert.equal(missed(core({ missed: 1 })).level, 'bad');
     assert.equal(missed(core({ missed: 1381 })).text, '1,381');
 });
@@ -53,8 +55,8 @@ test('missed: green only at 0, always with the number of deadlines', () => {
 test('link: live only when data really arrives', () => {
     const up = { ws: true, target: true, core: true, age: 50, mode: 'tcp' };
     assert.deepEqual(link(up), { text: 'Connected · QNX OS 8.0', level: 'ok', live: true });
-    assert.match(link({ ...up, mode: 'mock' }).text, /simulated/);
-    for (const broken of [{ ws: false }, { target: false }, { core: false }, { age: Infinity }, { age: 1001 }])
+    assert.deepEqual(link({ ...up, mode: 'mock' }), { text: 'Connected · simulated data', level: 'ok', live: true });
+    for (const broken of [{ ws: false }, { target: false }, { core: false }, { core: null }, { age: Infinity }, { age: 1001 }])
         assert.equal(link({ ...up, ...broken }).live, false, JSON.stringify(broken));
     assert.equal(link({ ...up, age: 3400 }).text, 'No data for 3 s');
     assert.match(link({ ...up, ws: false, age: 9000 }).text, /^Disconnected/);

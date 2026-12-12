@@ -56,12 +56,12 @@
         };
     }
 
-    /* missed restarts from 0 with vitals-core, and so does seq: giving both
-     * shows over how many deadlines the count holds. */
+    /* missed restarts from 0 with vitals-core, and so does seq (ticks done):
+     * giving both shows over how long the count holds. */
     function missed(m) {
         return {
             text: m.missed.toLocaleString('en-US'),
-            of: `of ${m.seq.toLocaleString('en-US')} deadlines`,
+            of: `in ${m.seq.toLocaleString('en-US')} ticks`,
             level: m.missed === 0 ? 'ok' : 'bad',
         };
     }
@@ -70,7 +70,8 @@
      * Header, and whether the numbers are live.
      *   ws      browser <-> bridge.js
      *   target  bridge.js <-> telemetry
-     *   core    false after a "link" line: vitals-core does not answer
+     *   core    false after a "link" line: vitals-core does not answer;
+     *           null after a (re)connection, until the first "core" line
      *   age     ms since the last "core" line, Infinity if none yet
      */
     function link({ ws, target, core, age, mode }) {
@@ -81,7 +82,7 @@
             return off('Disconnected · waiting for telemetry');
         if (core === false)
             return off('vitals-core not answering', 'warn');
-        if (age === Infinity)
+        if (core !== true || age === Infinity)
             return off('Connected · waiting for data', 'warn');
         if (age > STALE_MS)
             return off(`No data for ${Math.floor(age / 1000)} s`);
