@@ -22,7 +22,10 @@
  * armed: the timer fires on the system clock's own phase, and measuring
  * against another phase would add a constant offset that is not jitter. If
  * a wake-up ever comes *earlier* than its slot, the grid is re-anchored on
- * it, so the reference is always the earliest phase actually observed.
+ * it, so the reference is always the earliest phase actually observed. After
+ * a missed tick the grid restarts from that tick's wake-up: the miss is
+ * counted once, and the next ticks are not charged for it again. If the timer
+ * had not moved, the next wake-up is early and puts the grid back.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -122,8 +125,14 @@ static inline int tt_done(tick_timing_t *t, uint64_t wake_ns, uint64_t end_ns)
     uint64_t late = wake_ns > t->slot_ns ? wake_ns - t->slot_ns : 0;
     uint64_t exec = end_ns > wake_ns ? end_ns - wake_ns : 0;
 
-    if (end_ns > t->slot_ns + t->period_ns)
+    /* tt_wake() resyncs from one full period late. A timer step just under
+     * that (3.93 to 3.99 ms seen in QEMU) ends here instead: without moving
+     * the grid, nearly every later tick would be counted as missed too. */
+    if (end_ns > t->slot_ns + t->period_ns) {
         t->missed++;
+        if (wake_ns > t->slot_ns)
+            t->slot_ns = wake_ns;
+    }
 
     t->ticks++;
     t->slot_ns += t->period_ns;
