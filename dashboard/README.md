@@ -47,6 +47,19 @@ Then open <http://localhost:8080/>.
 - **The scale is fixed** (-0.6 to 1.6 mV), so the amplitude can be compared from one moment to the next.
 - The bar runs 160 ms behind the newest sample to hide network jitter.
 
+## For the video
+
+- **Full screen:** press `F` or double-click. The pointer hides after 2 s without moving. To start without any browser bar: `google-chrome --kiosk http://localhost:8080/`.
+- **Split screen:** put the window on the left or right half of a 1080p screen.
+- **QEMU and the browser on the same PC:** give them different CPUs, or the load of the browser can delay the timer of the VM and `missed` leaves 0 (see the caveat in [ISOLATION.md](../docs/ISOLATION.md)). For 12 CPUs:
+
+  ```sh
+  taskset -c 8-11 qemu-system-x86_64 ...
+  taskset -c 0-7 google-chrome --kiosk http://localhost:8080/
+  ```
+
+  This makes it rarer, not impossible: check `missed` before each shot, and restart `guardian` if it is not 0.
+
 ## The numbers
 
 `metrics.js` decides what the numbers say, `index.html` only displays it.
@@ -57,7 +70,7 @@ Then open <http://localhost:8080/>.
 - **Jitter gauge:** linear scale with the 4 ms deadline as a red mark. Amber from 2 ms, where `vitals-core` starts to read the wrong sensor slot; red from 4 ms, a missed deadline.
 - **Missed deadlines:** green at 0, otherwise the whole panel is red. The count starts again at 0 when `vitals-core` restarts, so it is always shown with the number of deadlines it covers.
 
-The page is laid out for a 1920 × 1080 screen read from 2 m.
+The page is designed for a 1920 × 1080 screen read from 2 m. Everything follows the size of the window, so it never scrolls, and half a screen (960 px wide, next to a terminal) gets its own layout.
 
 ## Alarms, AI and restarts
 

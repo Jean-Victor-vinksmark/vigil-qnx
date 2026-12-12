@@ -11,29 +11,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vigil Monitor</title>
   <style>
-    /* Sized for a 1080p screen read from 2 m: the values to read from there
-     * are 60 px or more, their labels 22 px or more. */
+    /* Designed for 1920 x 1080 read from 2 m: the values to read from there
+     * are 72 units or more, their labels 18 or more. A unit is 1 px on that
+     * screen and follows the size of the window, so the page never scrolls. */
+    :root { --u:min(100vh / 1080, 100vw / 1920); }
+    @media (max-width: 1100px) { :root { --u:min(100vh / 1080, 100vw / 960); } }
     :root { --bg:#0b0f14; --panel:#121a23; --line:#1f2a36; --text:#e6edf3; --muted:#93a1af;
             --ok:#2ee59d; --warn:#ffb020; --bad:#ff4d5e; --spo2:#5cc8ff; --ai:#c4a5ff; }
     * { box-sizing: border-box; }
     body { margin:0; height:100vh; display:flex; flex-direction:column;
-           background:var(--bg); color:var(--text); font:16px/1.2 system-ui, sans-serif; }
-    header { display:flex; justify-content:space-between; align-items:center; padding:12px 24px;
-             border-bottom:1px solid var(--line); font-size:24px; }
-    main { flex:1; min-height:0; display:grid; gap:16px; padding:16px 24px;
-           grid-template: 68px minmax(0, 1fr) auto 190px / minmax(0, 1fr) 460px; }
-    .panel { background:var(--panel); border:1px solid transparent; border-radius:12px; padding:16px 20px; min-width:0; }
-    .label { color:var(--muted); font-size:22px; }
+           background:var(--bg); color:var(--text); font:calc(16*var(--u))/1.2 system-ui, sans-serif; }
+    header { display:flex; justify-content:space-between; align-items:center; padding:calc(12*var(--u)) calc(24*var(--u));
+             border-bottom:1px solid var(--line); font-size:calc(24*var(--u)); }
+    main { flex:1; min-height:0; display:grid; gap:calc(16*var(--u)); padding:calc(16*var(--u)) calc(24*var(--u));
+           grid-template: calc(68*var(--u)) minmax(0, 1fr) auto calc(190*var(--u)) / minmax(0, 1fr) calc(460*var(--u)); }
+    .panel { background:var(--panel); border:1px solid transparent; border-radius:calc(12*var(--u)); padding:calc(16*var(--u)) calc(20*var(--u)); min-width:0; }
+    .label { color:var(--muted); font-size:calc(22*var(--u)); }
     .num { font-weight:600; line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
 
-    #link::before { content:""; display:inline-block; width:14px; height:14px; margin-right:12px;
+    #link::before { content:""; display:inline-block; width:calc(14*var(--u)); height:calc(14*var(--u)); margin-right:calc(12*var(--u));
                     border-radius:50%; background:currentColor; }
 
     /* Always there, so an alarm never moves the trace. */
-    .banner { display:flex; align-items:center; gap:16px; border-radius:12px; padding:0 20px; min-width:0;
-              background:var(--panel); color:var(--muted); font-size:30px; white-space:nowrap; overflow:hidden; }
-    .banner .tag { font-size:20px; padding:4px 12px; border-radius:6px; border:1px solid currentColor; }
+    .banner { display:flex; align-items:center; gap:calc(16*var(--u)); border-radius:calc(12*var(--u)); padding:0 calc(20*var(--u)); min-width:0;
+              background:var(--panel); color:var(--muted); font-size:calc(30*var(--u)); white-space:nowrap; overflow:hidden; }
+    .banner .tag { font-size:calc(20*var(--u)); padding:calc(4*var(--u)) calc(12*var(--u)); border-radius:calc(6*var(--u)); border:1px solid currentColor; }
     .banner .tag:empty { display:none; }
     .banner.low { color:var(--spo2); border:2px solid var(--spo2); }
     .banner.medium { background:var(--warn); color:#141004; font-weight:600; }
@@ -44,32 +47,32 @@
     @media (prefers-reduced-motion: reduce) { .banner.high { animation:none; } }
 
     .trace { display:flex; flex-direction:column; }
-    .plot { position:relative; flex:1; min-height:200px; margin-top:8px; }
+    .plot { position:relative; flex:1; min-height:0; margin-top:calc(8*var(--u)); }
     .plot canvas { position:absolute; inset:0; width:100%; height:100%; }
 
     .vitals { display:flex; flex-direction:column; justify-content:space-between; }
-    .vital + .vital { border-top:1px solid var(--line); padding-top:10px; }
+    .vital + .vital { border-top:1px solid var(--line); padding-top:calc(10*var(--u)); }
     .vital .label { display:flex; justify-content:space-between; }
-    #hr { font-size:148px; color:var(--ok); }
-    #spo2 { font-size:104px; color:var(--spo2); }
-    #bp { font-size:74px; }
+    #hr { font-size:calc(148*var(--u)); color:var(--ok); }
+    #spo2 { font-size:calc(104*var(--u)); color:var(--spo2); }
+    #bp { font-size:calc(74*var(--u)); }
     #hr.medium, #spo2.medium { color:var(--warn); }
     #hr.high, #spo2.high { color:var(--bad); }
 
-    .jitter .row { display:flex; align-items:baseline; gap:24px; margin-top:8px; }
-    #jitter { font-size:72px; min-width:300px; }
-    .gauge { position:relative; height:24px; margin:22px 0 34px; border-radius:4px; background:#1d2833; }
-    #jitter-bar { height:100%; min-width:4px; width:0; border-radius:4px; background:currentColor; }
-    #jitter-max { position:absolute; top:-4px; bottom:-4px; width:3px; background:var(--text); }
-    .limit { position:absolute; top:-10px; bottom:-10px; width:4px; background:var(--bad); }
-    .limit span, .zero { position:absolute; top:46px; font-size:20px; color:var(--muted); white-space:nowrap; }
-    .limit span { transform:translateX(-50%); }
-    .zero { top:36px; }
-    .key { display:inline-block; width:3px; height:20px; background:var(--text); vertical-align:-3px; margin-right:8px; }
+    .jitter .row { display:flex; align-items:baseline; gap:calc(24*var(--u)); margin-top:calc(8*var(--u)); }
+    #jitter { font-size:calc(72*var(--u)); min-width:calc(300*var(--u)); }
+    .gauge { position:relative; height:calc(24*var(--u)); margin:calc(22*var(--u)) 0 calc(34*var(--u)); border-radius:calc(4*var(--u)); background:#1d2833; }
+    #jitter-bar { height:100%; min-width:calc(4*var(--u)); width:0; border-radius:calc(4*var(--u)); background:currentColor; }
+    #jitter-max { position:absolute; top:calc(-4*var(--u)); bottom:calc(-4*var(--u)); width:3px; background:var(--text); }
+    .limit { position:absolute; top:calc(-10*var(--u)); bottom:calc(-10*var(--u)); width:calc(4*var(--u)); background:var(--bad); }
+    .limit span, .zero { position:absolute; top:calc(46*var(--u)); font-size:calc(20*var(--u)); color:var(--muted); white-space:nowrap; }
+    .limit span { transform:translateX(-85%); }
+    .zero { top:calc(36*var(--u)); }
+    .key { display:inline-block; width:3px; height:calc(20*var(--u)); background:var(--text); vertical-align:-3px; margin-right:calc(8*var(--u)); }
 
     .missed { display:flex; flex-direction:column; justify-content:space-between; }
-    #missed { font-size:130px; }
-    #missed.long { font-size:90px; }
+    #missed { font-size:calc(130*var(--u)); }
+    #missed.long { font-size:calc(90*var(--u)); }
     .missed.ok { color:inherit; border-color:var(--ok); }
     .missed.ok #missed { color:var(--ok); }
     .missed.bad { background:#c4202f; color:#fff; }
@@ -81,25 +84,49 @@
     .stale .missed { background:var(--panel); border-color:transparent; }
     .stale .missed .label { color:var(--muted); }
 
-    .restarts { grid-column:1/-1; overflow:hidden; padding:10px 20px; }
-    .restarts table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:21px; }
-    .restarts th { text-align:left; font-weight:400; color:var(--muted); font-size:19px; }
+    .restarts { grid-column:1/-1; overflow:hidden; padding:calc(10*var(--u)) calc(20*var(--u)); }
+    .restarts table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:calc(21*var(--u)); }
+    .restarts th { text-align:left; font-weight:400; color:var(--muted); font-size:calc(19*var(--u)); }
     .restarts td { border-top:1px solid var(--line); font-variant-numeric:tabular-nums; white-space:nowrap;
-                   height:34px; padding:0; overflow:hidden; }
+                   height:calc(34*var(--u)); padding:0; overflow:hidden; }
     .restarts tr.never td { color:var(--muted); }
     .restarts tr.failed td { color:#fff; background:#c4202f; font-weight:600; }
-    .restarts tr.failed td:first-child { padding-left:8px; }
+    .restarts tr.failed td:first-child { padding-left:calc(8*var(--u)); }
     .axis { display:flex; justify-content:space-between; }
-    .lane { position:relative; height:26px; background:#1d2833; border-radius:3px; }
-    .lane i { position:absolute; top:3px; bottom:3px; width:4px; margin-left:-4px; border-radius:2px; background:var(--text); }
+    .lane { position:relative; height:calc(26*var(--u)); background:#1d2833; border-radius:3px; }
+    .lane i { position:absolute; top:3px; bottom:3px; width:calc(4*var(--u)); margin-left:calc(-4*var(--u)); border-radius:2px; background:var(--text); }
     .lane i.stream { background:var(--warn); }
     .lane i.failed { background:var(--bad); }
+
+    /* Half a 1080p screen, next to a terminal (docs/DEMO.md, 1:00). */
     @media (max-width: 1100px) {
-      body { height:auto; }
-      main { display:block; }
-      .panel { margin-bottom:16px; }
-      .plot { height:300px; }
+      main { padding:calc(12*var(--u)) calc(16*var(--u)); gap:calc(12*var(--u));
+             grid-template: calc(60*var(--u)) calc(60*var(--u)) minmax(0, 1fr) auto auto auto / minmax(0, 1fr) calc(290*var(--u)); }
+      .banner, .trace, .vitals, .restarts { grid-column:1/-1; }
+      .banner { font-size:calc(26*var(--u)); }
+      .vitals { display:grid; grid-template-columns:1fr 1fr 1.5fr; gap:calc(20*var(--u)); }
+      .vital + .vital { border-top:0; padding-top:0; border-left:1px solid var(--line); padding-left:calc(20*var(--u)); }
+      #hr { font-size:calc(100*var(--u)); } #spo2 { font-size:calc(100*var(--u)); } #bp { font-size:calc(64*var(--u)); line-height:calc(100*var(--u)); }
+      .jitter .row { flex-wrap:wrap; gap:calc(4*var(--u)) calc(20*var(--u)); }
+      #jitter { font-size:calc(56*var(--u)); min-width:calc(230*var(--u)); }
+      #missed { font-size:calc(100*var(--u)); } #missed.long { font-size:calc(70*var(--u)); }
+      .missed .label { font-size:calc(20*var(--u)); }
+      .restarts table { font-size:calc(18*var(--u)); }
+      .restarts th { font-size:calc(17*var(--u)); }
+      .restarts col:nth-child(1) { width:calc(105*var(--u)) !important; } .restarts col:nth-child(2) { width:calc(80*var(--u)) !important; }
+      .restarts col:nth-child(3) { width:calc(225*var(--u)) !important; } .restarts col:nth-child(4) { width:calc(90*var(--u)) !important; }
+      .restarts col:nth-child(5) { width:calc(85*var(--u)) !important; }
     }
+    /* A phone: scroll. */
+    @media (max-width: 640px) {
+      :root { --u:.7px; }
+      body { height:auto; }
+      main { display:flex; flex-direction:column; }
+      .banner { min-height:calc(52*var(--u)); }
+      .plot { min-height:calc(260*var(--u)); }
+    }
+
+    body.idle, body.idle * { cursor:none; }
   </style>
 </head>
 <body class="stale">
@@ -135,7 +162,7 @@
     </section>
     <section class="panel restarts">
       <table>
-        <colgroup><col style="width:150px"><col style="width:110px"><col style="width:300px"><col style="width:120px"><col style="width:120px"><col></colgroup>
+        <colgroup><col style="width:calc(150*var(--u))"><col style="width:calc(110*var(--u))"><col style="width:calc(300*var(--u))"><col style="width:calc(120*var(--u))"><col style="width:calc(120*var(--u))"><col></colgroup>
         <thead><tr><th>Process</th><th>Restarts</th><th>Last one</th><th>Back in</th><th>At</th>
           <th><div class="axis"><span>2 min ago</span><span>now</span></div></th></tr></thead>
         <tbody id="restarts"></tbody>
@@ -272,6 +299,25 @@
       };
     }
     connect();
+
+    /* For the video: F or a double click = full screen. The pointer hides
+     * after 2 s without moving, full screen or not. */
+    function fullScreen() {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(() => { /* refused by the browser */ });
+    }
+    addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) fullScreen();
+    });
+    addEventListener('dblclick', fullScreen);
+    let idle;
+    function pointerMoved() {
+      document.body.classList.remove('idle');
+      clearTimeout(idle);
+      idle = setTimeout(() => document.body.classList.add('idle'), 2000);
+    }
+    addEventListener('mousemove', pointerMoved);
+    pointerMoved();
   </script>
 </body>
 </html>
