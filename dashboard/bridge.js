@@ -23,7 +23,7 @@
  *
  * Besides telemetry's lines, the bridge sends its own status line to the
  * browsers: {"type":"bridge","mode":"tcp"|"mock","target":true|false,
- * "boot":<Unix time the target booted>,"endpoint":"127.0.0.1:7070"}.
+ * "boot":<estimated Unix time the target booted>,"endpoint":"127.0.0.1:7070"}.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -38,7 +38,8 @@ const path = require('path');
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const RECONNECT_MS = 500;          /* retry delay to telemetry: < 2 s goal */
 const MAX_LINE = 1 << 20;          /* drop a line longer than 1 MiB        */
-const RESTARTS_KEPT = 200;         /* replayed to a page that joins late   */
+const RESTARTS_S = 120;            /* restarts replayed to a late page:    */
+const RESTARTS_MAX = 2000;         /* 2 min, and the last of each process  */
 const STATIC_DIR = __dirname;
 const MIME = {
     '.html': 'text/html; charset=utf-8',
@@ -154,7 +155,7 @@ function startBridge(opts) {
     let lastAnomaly = null;
     let restarts = [];
     let lastT = -Infinity;         /* newest t of the target             */
-    let boot = null;               /* when it booted, Unix seconds       */
+    let boot = null;               /* estimated Unix time of its boot    */
     let targetUp = false;
     let stopped = false;
     let tcp = null;
@@ -185,6 +186,13 @@ function startBridge(opts) {
         broadcast(statusLine());
     }
 
+    function keepRestart(msg, line) {
+        const all = [...restarts, { t: msg.t, proc: msg.proc, line }];
+        const last = new Map(all.map((r) => [r.proc, r]));
+        restarts = all.filter((r) => r.t > msg.t - RESTARTS_S || last.get(r.proc) === r)
+                      .slice(-RESTARTS_MAX);
+    }
+
     /* t counts from the boot of the target. If it goes back, the target
      * rebooted: what we kept is about its previous life. Only hello and
      * core are sent as they happen; telemetry repeats old anomaly lines. */
@@ -207,7 +215,7 @@ function startBridge(opts) {
      * object with a type, so one bad line cannot break the dashboard. */
     function onLine(line) {
         line = line.trim();
-        if (!line)
+        if (!line || line.length > MAX_LINE)
             return;
         let msg;
         try { msg = JSON.parse(line); } catch (e) { return; }
@@ -218,7 +226,7 @@ function startBridge(opts) {
         if (msg.type === 'hello')
             lastHello = line;
         else if (msg.type === 'restart')
-            restarts = [...restarts.slice(1 - RESTARTS_KEPT), line];
+            keepRestart(msg, line);
         else if (msg.type === 'anomaly')
             lastAnomaly = line;
         broadcast(line);
@@ -281,6 +289,12 @@ function startBridge(opts) {
             socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
             return;
         }
+        /* A browser lets any web site open a WebSocket to localhost, and
+         * tells us which site it is: accept only our own page. */
+        if (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) {
+            socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+            return;
+        }
         const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
         socket.write('HTTP/1.1 101 Switching Protocols\r\n'
                    + 'Upgrade: websocket\r\nConnection: Upgrade\r\n'
@@ -295,8 +309,8 @@ function startBridge(opts) {
             c.send(mock.hello());
         if (lastAnomaly)
             c.send(lastAnomaly);
-        for (const line of restarts)
-            c.send(line);
+        for (const r of restarts)
+            c.send(r.line);
     });
 
     function log(text) {
@@ -339,7 +353,8 @@ function startBridge(opts) {
  * loops forever:
  *   0 s  normal sinus rhythm, 72 bpm
  *   8 s  chaos: sensor-rm killed  -> restart event, a short ECG gap
- *  14 s  chaos: anomaly killed    -> restart event (trace unaffected)
+ *  14 s  chaos: anomaly killed    -> restart event (trace unaffected), it
+ *        learns again until 18 s
  *  20 s  AFib: irregular RR, ~110 bpm, no P wave -> anomaly banner
  *  34 s  back to sinus rhythm
  *  38 s  desaturation: SpO2 falls to 83 % -> MEDIUM (< 90 %) then HIGH (< 85 %)
@@ -418,6 +433,8 @@ function createMock(emit) {
     const events = [
         [8, () => restart('sensor-rm', 'killed', 9)],
         [14, () => restart('anomaly', 'killed', 9)],
+        [14.1, () => setRhythm('unknown')],            /* it starts learning again */
+        [18, () => setRhythm('normal')],
         [22, () => setRhythm('afib')],
         [36, () => setRhythm('normal')],
         [52, () => restart('sensor-rm', 'killed', 9)],
