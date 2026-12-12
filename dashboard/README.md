@@ -35,8 +35,9 @@ Then open <http://localhost:8080/>.
 
 - **Reconnects on its own** every 500 ms when `telemetry` is gone (`chaos.sh kill telemetry`): the dashboard is back in well under 2 s.
 - **Drops bad lines**: anything that is not a JSON object with a `type` never reaches the browser.
-- **Replays to late browsers** the last `hello`, the last `anomaly` (sent only when the rhythm changes) and the last 200 `restart` lines, so reloading the page keeps the AFib banner and the timeline. If the target reboots, they are forgotten.
-- **Adds its own status line**: `{"type":"bridge","mode":"tcp"|"mock","target":true|false,"boot":1765560000,"endpoint":"127.0.0.1:7070"}`. `boot` is the Unix time the target booted, `null` until known.
+- **Replays to late browsers** the last `hello`, the last `anomaly` (sent only when the rhythm changes), the `restart` lines of the last 2 minutes and the last one of each process, so reloading the page keeps the AFib banner and the timeline. If the target reboots, they are forgotten.
+- **Adds its own status line**: `{"type":"bridge","mode":"tcp"|"mock","target":true|false,"boot":1765560000,"endpoint":"127.0.0.1:7070"}`. `boot` is an estimate of the Unix time the target booted (host clock minus `t`), `null` until known.
+- **Accepts only its own page**: a browser lets any web site connect to `localhost`, so a WebSocket opened by another site is refused.
 
 ## The ECG trace
 
@@ -68,7 +69,7 @@ Then open <http://localhost:8080/>.
 - **Sensor lost:** `vitals-core` keeps the last known patient values, so they are shown in grey. During an asystole the heart rate is `--`: the last known rate means nothing.
 - **SpO2 is rounded down**, so the screen never reads 85 while the "below 85 %" alarm is on.
 - **Jitter gauge:** linear scale with the 4 ms deadline as a red mark. Amber from 2 ms, where `vitals-core` starts to read the wrong sensor slot; red from 4 ms, a missed deadline.
-- **Missed deadlines:** green at 0, otherwise the whole panel is red. The count starts again at 0 when `vitals-core` restarts, so it is always shown with the number of deadlines it covers.
+- **Missed deadlines:** green at 0, otherwise the whole panel is red. The count starts again at 0 when `vitals-core` restarts, so it is always shown with the number of ticks done since.
 
 The page is designed for a 1920 × 1080 screen read from 2 m. Everything follows the size of the window, so it never scrolls, and half a screen (960 px wide, next to a terminal) gets its own layout.
 
@@ -77,7 +78,7 @@ The page is designed for a 1920 × 1080 screen read from 2 m. Everything follows
 `events.js` decides what they say.
 
 - **Alarm banner:** the level and the conditions computed by `vitals-core`. LOW is a blue outline, MEDIUM is amber, HIGH is red and blinks (1.4 Hz). The number concerned takes the same color. Without live data it says "Alarms unavailable", never "No alarm".
-- **AI banner:** the last result of `anomaly`, for example "AFib suspected – 81 %". It has its own place and its own color (violet), because it is not an alarm: the AI is not critical.
+- **AI banner:** the last result of `anomaly`, for example "AFib suspected – 81 %". It has its own place and its own color (violet), because it is not an alarm: the AI is not critical. When `anomaly` restarts, its previous result is withdrawn until it has a new one.
 - **Restarts timeline:** one row per process, with its restart count, the last cause, the time it took and the time of day, then every restart of the last 2 minutes. A process that `guardian` gave up on is red.
 - **`telemetry`** cannot report its own restart. The page shows "stream lost" instead, with the time until data came back, and does not count it as a restart.
 
@@ -89,7 +90,7 @@ Same format as the real `telemetry`, ECG at 250 Hz in batches at 20 Hz:
 |---|---|
 | 0 s | Normal sinus rhythm, 72 bpm |
 | 8 s | `sensor-rm` killed: `restart` event and a short gap (`null`) in the ECG |
-| 14 s | `anomaly` killed: `restart` event, the ECG is unaffected |
+| 14 s | `anomaly` killed: `restart` event, the ECG is unaffected; the AI learns again until 18 s |
 | 20–34 s | AFib: irregular RR, no P wave, `anomaly` banner "AFib suspected" (from 22 s) |
 | 38–48 s | Desaturation: SpO2 falls to 83 %, `SPO2_LOW` (MEDIUM) then `SPO2_CRIT` (HIGH) |
 | 52 s | Crash storm: `sensor-rm` killed 3 times in a row |

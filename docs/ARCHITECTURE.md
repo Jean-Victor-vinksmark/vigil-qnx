@@ -94,7 +94,7 @@ Common rules:
 
 | Field | Meaning | From `vigil_core_state_reply_t` |
 |---|---|---|
-| `pid` | `vitals-core` pid. When it changes, the core restarted: reset the trace. | `state.pid` |
+| `pid` | `vitals-core` pid. When it changes, the core restarted and its ticks start again at 1: place the samples by `t`, so the time it was away shows. | `state.pid` |
 | `seq` | Tick of this snapshot | `state.seq` |
 | `hr`, `spo2`, `resp`, `sys`, `dia` | bpm, % (one decimal), breaths/min, mmHg, mmHg; `null` if 0 | `state.hr_bpm`, `spo2_x10 / 10`, ... |
 | `alarm` | 0 none, 1 LOW, 2 MEDIUM, 3 HIGH | `state.alarm` |
