@@ -12,6 +12,15 @@
 
 static char buf[JSON_LINE_MAX];
 
+/* Number of values in the last array of the line in buf. */
+static unsigned last_array_len(size_t len)
+{
+    unsigned n = 0;
+    for (size_t i = len; i > 0 && buf[i - 1] != '['; i--)
+        n += buf[i - 1] == ',';
+    return n + 1;
+}
+
 #define LINE(call, expected)                                                \
     do {                                                                    \
         size_t n_ = (call);                                                 \
@@ -59,6 +68,7 @@ int main(void)
         big.ecg[i] = INT32_MIN + 1;
     size_t n = json_core(buf, sizeof buf, &big);       /* ecg_count is absurd too */
     CHECK(n > 6000 && buf[n - 1] == '\n', "biggest core line: %zu bytes", n);
+    CHECK(last_array_len(n) == VIGIL_ECG_BATCH_MAX, "every sample is there (%u)", last_array_len(n));
     /* and a buffer that is too small gives no line rather than half of one */
     CHECK(json_core(buf, 200, &r) == 0, "truncated line");
     CHECK(json_core(buf, 0, &r) == 0, "no room at all");
@@ -103,7 +113,8 @@ int main(void)
          "\"counts\":[230,18,2]}\n");
     for (unsigned i = 0; i < VIGIL_HIST_BUCKETS; i++)
         c.count[i] = UINT32_MAX;
-    CHECK(json_hist(buf, sizeof buf, &a, &c) > 0, "full histogram fits");
+    n = json_hist(buf, sizeof buf, &a, &c);
+    CHECK(n > 0 && last_array_len(n) == VIGIL_HIST_BUCKETS, "full histogram fits (%u)", last_array_len(n));
 
     return check_report("test_json");
 }

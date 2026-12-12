@@ -126,11 +126,18 @@ static void test_stream(void)
         stream_wait(&s, 10);
     CHECK(s.nclients == 0, "all left (%u)", s.nclients);
 
-    /* restart on the same port while old connections linger */
+    /* restart on the same port while a connection of the dead process
+     * lingers: the server side closes first, as when telemetry is killed */
     uint16_t port = port_of(s.listen_fd);
+    stream_client_t *ce;
+    int e = dial(&ce);
+    CHECK(ce != NULL, "client connected when the server dies");
+    close(ce->fd);
     close(s.listen_fd);
     stream_init(&s);
     CHECK(stream_listen(&s, port) == 0, "listen again: %s", strerror(errno));
+    close(e);
+    close(s.listen_fd);
 }
 
 static void test_queue(void)
