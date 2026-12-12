@@ -23,13 +23,25 @@ The SDP ships `mkqnximage`, which builds a ready-to-boot QEMU image:
 
 ```sh
 mkdir -p ~/vigil-vm && cd ~/vigil-vm
-mkqnximage --type=qemu --arch=x86_64 --ip=10.0.2.15
-mkqnximage --run
+mkqnximage --type=qemu --arch=x86_64 --cpu=4 --ssh-ident=$HOME/.ssh/id_ed25519.pub --build
 ```
+
+Start it with QEMU's user-mode network: no `sudo`, and two ports of the VM are forwarded to your PC, SSH (2222) and `telemetry` (7070):
+
+```sh
+qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 1G -overcommit cpu-pm=on \
+  -kernel output/ifs.bin -drive file=output/disk-qemu.vmdk,if=ide \
+  -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:7070-:7070 \
+  -device virtio-net-pci,netdev=net0 \
+  -display none -serial file:output/serial.log -daemonize
+ssh -p 2222 root@127.0.0.1
+```
+
+(`mkqnximage --run` also works, but it connects the VM to a network bridge, which needs `sudo` the first time. The VM then has its own address: use it instead of `127.0.0.1`.)
 
 > Check the exact flags with `mkqnximage --help`, since they may differ between SDP updates. Update this file if they do.
 
-Copy the binaries over with `scp build/x86_64/* root@<vm-ip>:/tmp/`, or use the shared folder option of `mkqnximage`.
+Copy the binaries over with `scp -O -P 2222 build/x86_64/* root@127.0.0.1:/tmp/`.
 
 ## 4. Target option B: Raspberry Pi 5
 
@@ -48,6 +60,13 @@ cat /dev/vigil/vitals
 
 You should see `vitals-core` printing one line per second, with `missed=0`.
 
+From your PC, `telemetry` streams everything as JSON lines, and the dashboard draws it:
+
+```sh
+nc 127.0.0.1 7070                # raw stream, Ctrl-C to leave
+node dashboard/bridge.js         # then open http://localhost:8080/
+```
+
 ## 6. Without QNX (for portable parts only)
 
 ```sh
@@ -61,6 +80,6 @@ make host
 |---|---|---|---|
 | Jean-Victor | ☐ | ☐ | ☐ |
 | Yanis | ☐ | ☐ | ☐ |
-| Shalom | ☐ | ☐ | ☐ |
+| Shalom | ☑ | ☑ | ☑ |
 | Darel | ☐ | ☐ | ☐ |
 | Raoul | ☐ | ☐ | ☐ |

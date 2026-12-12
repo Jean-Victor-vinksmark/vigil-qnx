@@ -60,7 +60,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 | `src/vitals-core/` | 250 Hz critical loop: timer pulses, `devctl`, R-peak / HR, alarms, jitter histogram, `vigil/core` server, heartbeats ([details](docs/VITALS-CORE.md)) | ✅ v1 (host-tested, measured on QNX 8.0 in QEMU) |
 | `src/guardian/` | Supervisor: spawns everything, restarts dead processes, times restarts | ✅ v0 (tested on Linux) |
 | `src/anomaly/` | On-device AFib / tachy / brady detection at low priority: own `devctl` connection, R peaks, RR features, a small model exported to C ([details](docs/ANOMALY-MODEL.md)), events to `telemetry`, fault injection ([isolation proof](docs/ISOLATION.md)) | ✅ v2 (host-tested) |
-| `src/telemetry/` | Streams system state to the dashboard | 🚧 stub |
+| `src/telemetry/` | Streams the state, the ECG, restarts and AI detections to the dashboard: JSON lines on TCP 7070 ([format](docs/ARCHITECTURE.md)) | ✅ v1 (tested on QNX) |
 | `dashboard/` | Live web dashboard (`index.html`) and its host bridge `bridge.js`: TCP 7070 → WebSocket, `--mock` mode without QNX | 🚧 bridge + mock ✅, UI in progress |
 | `tools/chaos/` | Fault injection for the demo | 🚧 v0 script |
 | `tools/core-probe.c`, `tools/jitter-plot.py`, `tools/linux-compare/`, `tools/measure-priorities.sh` | `vigil/core` client, jitter charts, QNX vs Linux comparison, load test | ✅ |
@@ -132,6 +132,7 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 | `src/vitals-core/main.c` | `sensor_drop`, `link_thread` | the loop never calls `open()`: a dead fd goes to the link thread by `MsgSendPulse`, which reconnects off the critical path |
 | `src/vitals-core/timing.h` | `tt_wake`, `tt_done` | deadline bookkeeping fed by `timer_getoverrun()`: jitter, `missed`, resync after a timer step (host-tested) |
 | `src/anomaly/main.c` | `source_read`, `event_thread` | its own `devctl` connection; `name_open("vigil/telemetry")` + `TimerTimeout` + `MsgSend` |
+| `src/telemetry/main.c` | `event_channel`, `event_thread` | `vigil/telemetry` on its own channel without `_NTO_CHF_UNBLOCK`: a sender's `TimerTimeout` works even if the server is frozen |
 | `src/guardian/main.c` | `main`, `start` | `posix_spawn`, `waitpid`, restart timing |
 
 ## Tools and third-party software
