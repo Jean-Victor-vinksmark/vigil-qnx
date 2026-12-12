@@ -140,6 +140,44 @@ test('mock: stream follows the §3.3 format, ECG without holes', async () => {
     }
 });
 
+test('tcp: a page that joins late gets the restarts and the rhythm, not those of a previous boot', async () => {
+    const tel = await fakeTelemetry();
+    const b = startBridge({ ...base, mock: false, tport: tel.port });
+    const port = await b.ready;
+    const first = client(port);
+    const join = async () => {
+        const c = client(port);
+        await c.opened;
+        await c.waitFor((m) => m.type === 'hello');
+        await new Promise((r) => setTimeout(r, 50));
+        c.ws.close();
+        return c.msgs;
+    };
+    try {
+        await first.opened;
+        await until(() => tel.connected() === 1);
+        tel.write('{"type":"hello","t":500}\n{"type":"anomaly","t":20,"rhythm":"afib"}\n'
+                + '{"type":"restart","t":501,"proc":"sensor-rm","count":1}\n'
+                + '{"type":"restart","t":502,"proc":"sensor-rm","count":2}\n{"type":"core","t":503,"ecg":[]}\n');
+        await first.waitFor((m) => m.type === 'core');
+        let got = await join();
+        assert.deepEqual(got.filter((m) => m.type === 'restart').map((m) => m.count), [1, 2]);
+        assert.equal(got.filter((m) => m.type === 'anomaly').length, 1, 'an old rhythm is still the current one');
+        const boot = got.find((m) => m.type === 'bridge').boot;
+        assert.ok(Math.abs(Date.now() / 1000 - 500 - boot) < 3);
+
+        tel.write('{"type":"hello","t":4}\n');              /* rebooted */
+        await first.waitFor((m) => m.type === 'hello' && m.t === 4);
+        got = await join();
+        assert.equal(got.filter((m) => m.type === 'restart' || m.type === 'anomaly').length, 0);
+        assert.ok(got.find((m) => m.type === 'bridge').boot > boot + 400);
+    } finally {
+        first.ws.close();
+        await b.stop();
+        await tel.stop();
+    }
+});
+
 test('tcp: forwards telemetry lines, drops bad ones, reconnects in < 2 s', async () => {
     let tel = await fakeTelemetry();
     const tport = tel.port;

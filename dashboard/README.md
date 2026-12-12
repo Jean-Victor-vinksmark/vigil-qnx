@@ -35,8 +35,8 @@ Then open <http://localhost:8080/>.
 
 - **Reconnects on its own** every 500 ms when `telemetry` is gone (`chaos.sh kill telemetry`): the dashboard is back in well under 2 s.
 - **Drops bad lines**: anything that is not a JSON object with a `type` never reaches the browser.
-- **Replays to late browsers** the last `hello` and the last `anomaly` (sent only when the rhythm changes), so reloading the page keeps the AFib banner.
-- **Adds its own status line** for the header: `{"type":"bridge","mode":"tcp"|"mock","target":true|false,"endpoint":"127.0.0.1:7070"}`.
+- **Replays to late browsers** the last `hello`, the last `anomaly` (sent only when the rhythm changes) and the last 200 `restart` lines, so reloading the page keeps the AFib banner and the timeline. If the target reboots, they are forgotten.
+- **Adds its own status line**: `{"type":"bridge","mode":"tcp"|"mock","target":true|false,"boot":1765560000,"endpoint":"127.0.0.1:7070"}`. `boot` is the Unix time the target booted, `null` until known.
 
 ## The ECG trace
 
@@ -58,6 +58,15 @@ Then open <http://localhost:8080/>.
 - **Missed deadlines:** green at 0, otherwise the whole panel is red. The count starts again at 0 when `vitals-core` restarts, so it is always shown with the number of deadlines it covers.
 
 The page is laid out for a 1920 × 1080 screen read from 2 m.
+
+## Alarms, AI and restarts
+
+`events.js` decides what they say.
+
+- **Alarm banner:** the level and the conditions computed by `vitals-core`. LOW is a blue outline, MEDIUM is amber, HIGH is red and blinks (1.4 Hz). The number concerned takes the same color. Without live data it says "Alarms unavailable", never "No alarm".
+- **AI banner:** the last result of `anomaly`, for example "AFib suspected – 81 %". It has its own place and its own color (violet), because it is not an alarm: the AI is not critical.
+- **Restarts timeline:** one row per process, with its restart count, the last cause, the time it took and the time of day, then every restart of the last 2 minutes. A process that `guardian` gave up on is red.
+- **`telemetry`** cannot report its own restart. The page shows "stream lost" instead, with the time until data came back, and does not count it as a restart.
 
 ## The mock scenario
 
@@ -85,3 +94,5 @@ node --test dashboard/test/*.test.js
 `ecg.test.js` checks the logic of the trace without a browser: where each sample goes, lost and late samples, restarts of `vitals-core`, and the speed of the bar.
 
 `metrics.test.js` checks the numbers: unknown and last known values, agreement with the alarm thresholds, gauge levels, and each way the link can be broken.
+
+`events.test.js` checks the alarm levels, the AI banner, and the timeline: repeated events, 50 restarts in a row, a process that failed, a reboot of the target.

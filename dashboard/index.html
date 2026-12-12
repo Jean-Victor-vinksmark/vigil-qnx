@@ -2,7 +2,8 @@
 <!--
   Vigil dashboard (owned by W4), served by bridge.js, which forwards the
   JSON lines of telemetry (docs/ARCHITECTURE.md §3.3). The ECG trace is in
-  ecg.js, the meaning of the numbers in metrics.js.
+  ecg.js, the meaning of the numbers in metrics.js, alarms, AI result and
+  restarts in events.js.
 -->
 <html lang="en">
 <head>
@@ -13,14 +14,14 @@
     /* Sized for a 1080p screen read from 2 m: the values to read from there
      * are 60 px or more, their labels 22 px or more. */
     :root { --bg:#0b0f14; --panel:#121a23; --line:#1f2a36; --text:#e6edf3; --muted:#93a1af;
-            --ok:#2ee59d; --warn:#ffb020; --bad:#ff4d5e; --spo2:#5cc8ff; }
+            --ok:#2ee59d; --warn:#ffb020; --bad:#ff4d5e; --spo2:#5cc8ff; --ai:#c4a5ff; }
     * { box-sizing: border-box; }
     body { margin:0; height:100vh; display:flex; flex-direction:column;
            background:var(--bg); color:var(--text); font:16px/1.2 system-ui, sans-serif; }
     header { display:flex; justify-content:space-between; align-items:center; padding:12px 24px;
              border-bottom:1px solid var(--line); font-size:24px; }
     main { flex:1; min-height:0; display:grid; gap:16px; padding:16px 24px;
-           grid-template: minmax(0, 1fr) auto 190px / minmax(0, 1fr) 460px; }
+           grid-template: 68px minmax(0, 1fr) auto 190px / minmax(0, 1fr) 460px; }
     .panel { background:var(--panel); border:1px solid transparent; border-radius:12px; padding:16px 20px; min-width:0; }
     .label { color:var(--muted); font-size:22px; }
     .num { font-weight:600; line-height:1; font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -29,16 +30,31 @@
     #link::before { content:""; display:inline-block; width:14px; height:14px; margin-right:12px;
                     border-radius:50%; background:currentColor; }
 
+    /* Always there, so an alarm never moves the trace. */
+    .banner { display:flex; align-items:center; gap:16px; border-radius:12px; padding:0 20px; min-width:0;
+              background:var(--panel); color:var(--muted); font-size:30px; white-space:nowrap; overflow:hidden; }
+    .banner .tag { font-size:20px; padding:4px 12px; border-radius:6px; border:1px solid currentColor; }
+    .banner .tag:empty { display:none; }
+    .banner.low { color:var(--spo2); border:2px solid var(--spo2); }
+    .banner.medium { background:var(--warn); color:#141004; font-weight:600; }
+    .banner.high { background:#d3202f; color:#fff; font-weight:700; animation:alarm .7s steps(1) infinite; }
+    .banner.off, .banner.failed { color:var(--bad); }
+    .banner.found { background:var(--ai); color:#150a26; font-weight:600; }
+    @keyframes alarm { 50% { background:#5c0f17; } }      /* 1.4 Hz, the text stays readable */
+    @media (prefers-reduced-motion: reduce) { .banner.high { animation:none; } }
+
     .trace { display:flex; flex-direction:column; }
     .plot { position:relative; flex:1; min-height:200px; margin-top:8px; }
     .plot canvas { position:absolute; inset:0; width:100%; height:100%; }
 
     .vitals { display:flex; flex-direction:column; justify-content:space-between; }
-    .vital + .vital { border-top:1px solid var(--line); padding-top:14px; }
+    .vital + .vital { border-top:1px solid var(--line); padding-top:10px; }
     .vital .label { display:flex; justify-content:space-between; }
-    #hr { font-size:170px; color:var(--ok); }
-    #spo2 { font-size:120px; color:var(--spo2); }
-    #bp { font-size:84px; }
+    #hr { font-size:148px; color:var(--ok); }
+    #spo2 { font-size:104px; color:var(--spo2); }
+    #bp { font-size:74px; }
+    #hr.medium, #spo2.medium { color:var(--warn); }
+    #hr.high, #spo2.high { color:var(--bad); }
 
     .jitter .row { display:flex; align-items:baseline; gap:24px; margin-top:8px; }
     #jitter { font-size:72px; min-width:300px; }
@@ -65,7 +81,19 @@
     .stale .missed { background:var(--panel); border-color:transparent; }
     .stale .missed .label { color:var(--muted); }
 
-    .restarts { grid-column:1/-1; overflow:hidden; }
+    .restarts { grid-column:1/-1; overflow:hidden; padding:10px 20px; }
+    .restarts table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:21px; }
+    .restarts th { text-align:left; font-weight:400; color:var(--muted); font-size:19px; }
+    .restarts td { border-top:1px solid var(--line); font-variant-numeric:tabular-nums; white-space:nowrap;
+                   height:34px; padding:0; overflow:hidden; }
+    .restarts tr.never td { color:var(--muted); }
+    .restarts tr.failed td { color:#fff; background:#c4202f; font-weight:600; }
+    .restarts tr.failed td:first-child { padding-left:8px; }
+    .axis { display:flex; justify-content:space-between; }
+    .lane { position:relative; height:26px; background:#1d2833; border-radius:3px; }
+    .lane i { position:absolute; top:3px; bottom:3px; width:4px; margin-left:-4px; border-radius:2px; background:var(--text); }
+    .lane i.stream { background:var(--warn); }
+    .lane i.failed { background:var(--bad); }
     @media (max-width: 1100px) {
       body { height:auto; }
       main { display:block; }
@@ -77,6 +105,8 @@
 <body class="stale">
   <header><strong>VIGIL</strong><span id="link" class="bad">Disconnected</span></header>
   <main>
+    <div class="banner off" id="alarm" role="alert"><span class="tag" id="alarm-level"></span><span id="alarm-text">Alarms unavailable: no live data</span></div>
+    <div class="banner quiet" id="ai"><span class="tag">AI</span><span id="ai-text">No result yet</span></div>
     <section class="panel trace">
       <div class="label">ECG lead II · 8 s · <span class="warn">▬</span> lost sample</div>
       <div class="plot"><canvas id="ecg"></canvas></div>
@@ -103,17 +133,27 @@
       <div class="num" id="missed">--</div>
       <div class="label" id="missed-of">&nbsp;</div>
     </section>
-    <section class="panel restarts"><div class="label">Restarts timeline</div><ul id="restarts"></ul></section>
+    <section class="panel restarts">
+      <table>
+        <colgroup><col style="width:150px"><col style="width:110px"><col style="width:300px"><col style="width:120px"><col style="width:120px"><col></colgroup>
+        <thead><tr><th>Process</th><th>Restarts</th><th>Last one</th><th>Back in</th><th>At</th>
+          <th><div class="axis"><span>2 min ago</span><span>now</span></div></th></tr></thead>
+        <tbody id="restarts"></tbody>
+      </table>
+    </section>
   </main>
   <script src="ecg.js"></script>
   <script src="metrics.js"></script>
+  <script src="events.js"></script>
   <script>
     /* Live link to dashboard/bridge.js (W4 #23). Format: docs/ARCHITECTURE.md §3.3.
-     * Next: the alarm and AI banners (#26). */
+     * The three .js files decide what to say, this one only displays it. */
     'use strict';
     const $ = (id) => document.getElementById(id);
     const ecg = new Ecg.EcgTrace($('ecg'));
-    const state = { ws: false, target: false, mode: null, core: null, at: -Infinity };
+    const state = { ws: false, target: false, mode: null, core: null, at: -Infinity,
+                    t: null, rhythm: null, lostAt: null };
+    const timeline = new Events.Timeline();
 
     /* 20 lines per second: touch the page only when something changes. */
     function text(id, value) { if ($(id).textContent !== value) $(id).textContent = value; }
@@ -130,8 +170,53 @@
         for (const id of ['jitter-share', 'missed-of']) text(id, '\u00a0');
       }
       document.body.classList.toggle('stale', !l.live);
+      if (!l.live) showAlarms(null);
     }
-    setInterval(showLink, 250);              /* silence sends no message: watch the clock */
+
+    function showAlarms(m) {
+      const a = Events.alarms(m);
+      if ($('alarm').className !== `banner ${a.level}`) $('alarm').className = `banner ${a.level}`;
+      text('alarm-level', { low: 'LOW', medium: 'MEDIUM', high: 'HIGH' }[a.level] || '');
+      text('alarm-text', a.text);
+      for (const id of ['hr', 'spo2'])
+        for (const l of ['medium', 'high']) $(id).classList.toggle(l, a[id] === l);
+    }
+
+    /* The target's clock now: the last t, plus the time since we got it. */
+    const targetNow = () => state.t + (performance.now() - state.at) / 1000;
+
+    function showRestarts() {
+      const now = state.t === null ? 0 : targetNow();
+      const rows = timeline.rows(now);
+      const body = $('restarts');
+      while (body.rows.length < rows.length) {
+        const tr = body.insertRow();
+        for (let i = 0; i < 6; i++) tr.insertCell();
+        tr.cells[5].innerHTML = '<div class="lane"></div>';
+      }
+      while (body.rows.length > rows.length) body.deleteRow(-1);
+      rows.forEach((r, i) => {
+        const tr = body.rows[i], lane = tr.cells[5].firstChild;
+        const at = r.t === null ? '' : new Date(Date.now() - (now - r.t) * 1000).toLocaleTimeString('en-GB');
+        [r.proc, r.count || '0', r.cause, r.ms, at].forEach((v, k) => {
+          if (tr.cells[k].textContent !== String(v)) tr.cells[k].textContent = v;
+        });
+        tr.className = r.failed ? 'failed' : r.t === null ? 'never' : '';
+        while (lane.children.length < r.marks.length) lane.append(document.createElement('i'));
+        while (lane.children.length > r.marks.length) lane.lastChild.remove();
+        r.marks.forEach((m, k) => {
+          lane.children[k].style.left = `${m.at * 100}%`;
+          lane.children[k].className = m.kind;
+        });
+      });
+      const ai = Events.rhythm(state.rhythm, rows.find((r) => r.proc === 'anomaly').failed);
+      $('ai').className = `banner ${ai.level}`;
+      text('ai-text', ai.text);
+    }
+
+    /* Silence sends no message, and the timeline moves by itself. */
+    setInterval(() => { showLink(); showRestarts(); }, 250);
+    showRestarts();
     $('limit').style.left = `${Metrics.DEADLINE_US / Metrics.GAUGE_US * 100}%`;
 
     function showCore(m) {
@@ -152,22 +237,24 @@
       bridge(m) {
         state.target = m.target; state.mode = m.mode;
         state.core = null;                   /* unknown until telemetry says so */
+        if (timeline.setBoot(m.boot)) { state.rhythm = null; state.lostAt = null; }
+        if (!m.target && state.t !== null && state.lostAt === null) state.lostAt = targetNow();
         showLink();
       },
       link(m) { state.core = m.core; showLink(); },
       core(m) {
-        state.core = true; state.at = performance.now();
+        state.core = true; state.at = performance.now(); state.t = m.t;
+        if (state.lostAt !== null) {
+          timeline.streamLost(state.lostAt, m.t - state.lostAt);
+          state.lostAt = null;
+        }
         ecg.push(m);
         showLink();
         showCore(m);
+        showAlarms(m);
       },
-      restart(m) {
-        const li = document.createElement('li');
-        const ms = m.ms == null ? 'gave up' : `${m.ms.toFixed(2)} ms`;
-        li.textContent = `${m.t.toFixed(1)} s · ${m.proc} ${m.cause} → ${ms} (#${m.count})`;
-        $('restarts').prepend(li);
-        while ($('restarts').children.length > 4) $('restarts').lastChild.remove();
-      },
+      restart(m) { if (timeline.add(m)) showRestarts(); },
+      anomaly(m) { state.rhythm = m; showRestarts(); },
     };
 
     function connect() {
