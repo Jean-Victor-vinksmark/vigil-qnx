@@ -22,7 +22,8 @@
  *   node dashboard/bridge.js --port 8080         # HTTP + WebSocket port
  *
  * Besides telemetry's lines, the bridge sends its own status line to the
- * browsers: {"type":"bridge","mode":"tcp"|"mock","target":true|false}.
+ * browsers: {"type":"bridge","mode":"tcp"|"mock","target":true|false,
+ * "boot":<Unix time the target booted>,"endpoint":"127.0.0.1:7070"}.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -37,6 +38,7 @@ const path = require('path');
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const RECONNECT_MS = 500;          /* retry delay to telemetry: < 2 s goal */
 const MAX_LINE = 1 << 20;          /* drop a line longer than 1 MiB        */
+const RESTARTS_KEPT = 200;         /* replayed to a page that joins late   */
 const STATIC_DIR = __dirname;
 const MIME = {
     '.html': 'text/html; charset=utf-8',
@@ -145,10 +147,14 @@ class WsClient {
 function startBridge(opts) {
     const clients = new Set();
     /* Replayed to browsers that join late: hello (sent once per TCP
-     * connection) and the last anomaly (sent only when the rhythm changes,
-     * so a reloaded page would otherwise lose an AFib banner). */
+     * connection), the last anomaly (sent only when the rhythm changes,
+     * so a reloaded page would otherwise lose an AFib banner) and the
+     * restarts, so reloading the page keeps the timeline. */
     let lastHello = null;
     let lastAnomaly = null;
+    let restarts = [];
+    let lastT = -Infinity;         /* newest t of the target             */
+    let boot = null;               /* when it booted, Unix seconds       */
     let targetUp = false;
     let stopped = false;
     let tcp = null;
@@ -164,7 +170,7 @@ function startBridge(opts) {
 
     function statusLine() {
         return JSON.stringify({ type: 'bridge', mode: opts.mock ? 'mock' : 'tcp',
-                                target: targetUp,
+                                target: targetUp, boot,
                                 endpoint: opts.mock ? null : `${opts.host}:${opts.tport}` });
     }
 
@@ -179,6 +185,24 @@ function startBridge(opts) {
         broadcast(statusLine());
     }
 
+    /* t counts from the boot of the target. If it goes back, the target
+     * rebooted: what we kept is about its previous life. Only hello and
+     * core are sent as they happen; telemetry repeats old anomaly lines. */
+    function clock(t) {
+        if (typeof t !== 'number')
+            return;
+        if (t < lastT - 1) {
+            restarts = [];
+            lastAnomaly = null;
+            lastT = -Infinity;
+        }
+        if (lastT === -Infinity) {
+            boot = Math.round(Date.now() / 1000 - t);
+            broadcast(statusLine());
+        }
+        lastT = Math.max(lastT, t);
+    }
+
     /* A line from telemetry (or the mock): keep it only if it is a JSON
      * object with a type, so one bad line cannot break the dashboard. */
     function onLine(line) {
@@ -189,8 +213,12 @@ function startBridge(opts) {
         try { msg = JSON.parse(line); } catch (e) { return; }
         if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string')
             return;
+        if (msg.type === 'hello' || msg.type === 'core')
+            clock(msg.t);
         if (msg.type === 'hello')
             lastHello = line;
+        else if (msg.type === 'restart')
+            restarts = [...restarts.slice(1 - RESTARTS_KEPT), line];
         else if (msg.type === 'anomaly')
             lastAnomaly = line;
         broadcast(line);
@@ -267,6 +295,8 @@ function startBridge(opts) {
             c.send(mock.hello());
         if (lastAnomaly)
             c.send(lastAnomaly);
+        for (const line of restarts)
+            c.send(line);
     });
 
     function log(text) {
