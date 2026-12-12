@@ -30,7 +30,7 @@
     const MV_MIN = -0.6, MV_MAX = 1.6;     /* fixed scale: every scenario of
                                               sensor-rm is in -0.35..1.42  */
     const MIN_CUT_PX = 8;
-    const LEFT = 64;                       /* margin for the mV labels     */
+    const LEFT = 84;                       /* margin for the mV labels     */
 
     /*
      * The last WINDOW samples, addressed by their slot: the sample's time
@@ -191,8 +191,8 @@
                 const x = Math.round(LEFT + i / 5 / WINDOW_S * this.plotW) - 0.5;
                 line(x, 0, x, this.h, i % 5 === 0);
             }
-            g.font = '13px system-ui, sans-serif';
-            g.fillStyle = '#7d8b99';
+            g.font = '18px system-ui, sans-serif';
+            g.fillStyle = '#93a1af';
             g.textAlign = 'right';
             g.textBaseline = 'middle';
             for (let i = Math.ceil(MV_MIN * 10); i <= MV_MAX * 10; i++) {

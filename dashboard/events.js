@@ -74,7 +74,7 @@
         case 'killed': return `killed (${SIGNALS[e.detail] || `signal ${e.detail}`})`;
         case 'exited': return `exited (${e.detail})`;
         case 'hang':   return 'hung (no heartbeat)';
-        case 'failed': return 'FAILED: guardian gave up';
+        case 'failed': return 'FAILED (gave up)';
         case 'stream': return 'stream lost';
         default:       return String(e.cause);
         }
