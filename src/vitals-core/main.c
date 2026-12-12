@@ -8,10 +8,11 @@
  * ("the heart keeps beating on time, even while we break everything around
  * it").
  *
- * The loop never waits for anything but its own timer:
+ * The loop never waits for anything but its own timer and one devctl():
  *
- *   - devctl() to sensor-rm is bounded with TimerTimeout(): a hung driver
- *     costs at most SENSOR_TIMEOUT_NS, never the whole loop.
+ *   - devctl() to sensor-rm is armed with TimerTimeout(). Known limit: that
+ *     does not bound the wait if the driver is frozen as a whole (SIGSTOP),
+ *     see sensor_fetch(). A dead driver is not a problem.
  *   - When sensor-rm dies, the loop does not reopen the device itself
  *     (open() and close() talk to the path manager and to the driver, and
  *     can block). It hands the dead fd to the "link" thread with a pulse
@@ -133,9 +134,12 @@ static int sensor_fetch(int fd, vigil_sample_t *s)
 {
     /* QNX: TimerTimeout() bounds how long the *next* kernel call may stay
      * SEND- or REPLY-blocked. devctl() is a single MsgSendv() to sensor-rm,
-     * so if the driver is hung (SIGSTOP, infinite loop) we get ETIMEDOUT
-     * after 1 ms instead of blocking the critical loop until guardian kills
-     * the driver. */
+     * so a driver that is late but alive costs us 1 ms (ETIMEDOUT).
+     * Known limit: a resource manager's channel has _NTO_CHF_UNBLOCK, so on
+     * timeout the kernel only sends the driver a pulse asking it to let us
+     * go. A frozen driver (SIGSTOP) never reads it and holds the loop until
+     * it resumes or dies: 1.5 s frozen = 381 missed ticks, measured on QNX
+     * 8.0 (docs/VITALS-CORE.md section 5). */
     uint64_t timeout = SENSOR_TIMEOUT_NS;
     TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY,
                  NULL, &timeout, NULL);

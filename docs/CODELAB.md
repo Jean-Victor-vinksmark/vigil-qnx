@@ -535,7 +535,7 @@ while ((fd = open(VIGIL_SENSOR_PATH, O_RDONLY)) == -1)
 
 Killing `sensor-rm` then froze the loop for a whole second, about 250 missed ticks. The priorities were right, but the loop blocked itself. The fix (issue #37): **never block in the critical loop.** Everything that can block now lives in a helper thread:
 
-- `devctl()` is bounded by `TimerTimeout()` (`sensor_fetch`): a hung driver costs at most 1 ms, not the loop.
+- `devctl()` is armed with `TimerTimeout()` (`sensor_fetch`): a driver that answers late costs 1 ms, not the loop. Beware of the limit: a resource manager's channel has `_NTO_CHF_UNBLOCK`, so a driver frozen as a whole (`SIGSTOP`) still holds its client, whatever the timeout ([VITALS-CORE.md](VITALS-CORE.md) §5).
 - On error, the loop does not reopen the device itself. `open()` and `close()` talk to the path manager and to the driver, and can block. Instead, `sensor_drop()` hands the dead fd to the *link* thread with an asynchronous `MsgSendPulse()` and carries on, holding the last good sample.
 - The link thread (`link_thread`) reconnects as soon as `guardian` has restarted the driver.
 - Ticks without a sample are counted in `lost`, separately from `missed`. The loop stays on time, and the data gap is visible on its own.
