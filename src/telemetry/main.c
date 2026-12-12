@@ -61,6 +61,7 @@ static char   g_anomaly[512];
 static size_t g_anomaly_len;
 
 static uint64_t g_last_tick;               /* newest ECG tick streamed */
+static int      g_have_hist;               /* a previous histogram to compare with */
 
 static uint64_t now_ns(void)
 {
@@ -129,11 +130,13 @@ static int poll_core(char *line)
                              .max_ecg = VIGIL_ECG_BATCH_MAX, .ecg_after = g_last_tick };
     if (core_ask(&req, &r, sizeof r) != 0)
         return -1;
-    if (r.state.pid != pid) {
+    if (r.state.pid != pid || r.state.seq < g_last_tick) {
         /* First answer, or vitals-core restarted: its ticks start again at
-         * 1, so ask again for all it has (up to 2 s). */
+         * 1, so ask again for all it has (up to 2 s). The second test is
+         * for a new vitals-core that got the pid of the dead one. */
         pid = r.state.pid;
         g_last_tick = req.ecg_after = 0;
+        g_have_hist = 0;
         if (core_ask(&req, &r, sizeof r) != 0)
             return -1;
     }
@@ -167,15 +170,15 @@ static void send_backlog(stream_client_t *c, char *line)
 static void poll_hist(char *line)
 {
     static vigil_core_hist_reply_t h[2];   /* previous and current reply */
-    static int cur, have_prev;
+    static int cur;
 
     vigil_core_msg_t req = { .type = VIGIL_MSG_CORE_GET_HIST };
     if (core_ask(&req, &h[cur], sizeof h[cur]) != 0)
         return;
     const vigil_core_hist_reply_t *prev = &h[!cur];
-    if (have_prev && prev->pid == h[cur].pid)
+    if (g_have_hist && prev->pid == h[cur].pid)
         emit(line, json_hist(line, JSON_LINE_MAX, prev, &h[cur]));
-    have_prev = 1;
+    g_have_hist = 1;
     cur = !cur;
 }
 
@@ -314,8 +317,12 @@ int main(int argc, char **argv)
 #ifdef __QNX__
     pthread_t tid;                         /* inherits our priority */
     rc = pthread_create(&tid, NULL, event_thread, NULL);
-    if (rc != 0)
+    if (rc != 0) {
+        /* Without it the dashboard would look fine and show no restart and
+         * no AI result, ever. Better to die: guardian starts us again. */
         fprintf(stderr, "telemetry: no event thread (%s)\n", strerror(rc));
+        return EXIT_FAILURE;
+    }
 #endif
 
     static char line[JSON_LINE_MAX];
