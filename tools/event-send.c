@@ -6,9 +6,11 @@
  *   event-send anomaly unknown|normal|afib|tachy|brady [confidence %] [hr]
  *
  * The event must show up as a line on TCP 7070. Also the reference for the
- * sender's side of the contract (docs/ARCHITECTURE.md §3.5): at most 1 ms
- * blocked, whatever state telemetry is in. Prints how long it took; exit
- * status 1 if the event was not delivered.
+ * sender's side of the contract (docs/ARCHITECTURE.md §3.5): once connected,
+ * at most 1 ms blocked, whatever state telemetry is in. name_open() has no
+ * such limit: a real sender connects ahead of time, outside its critical
+ * path. Prints how long the send took; exit status 1 if the event was not
+ * delivered.
  *
  * SPDX-License-Identifier: Apache-2.0
  */

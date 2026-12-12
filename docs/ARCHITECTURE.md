@@ -55,6 +55,8 @@ The structures are in `include/vigil/protocol.h`; the field-by-field description
 
 `telemetry` listens on **TCP port 7070** (`VIGIL_TELEMETRY_PORT`) and streams **one JSON object per line** (`\n`-terminated, UTF-8) to every connected client. The host bridge (`dashboard/`) turns it into a WebSocket for the browser.
 
+The port has no authentication and no encryption, and it listens on every interface (QEMU and a Raspberry Pi are both reached from outside the target). That is fine here because the patient is synthetic and the stream is read-only: nothing a client sends is ever used. With real patients it would need TLS and client authentication.
+
 Common rules:
 
 - Every line has `type` and `t`. `t` is the target's `CLOCK_MONOTONIC` in seconds (float). All target processes share that clock, so lines from different processes can be ordered by `t`.

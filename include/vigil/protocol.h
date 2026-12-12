@@ -159,7 +159,8 @@ typedef struct vigil_core_hist_reply {
  * Rules for senders, so that a dead or hung telemetry never blocks them:
  *   - arm TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY,
  *     NULL, &VIGIL_EVENT_TIMEOUT_NS, NULL) right before each MsgSend();
- *   - on ETIMEDOUT: drop the event (or retry later), keep the connection;
+ *   - on ETIMEDOUT: keep the connection and do not send the event again,
+ *     telemetry may have taken it already;
  *   - on any other error (EBADF, ESRCH...: telemetry died): name_close()
  *     and name_open() again before the next event;
  *   - name_open() has NO bound: it waits for a frozen telemetry. A process
