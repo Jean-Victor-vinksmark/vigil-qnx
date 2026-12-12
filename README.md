@@ -28,6 +28,10 @@ Vigil is a reference patient-monitor architecture that shows, **live and with nu
 
 **Pitch in one line:** *"We tried to kill our heart monitor 1,000 times during the demo. The heartbeat never skipped."*
 
+![Vigil dashboard on QNX 8.0: live ECG, AFib suspected by the on-device AI, 0 missed deadlines](docs/img/dashboard.png)
+
+*The dashboard, live from QNX OS 8.0 in QEMU: the on-device AI has just flagged an atrial fibrillation (synthetic patient).*
+
 ## Architecture
 
 ```
