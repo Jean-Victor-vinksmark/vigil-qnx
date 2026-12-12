@@ -35,8 +35,9 @@
     /*
      * The last WINDOW samples, addressed by their slot: the sample's time
      * on the target clock, in units of 4 ms. Slots keep counting when
-     * vitals-core restarts (its ticks start again at 1), so the time it was
-     * away shows at its real length. Writing a sample twice is harmless.
+     * vitals-core restarts (its ticks start again at 1) or skips ticks (it
+     * was blocked), so the time without samples shows at its real length.
+     * Writing a sample twice is harmless.
      */
     class EcgBuffer {
         constructor() {
@@ -47,8 +48,10 @@
 
         reset() {
             this.slot.fill(-1);
+            this.first = Infinity;         /* oldest slot received */
             this.newest = -1;
             this.pid = null;
+            this.seq = 0;
             this.t = -Infinity;
             this.offset = 0;               /* slot = tick + offset */
         }
@@ -62,18 +65,23 @@
                 continuous = false;
             }
             this.t = m.t;
-            if (m.pid !== this.pid) {
-                this.pid = m.pid;
-                this.offset = Math.round(m.t * HZ) - m.seq;
-            }
-            for (let i = 0; i < m.ecg.length; i++) {
+            /* seq < this.seq: a new vitals-core that got the old pid. The
+             * last test: ticks were skipped, t went on without them. One or
+             * two slots of difference are only jitter and rounding. */
+            const offset = Math.round(m.t * HZ) - m.seq;
+            if (m.pid !== this.pid || m.seq < this.seq || Math.abs(offset - this.offset) > 2)
+                this.offset = offset;
+            this.pid = m.pid;
+            this.seq = m.seq;
+            const n = Array.isArray(m.ecg) ? m.ecg.length : 0;
+            for (let i = 0; i < n; i++) {
                 const s = m.ecg_first + i + this.offset;
                 if (s < 0 || s <= this.newest - WINDOW)
                     continue;              /* older than the screen */
                 this.slot[s % WINDOW] = s;
                 this.uv[s % WINDOW] = m.ecg[i] === null ? NaN : m.ecg[i];
-                if (s > this.newest)
-                    this.newest = s;
+                this.first = Math.min(this.first, s);
+                this.newest = Math.max(this.newest, s);
             }
             return continuous;
         }
@@ -83,19 +91,25 @@
             return s >= 0 && this.slot[s % WINDOW] === s ? this.uv[s % WINDOW] : NaN;
         }
 
-        /* Runs of missing samples between two good ones in from..to, as
-         * [last good, next good]. Missing samples at either end are not
-         * cuts: there, the data may still be on its way. */
+        /* Runs of lost samples in from..to, as [slot before, slot after].
+         * A missing sample is lost if we have older and newer ones (a null
+         * counts: we know it is lost). Before the first one nothing was
+         * sent to us, after the newest one it may still be on its way. */
         cuts(from, to) {
             const out = [];
-            let good = -1;
-            for (let s = from; s <= to; s++) {
-                if (Number.isNaN(this.at(s)))
-                    continue;
-                if (good !== -1 && s > good + 1)
-                    out.push([good, s]);
-                good = s;
+            let before = -1;
+            const end = Math.min(to, this.newest);
+            for (let s = Math.max(from, this.first); s <= end; s++) {
+                const lost = Number.isNaN(this.at(s));
+                if (lost && before === -1)
+                    before = s - 1;
+                if (!lost && before !== -1) {
+                    out.push([before, s]);
+                    before = -1;
+                }
             }
+            if (before !== -1)
+                out.push([before, end + 1]);
             return out;
         }
     }
@@ -243,7 +257,14 @@
             c.fillStyle = '#ffb020';
             for (const [a, b] of cuts) {
                 const w = Math.max(MIN_CUT_PX, (b - a) / WINDOW * this.plotW);
-                c.fillRect(this.x((a + b) / 2) - w / 2, this.h - 8, w, 6);
+                const x0 = this.x((a + b) / 2) - w / 2, right = LEFT + this.plotW;
+                const mark = (l, r) => {
+                    l = Math.max(l, LEFT); r = Math.min(r, right);
+                    if (r > l) c.fillRect(l, this.h - 8, r - l, 6);
+                };
+                mark(x0, x0 + w);
+                mark(x0 - this.plotW, x0 + w - this.plotW);   /* the rest of a mark that */
+                mark(x0 + this.plotW, x0 + w + this.plotW);   /* crosses the screen edge */
             }
 
             /* The bar, and a dot on the newest sample under it. */

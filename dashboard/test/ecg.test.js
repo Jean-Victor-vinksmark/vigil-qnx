@@ -40,6 +40,46 @@ test('a lost sample is a cut, at its exact place', () => {
     assert.deepEqual(b.cuts(o + 1, o + 60), [[o + 9, o + 11]], 'data still on its way is not a cut');
 });
 
+test('samples lost at the edges of the screen are cuts too', () => {
+    const b = new EcgBuffer();
+    b.push(line(1, 20));
+    const o = b.offset;
+    b.push(line(21, 10, { ecg: new Array(10).fill(null) }));
+    assert.deepEqual(b.cuts(o + 1, o + 30), [[o + 20, o + 31]], 'sensor still lost: marked while it lasts');
+    assert.deepEqual(b.cuts(o + 1, o + 99), [[o + 20, o + 31]], 'and no further than what we know');
+    b.push(line(31, 20));
+    assert.deepEqual(b.cuts(o + 25, o + 50), [[o + 24, o + 31]], 'the start has left the screen');
+    assert.deepEqual(b.cuts(o - 50, o + 20), [], 'before the first sample: nothing was lost');
+});
+
+test('vitals-core was blocked 1.5 s: same pid, ticks skipped, the hole has its real length', () => {
+    const b = new EcgBuffer();
+    b.push(line(1, 500));
+    const end = b.newest;
+    b.push(line(501, 12, { t: 100 + 512 / HZ + 1.5 }));
+    assert.equal(b.newest, end + 12 + 1.5 * HZ);
+    assert.deepEqual(b.cuts(end - 10, b.newest), [[end, b.newest - 11]]);
+    const o = b.offset;
+    b.push(line(513, 12, { t: 100 + 524 / HZ + 1.5 + 0.006 }));
+    assert.equal(b.offset, o, 'jitter is not a skipped tick');
+});
+
+test('vitals-core restarts with the same pid', () => {
+    const b = new EcgBuffer();
+    b.push(line(1, 1000));
+    b.push({ t: 105, pid: 1, seq: 10, ecg_first: 1, ecg: new Array(10).fill(7) });
+    assert.equal(b.newest, 105 * HZ);
+});
+
+test('a line without ECG is harmless', () => {
+    const b = new EcgBuffer();
+    b.push(line(1, 20));
+    const n = b.newest;
+    for (const ecg of [undefined, null, { length: 1e12 }])
+        b.push(line(21, 1, { ecg }));
+    assert.equal(b.newest, n);
+});
+
 test('telemetry restarts: the late samples fill the blank, no cut left', () => {
     const b = new EcgBuffer();
     b.push(line(1, 500));
@@ -104,6 +144,16 @@ test('the stream stops: the bar does not', () => {
     for (let i = 1; i < run.length; i++)
         assert.ok(run[i] > run[i - 1], 'always moving forward');
     assert.ok(Math.abs(run.at(-1) - (10000 + 1500 - LAG)) < 30, 'on time after 3 s of silence');
+});
+
+test('the bar follows the data, not only the clock', () => {
+    const p = new Playhead();
+    p.data(5000, 0);
+    p.advance(0);
+    p.data(5100, 10);                                     /* 90 slots more than the time passed */
+    let x;
+    for (let now = 20; now <= 12010; now += 10) x = p.advance(now);
+    assert.ok(Math.abs(x - (5100 - LAG + 12 * HZ)) < 2, `caught up (${x})`);
 });
 
 test('no data, no bar; tab asleep for a minute: catches up at once', () => {
