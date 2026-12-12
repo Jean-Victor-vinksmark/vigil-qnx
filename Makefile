@@ -6,6 +6,7 @@
 #   make test            # host unit tests (sensor-rm, anomaly, vitals-core, telemetry)
 #   make linux-compare   # the vitals-core loop on Linux, for the jitter comparison
 #   make model           # retrain anomaly v2 and rewrite src/anomaly/model.h
+#   make test-sensor TARGET=root@<vm-ip>   # driver tests on the QNX target
 #   make clean
 
 ARCH    ?= x86_64
@@ -22,7 +23,7 @@ else
 QCC := qcc -Vgcc_ntox86_64
 endif
 
-.PHONY: all host test linux-compare model clean
+.PHONY: all host test test-sensor linux-compare model clean
 # Lets each binary depend on the headers next to its main.c.
 .SECONDEXPANSION:
 all: $(addprefix $(OUT)/,$(QNX_BINS)) $(OUT)/core-probe $(OUT)/event-send
@@ -75,6 +76,26 @@ build/test/$(1)/%: tests/$(1)/%.c $$$$(wildcard tests/$(1)/*.h src/$(1)/*.h) \
 	$$(CC) $$(CFLAGS) -pthread -o $$@ $$< -lm
 endef
 $(foreach m,$(TEST_MODULES),$(eval $(call test_rule,$(m))))
+
+# On-target driver tests (cat, /dev/vigil/ctl, devctl latency, parallel
+# clients, restart). With TARGET, copies the binaries and the script to
+# $(TARGET_DIR) on the target and runs everything over ssh.
+TARGET_DIR ?= /tmp/vigil-test
+SENSOR_TEST_FILES := $(OUT)/sensor-rm $(OUT)/sensor-test tools/test-sensor.sh
+
+test-sensor: $(OUT)/sensor-rm $(OUT)/sensor-test
+ifdef TARGET
+	ssh $(TARGET) mkdir -p $(TARGET_DIR)
+	scp $(SENSOR_TEST_FILES) $(TARGET):$(TARGET_DIR)/
+	ssh $(TARGET) sh $(TARGET_DIR)/test-sensor.sh $(TARGET_DIR)
+else
+	@echo "Built $(OUT)/sensor-test. Run everything on the target with:"
+	@echo "  make test-sensor TARGET=root@<vm-ip>"
+	@echo "or copy $(SENSOR_TEST_FILES) there and run: sh test-sensor.sh <dir>"
+endif
+
+$(OUT)/sensor-test: tools/sensor-test.c include/vigil/protocol.h | $(OUT)
+	$(QCC) $(CFLAGS) -o $@ $<
 
 $(OUT) build/host $(addprefix build/test/,$(TEST_MODULES)):
 	mkdir -p $@
