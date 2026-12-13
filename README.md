@@ -28,7 +28,7 @@ Vigil is a reference patient-monitor architecture that shows, **live and with nu
 
 **Pitch in one line:** *"We tried to kill our heart monitor 1,000 times during the demo. The heartbeat never skipped."*
 
-![Vigil dashboard on QNX 8.0: live ECG, AFib suspected by the on-device AI, 0 missed deadlines](docs/img/dashboard.png)
+![Vigil dashboard on QNX 8.0 after 54 kills: every process restarted, AFib suspected by the on-device AI, 0 missed deadlines](docs/img/dashboard.png)
 
 *The dashboard, live from QNX OS 8.0 in QEMU: the on-device AI has just flagged an atrial fibrillation (synthetic patient).*
 
@@ -62,11 +62,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 | `include/vigil/protocol.h` | Shared types: `vigil_sample_t`, `vigil_scenario_t`, `DCMD_VIGIL_GET_SAMPLE` / `SET_SCENARIO`, `vigil/core` messages, constants | ✅ v0 |
 | `src/sensor-rm/` | Resource manager serving `/dev/vigil/vitals` (synthetic ECG with clinical scenarios, realistic noise and breathing, SpO2, BP) and `/dev/vigil/ctl` (switch scenario live); keeps the patient across restarts in shared memory | ✅ v1 (host-tested) |
 | `src/vitals-core/` | 250 Hz critical loop: timer pulses, `devctl`, R-peak / HR, alarms, jitter histogram, `vigil/core` server, heartbeats ([details](docs/VITALS-CORE.md)) | ✅ v1 (host-tested, measured on QNX 8.0 in QEMU) |
-| `src/guardian/` | Supervisor: spawns every process at its priority, restarts the dead ones (`waitpid`) and the hung ones (heartbeats), restart budget, restart events to `telemetry`, `slog2` log | ✅ v1 (host-tested, hangs and priorities to check on QNX) |
+| `src/guardian/` | Supervisor: spawns every process at its priority, restarts the dead ones (`waitpid`) and the hung ones (heartbeats), restart budget, restart events to `telemetry`, `slog2` log | ✅ v1 (tested on QNX) |
 | `src/anomaly/` | On-device AFib / tachy / brady detection at low priority: own `devctl` connection, R peaks, RR features, a small model exported to C ([details](docs/ANOMALY-MODEL.md)), events to `telemetry`, fault injection ([isolation proof](docs/ISOLATION.md)) | ✅ v2 (host-tested) |
 | `src/telemetry/` | Streams the state, the ECG, restarts and AI detections to the dashboard: JSON lines on TCP 7070 ([format](docs/ARCHITECTURE.md)) | ✅ v1 (tested on QNX) |
 | `dashboard/` | Live web dashboard (`index.html`) and its host bridge `bridge.js`: TCP 7070 → WebSocket, `--mock` mode without QNX | ✅ v1 (tested on QNX) |
-| `tools/chaos/` | Fault injection: `chaos.sh` (kill, hang, storm, hog, and `demo`, the sequence of the video) and `hog.c`, a real-time CPU hog | ✅ v1 (host-tested, to run on QNX) |
+| `tools/chaos/` | Fault injection: `chaos.sh` (kill, hang, storm, hog, and `demo`, the sequence of the video) and `hog.c`, a real-time CPU hog | ✅ v1 (tested on QNX) |
 | `tools/core-probe.c`, `tools/jitter-plot.py`, `tools/linux-compare/`, `tools/measure-priorities.sh` | `vigil/core` client, jitter charts, QNX vs Linux comparison, load test | ✅ |
 | `tools/anomaly-train/`, `tools/isolation.sh` | Trains the anomaly model and writes `model.h`; measures the isolation scenarios on target | ✅ |
 | `tools/sensor-test.c`, `tools/test-sensor.sh` | Driver tests on the target: `devctl` latency, parallel clients, control path, restart ([results](docs/SENSOR-TESTS.md)) | 🚧 to run on QNX |
