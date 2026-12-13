@@ -69,7 +69,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 | `tools/chaos/` | Fault injection: `chaos.sh` (kill, hang, storm, hog, and `demo`, the sequence of the video) and `hog.c`, a real-time CPU hog | ✅ v1 (tested on QNX) |
 | `tools/core-probe.c`, `tools/jitter-plot.py`, `tools/linux-compare/`, `tools/measure-priorities.sh` | `vigil/core` client, jitter charts, QNX vs Linux comparison, load test | ✅ |
 | `tools/anomaly-train/`, `tools/isolation.sh` | Trains the anomaly model and writes `model.h`; measures the isolation scenarios on target | ✅ |
-| `tools/sensor-test.c`, `tools/test-sensor.sh` | Driver tests on the target: `devctl` latency, parallel clients, control path, restart ([results](docs/SENSOR-TESTS.md)) | 🚧 to run on QNX |
+| `tools/sensor-test.c`, `tools/test-sensor.sh` | Driver tests on the target: `devctl` latency, parallel clients, control path, restart ([results](docs/SENSOR-TESTS.md)) | ✅ run on QNX 8.0 |
 | `docs/` | Architecture, setup, roadmap, demo script, codelab, submission checklist | ✅ |
 
 ## Quick start
@@ -106,6 +106,7 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 |---|---|
 | Missed deadlines of the 250 Hz loop during `chaos.sh demo` | **0**, in 3 runs out of 3 (54 kills and 54 restarts each, 37 s) |
 | Worst jitter of the critical loop, idle / `anomaly` spinning on all 4 CPUs | 3 546 µs (one VM spike; median 55 µs) / 1 220 µs (median 47 µs), period 4 ms |
+| `devctl()` round trip to `sensor-rm`, 250 Hz | 66 µs average, 0.29 ms max with 1 client; 0.39 ms max with 3 clients for 60 s, no error ([details](docs/SENSOR-TESTS.md#results)) |
 | `sensor-rm` restart time after `kill -9` | 0.55 ms median, 0.86 ms max (10 kills); 11 ECG samples marked as a gap in total, no missed deadline |
 | `anomaly` crashed or spinning on every CPU: effect on `vitals-core` | **`missed = 0`** in all 4 scenarios, 67 restarts in 0.34 ms median ([details](docs/ISOLATION.md#results)) |
 | AFib detection on the device (synthetic data, held-out recordings) | 82 % of AFib windows found at a 98.7 % specificity (rules alone: 62 %), see [docs/ANOMALY-MODEL.md](docs/ANOMALY-MODEL.md) |
