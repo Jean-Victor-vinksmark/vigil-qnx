@@ -214,7 +214,7 @@ To try it on the target: `./event-send restart sensor-rm killed 9 420 3`, or `./
 | `sensor-rm` frozen (`SIGSTOP`) | **Known limit, not part of the demo:** `vitals-core` stays blocked in `devctl` until the driver resumes or is killed, and `missed` grows. `TimerTimeout()` does not help, for the reason given in §3.5. See [VITALS-CORE.md](VITALS-CORE.md) §5. |
 | Sensor crash storm (50 kills) | Same as above, repeated. `missed` stays at 0 for the core's own timing. |
 | CPU hog in a non-critical process | `vitals-core` jitter stays bounded thanks to its priority. The AI slows down, the heart loop doesn't. |
-| `anomaly` crash / infinite loop | Restarted by `guardian`. The alarms from `vitals-core` are unaffected. |
+| `anomaly` crash / infinite loop / freeze (`chaos.sh hang anomaly`) | Restarted by `guardian`: at once after a crash, in about 400 ms otherwise (§3.4). The alarms from `vitals-core` are unaffected. |
 | `telemetry` crash | The bridge reconnects in about half a second and gets the last 2 s of ECG: the trace has no hole. The patient-side loop is unaffected. |
 | `telemetry` hung (`SIGSTOP`) | The stream stops. Senders of events are released after 1 ms (§3.5), the loop is unaffected. |
 

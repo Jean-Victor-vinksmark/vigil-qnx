@@ -38,7 +38,7 @@ Chaque workstream a **un responsable**. Les autres membres peuvent aider, mais l
 - [x] Budget de redémarrages et escalade
 - [x] Logs via `slog2`
 - [x] Hog CPU en C (priorité configurable) à la place de la boucle shell
-- [ ] Scénario `chaos.sh demo` qui enchaîne toutes les pannes pour la vidéo
+- [x] Scénario `chaos.sh demo` qui enchaîne toutes les pannes pour la vidéo
 
 ### W4 : Telemetry et dashboard
 **Responsable :** _à définir_

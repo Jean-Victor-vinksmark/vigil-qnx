@@ -1,0 +1,14 @@
+#!/bin/sh
+# QNX's slay for demo.sh, on Linux: slay -f -s <signal> <name>
+#
+# Only looks at the children of guardian ($GUARDIAN_PID), so it cannot touch
+# another process of the same name on this machine. Like the real one, the
+# exit status is the number of processes found: 0 means none.
+#
+# SPDX-License-Identifier: Apache-2.0
+[ "$1" = -f ] && [ "$2" = -s ] && [ $# -eq 4 ] || exit 0
+n=0
+for pid in $(pgrep -x -P "${GUARDIAN_PID:?}" "$4"); do
+    kill -s "$3" "$pid" && n=$((n + 1))
+done
+exit "$n"

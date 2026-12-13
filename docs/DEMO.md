@@ -33,6 +33,7 @@ The video must be public on YouTube and shorter than three minutes. The voice-ov
 
 - [ ] 1080p, dark dashboard, terminal font size ≥ 18, nothing personal on screen (notifications off)
 - [ ] QNX shown on screen: `uname -a` on the target and the `qcc` build
+- [ ] For the chaos shot: `./guardian -r 100 /tmp > /tmp/guardian.log 2>&1 &`, wait for the AI to say "Normal rhythm", then `./chaos.sh demo`. It takes about 40 s and ends with a summary (kills, slowest restart, missed deadlines). It exits with status 1 if anything went wrong: do another take
 - [ ] Record each shot separately (screen capture of the dashboard and of the terminal at the same time), then edit
 - [ ] Voice recorded separately in a quiet room, read from this script
 - [ ] Captions in English (burned in or uploaded as `.srt`)
