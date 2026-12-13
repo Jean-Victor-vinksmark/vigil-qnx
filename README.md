@@ -26,7 +26,7 @@ Vigil is a reference patient-monitor architecture that shows, **live and with nu
 4. **A chaos tool breaks things on purpose during the demo.** It kills the sensor driver, floods the CPU and crashes the AI. The dashboard shows the ECG still flowing, `missed deadlines = 0` and every restart time.
 5. **On-device AI** (arrhythmia detection) runs as a *non-critical* process. It adds value, but it can never put the patient at risk.
 
-**Pitch in one line:** *"We tried to kill our heart monitor 1,000 times during the demo. The heartbeat never skipped."*
+**Pitch in one line:** *"We tried to kill our heart monitor more than 50 times during the demo. The heartbeat never skipped."*
 
 ![Vigil dashboard on QNX 8.0 after 54 kills: every process restarted, AFib suspected by the on-device AI, 0 missed deadlines](docs/img/dashboard.png)
 
@@ -100,11 +100,11 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 
 ## Results
 
-> Measured on QNX OS 8.0 (QEMU x86_64, see [docs/ISOLATION.md](docs/ISOLATION.md) and [docs/jitter/](docs/jitter/README.md)). Cells marked *to measure* are filled from the final target run, never estimated.
+> Measured on QNX OS 8.0 (QEMU x86_64, see [docs/ISOLATION.md](docs/ISOLATION.md) and [docs/jitter/](docs/jitter/README.md)). The timing numbers come from runs on the target, never from estimates.
 
 | What | Result |
 |---|---|
-| Missed deadlines of the 250 Hz loop during `chaos.sh demo` | *to measure* (goal: **0**) |
+| Missed deadlines of the 250 Hz loop during `chaos.sh demo` | **0**, in 3 runs out of 3 (54 kills and 54 restarts each, 37 s) |
 | Worst jitter of the critical loop, idle / `anomaly` spinning on all 4 CPUs | 3 546 µs (one VM spike; median 55 µs) / 1 220 µs (median 47 µs), period 4 ms |
 | `sensor-rm` restart time after `kill -9` | 0.55 ms median, 0.86 ms max (10 kills); 11 ECG samples marked as a gap in total, no missed deadline |
 | `anomaly` crashed or spinning on every CPU: effect on `vitals-core` | **`missed = 0`** in all 4 scenarios, 67 restarts in 0.34 ms median ([details](docs/ISOLATION.md#results)) |
