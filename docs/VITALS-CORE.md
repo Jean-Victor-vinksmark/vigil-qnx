@@ -267,7 +267,7 @@ slay -s STOP vitals-core     # what "chaos.sh hang vitals-core" will do
 
 ## 11. QNX vs Linux (issue #44, bonus)
 
-The demo video (2:10) shows the same loop and the same CPU hog on stock Linux, with the two histograms side by side.
+Goal: the same loop and the same CPU hog on stock Linux, with the two histograms side by side. Not measured yet, so not in the demo video.
 
 `tools/linux-compare` is the vitals-core loop on Linux, as close as it gets: same 4 ms period, same tick phase (middle of the slot), same per-tick work (`core_tick()`: R-peak detection and alarms on a synthetic ECG), same `timing.h` bookkeeping, same 10 µs buckets and the same CSV as `core-probe -H`. Only the wake-up differs: `clock_nanosleep(TIMER_ABSTIME)` under `SCHED_FIFO` 50, the textbook periodic real-time loop on Linux. It can start its own CPU hogs (`-g n`, `SCHED_FIFO` 20 by default, like the QNX demo hog).
 
