@@ -30,7 +30,7 @@ Start it with QEMU's user-mode network: no `sudo`, and two ports of the VM are f
 
 ```sh
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 1G -overcommit cpu-pm=on \
-  -kernel output/ifs.bin -drive file=output/disk-qemu.vmdk,if=ide \
+  -kernel output/ifs.bin -drive file=output/disk-qemu,format=raw,if=ide \
   -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:7070-:7070 \
   -device virtio-net-pci,netdev=net0 \
   -display none -serial file:output/serial.log -daemonize
