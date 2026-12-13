@@ -2,8 +2,8 @@
  * outbox.h — what the supervising threads hand over to a slower one (W3 #15).
  *
  * The supervisor and watch threads run at 60 and must never wait for
- * telemetry. They drop a note here and go on; one thread per outbox takes
- * the notes out and does the part that can block.
+ * telemetry or the console. They drop a note here and go on; one thread per
+ * outbox takes the notes out and does the part that can block.
  *
  * Full outbox: the newest note is lost. 64 notes waiting means that the
  * reader has been stuck for a long time, and nothing that keeps the patient
@@ -21,7 +21,8 @@
 #define OUTBOX_LEN 64u
 
 typedef union note {
-    vigil_event_restart_t event;
+    vigil_event_restart_t event;           /* to telemetry   */
+    char                  line[200];       /* to the console */
 } note_t;
 
 typedef struct outbox {

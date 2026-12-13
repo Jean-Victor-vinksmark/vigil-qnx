@@ -37,8 +37,9 @@ $(OUT)/core-probe: tools/core-probe.c src/vitals-core/jitter.h include/vigil/pro
 $(OUT)/event-send: tools/event-send.c include/vigil/protocol.h | $(OUT)
 	$(QCC) $(CFLAGS) -o $@ $<
 
-# On QNX the socket functions are in their own library.
+# On QNX the socket functions and the system log are in their own libraries.
 $(OUT)/telemetry: LDLIBS += -lsocket
+$(OUT)/guardian: LDLIBS += -lslog2
 
 $(OUT)/%: src/%/main.c $$(wildcard src/%/*.h) $(VIGIL_H) | $(OUT)
 	$(QCC) $(CFLAGS) -o $@ $< -lm $(LDLIBS)

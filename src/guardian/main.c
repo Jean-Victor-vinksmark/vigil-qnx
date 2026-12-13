@@ -13,9 +13,11 @@
  *     dead process, with the cause "hang". watch.h decides when a silence
  *     has an innocent cause.
  *
- * They run at SCHED_FIFO 60, above everything they may have to kill. Two
+ * They run at SCHED_FIFO 60, above everything they may have to kill. Three
  * more threads help them:
  *
+ *   - console thread, below the critical loop: prints the log (log.h),
+ *     which also goes to slog2 on QNX;
  *   - event thread, below the critical loop: tells telemetry about each
  *     restart, for the dashboard. Nobody waits for it (outbox.h), so a dead
  *     or frozen telemetry cannot hold guardian back;
@@ -25,8 +27,6 @@
  *
  * A process that keeps dying is restarted less and less often, then
  * declared FAILED (budget.h).
- *
- * TODO (team): slog2 logging.
  *
  * Usage: guardian [-r restarts] [-t hang_ms] <bin-dir>
  *   -r   restarts allowed per process in 10 s before slowing down (default
@@ -54,6 +54,7 @@
 #include "vigil/protocol.h"
 #include "vigil/heartbeat.h"
 #include "budget.h"
+#include "log.h"
 #include "outbox.h"
 #include "watch.h"
 
@@ -234,10 +235,6 @@ static void *watch_thread(void *arg)
         int starved   = now > atomic_load(&g_canary_ns) + STARVED_NS;
         last_check = now;
 
-        const char *killed[NCHILDREN];
-        double silence_ms[NCHILDREN];
-        int n = 0;
-
         pthread_mutex_lock(&g_lock);
         for (int i = 0; i < NCHILDREN; i++)       /* matched by pid: a late */
             if (from > 0 && children[i].pid == from)  /* pulse from a dead  */
@@ -248,16 +245,10 @@ static void *watch_thread(void *arg)
                 continue;
             c->hung = 1;
             kill(c->pid, SIGKILL);
-            killed[n] = c->name;
-            silence_ms[n++] = (double)watch_silence(&watches[i], now) / 1e6;
+            say(SLOG2_WARNING, "%s hung (no heartbeat for %.0f ms), killed", c->name,
+                (double)watch_silence(&watches[i], now) / 1e6);
         }
         pthread_mutex_unlock(&g_lock);
-
-        for (int i = 0; i < n; i++)
-            printf("guardian: %s hung (no heartbeat for %.0f ms), killed\n",
-                   killed[i], silence_ms[i]);
-        if (n)
-            fflush(stdout);
     }
     return NULL;
 }
@@ -266,7 +257,7 @@ static void *watch_thread(void *arg)
 static void watch_start(void)
 {
     if (g_hang_ns == 0) {
-        printf("guardian: hang detection off\n");
+        say(SLOG2_NOTICE, "hang detection off");
         return;
     }
     int ch = hb_open();
@@ -276,8 +267,8 @@ static void watch_start(void)
                     VIGIL_GUARDIAN_NAME);
             exit(EXIT_FAILURE);
         }
-        fprintf(stderr, "guardian: %s: %s, hangs will not be detected\n",
-                VIGIL_GUARDIAN_NAME, strerror(errno));
+        say(SLOG2_ERROR, "%s: %s, hangs will not be detected", VIGIL_GUARDIAN_NAME,
+            strerror(errno));
         return;
     }
     atomic_store(&g_canary_ns, now_ns());
@@ -286,8 +277,7 @@ static void watch_start(void)
     if (rc == 0)
         rc = pthread_create(&tid, NULL, watch_thread, (void *)(intptr_t)ch);
     if (rc != 0)
-        fprintf(stderr, "guardian: no watch thread (%s), hangs will not be detected\n",
-                strerror(rc));
+        say(SLOG2_ERROR, "no watch thread (%s), hangs will not be detected", strerror(rc));
 }
 
 /* ------------------------------------------------------------------ */
@@ -384,12 +374,12 @@ static pid_t start(int i)
     if (rc == EPERM || rc == EINVAL) {
         /* Better a process at the wrong priority than no process: each one
          * also sets its own first thing in main(). */
-        fprintf(stderr, "guardian: cannot give %s priority %d (%s)\n", c->name,
-                c->priority, strerror(rc));
+        say(SLOG2_ERROR, "cannot give %s priority %d (%s)", c->name, c->priority,
+            strerror(rc));
         rc = posix_spawn(&pid, path, NULL, NULL, argv, environ);
     }
     if (rc != 0) {
-        fprintf(stderr, "guardian: cannot spawn %s: %s\n", path, strerror(rc));
+        say(SLOG2_ERROR, "cannot spawn %s: %s", path, strerror(rc));
         return -1;
     }
 
@@ -440,7 +430,7 @@ static death_t wait_death(int i, pid_t pid)
     int status = 0;
     while (waitpid(pid, &status, 0) == -1) {
         if (errno != EINTR) {
-            perror("guardian: waitpid");
+            say(SLOG2_ERROR, "waitpid: %s", strerror(errno));
             break;
         }
     }
@@ -470,8 +460,7 @@ static void *supervisor_thread(void *arg)
     uint64_t started = now_ns();
     pid_t pid = start(i);
     if (pid != -1)
-        printf("guardian: started %-12s pid=%d\n", name, (int)pid);
-    fflush(stdout);
+        say(SLOG2_INFO, "started %-12s pid=%d", name, (int)pid);
 
     for (;;) {
         /* A spawn that fails (missing binary) costs budget like a death;
@@ -483,16 +472,14 @@ static void *supervisor_thread(void *arg)
         do {
             uint64_t delay = budget_death(&budget, started, now_ns());
             if (delay == BUDGET_FAILED) {
-                printf("guardian: %s FAILED: %s (%d) after %u restarts, giving up\n",
-                       name, cause_name[d.cause], d.code, restarts);
-                fflush(stdout);
+                say(SLOG2_CRITICAL, "%s FAILED: %s (%d) after %u restarts, giving up",
+                    name, cause_name[d.cause], d.code, restarts);
                 event_post(name, &d, 0, restarts);
                 return NULL;
             }
             if (delay) {
-                printf("guardian: %s %s (%d), over its restart budget: next try in %u ms\n",
-                       name, cause_name[d.cause], d.code, (unsigned)(delay / 1000000u));
-                fflush(stdout);
+                say(SLOG2_WARNING, "%s %s (%d), over its restart budget: next try in %u ms",
+                    name, cause_name[d.cause], d.code, (unsigned)(delay / 1000000u));
                 struct timespec ts = { (time_t)(delay / 1000000000u),
                                        (long)(delay % 1000000000u) };
                 nanosleep(&ts, NULL);
@@ -502,9 +489,8 @@ static void *supervisor_thread(void *arg)
         } while (pid == -1);
 
         event_post(name, &d, pid, ++restarts);
-        printf("guardian: %s %s (%d) -> restarted pid=%d in %.3f ms [restarts=%u]\n",
-               name, cause_name[d.cause], d.code, (int)pid, ms_since(d.t_ns), restarts);
-        fflush(stdout);
+        say(SLOG2_NOTICE, "%s %s (%d) -> restarted pid=%d in %.3f ms [restarts=%u]",
+            name, cause_name[d.cause], d.code, (int)pid, ms_since(d.t_ns), restarts);
     }
 }
 
@@ -532,18 +518,23 @@ int main(int argc, char **argv)
     struct sched_param sp = { .sched_priority = GUARDIAN_PRIORITY };
     int rc = pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
     g_realtime = rc == 0;
+    int log_rc = log_start();
+    if (log_rc != 0) {
+        fprintf(stderr, "guardian: no console thread (%s)\n", strerror(log_rc));
+        return EXIT_FAILURE;
+    }
     if (rc != 0)
-        fprintf(stderr, "guardian: cannot set SCHED_FIFO %d (%s), everything runs at the "
-                "default priority\n", GUARDIAN_PRIORITY, strerror(rc));
+        say(SLOG2_WARNING, "cannot set SCHED_FIFO %d (%s), everything runs at the default "
+            "priority", GUARDIAN_PRIORITY, strerror(rc));
 
-    printf("guardian: restart budget %u in 10 s\n", g_restart_limit);
+    say(SLOG2_INFO, "restart budget %u in 10 s", g_restart_limit);
     watch_start();                 /* before the processes that connect to it */
 
     pthread_t tid[NCHILDREN], events;
     rc = pthread_create(&events, NULL, event_thread, NULL);
     if (rc != 0)
-        fprintf(stderr, "guardian: no event thread (%s), the dashboard will not show the "
-                "restarts\n", strerror(rc));
+        say(SLOG2_ERROR, "no event thread (%s), the dashboard will not show the restarts",
+            strerror(rc));
     for (int i = 0; i < NCHILDREN; i++) {
         rc = pthread_create(&tid[i], NULL, supervisor_thread, (void *)(intptr_t)i);
         if (rc != 0) {
@@ -554,6 +545,7 @@ int main(int argc, char **argv)
     }
     for (int i = 0; i < NCHILDREN; i++)
         pthread_join(tid[i], NULL);
-    fprintf(stderr, "guardian: nothing left to supervise\n");
+    say(SLOG2_CRITICAL, "nothing left to supervise");
+    usleep(200000);                /* let the console thread print it */
     return EXIT_FAILURE;
 }

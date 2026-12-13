@@ -74,7 +74,7 @@ All the logic that does not need QNX (signal generation, detection, alarms, jitt
 
 - A real sensor on the Raspberry Pi 5 (MAX30102 over I2C) instead of the synthetic one.
 - CPU budget isolation (adaptive partitioning) to guarantee the critical loop a share of the CPU, even against higher-priority faults.
-- `slog2` logging, and training the model on annotated real recordings (for example PhysioNet AFDB).
+- Training the model on annotated real recordings (for example PhysioNet AFDB).
 
 ## Disclaimer
 
