@@ -4,7 +4,7 @@
  *
  * Why a queue: on QNX the thread that received a message keeps running at
  * the sender's priority until its next MsgReceive(), even after it has
- * replied. guardian sends at 60, above the critical loop (50). So the
+ * replied. guardian sends at 49, just below the critical loop (50). So the
  * receive thread only copies the event here, replies and goes back to
  * MsgReceive(); the main loop formats and streams it at telemetry's own
  * priority.

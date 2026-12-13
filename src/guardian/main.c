@@ -13,15 +13,20 @@
  *     dead process, with the cause "hang". watch.h decides when a silence
  *     has an innocent cause.
  *
- * They run at SCHED_FIFO 60, above everything they may have to kill. The
- * last thread, the canary, does nothing but run at low priority. When it
- * stops running, the CPU is taken by something more important and the
- * silence of the non-critical processes proves nothing.
+ * They run at SCHED_FIFO 60, above everything they may have to kill. Two
+ * more threads help them:
+ *
+ *   - event thread, below the critical loop: tells telemetry about each
+ *     restart, for the dashboard. Nobody waits for it (outbox.h), so a dead
+ *     or frozen telemetry cannot hold guardian back;
+ *   - canary, at low priority: does nothing but run. When it stops running,
+ *     the CPU is taken by something more important and the silence of the
+ *     non-critical processes proves nothing.
  *
  * A process that keeps dying is restarted less and less often, then
  * declared FAILED (budget.h).
  *
- * TODO (team): slog2 logging, report to telemetry.
+ * TODO (team): slog2 logging.
  *
  * Usage: guardian [-r restarts] [-t hang_ms] <bin-dir>
  *   -r   restarts allowed per process in 10 s before slowing down (default
@@ -49,6 +54,7 @@
 #include "vigil/protocol.h"
 #include "vigil/heartbeat.h"
 #include "budget.h"
+#include "outbox.h"
 #include "watch.h"
 
 extern char **environ;
@@ -62,6 +68,7 @@ extern char **environ;
 
 /* docs/PRIORITIES.md. SCHED_OTHER has real priorities on QNX only. */
 #define GUARDIAN_PRIORITY  60
+#define EVENT_PRIORITY     49      /* just below the critical loop */
 #ifdef __QNX__
 #define LOW_PRIORITY       10
 #else
@@ -284,6 +291,68 @@ static void watch_start(void)
 }
 
 /* ------------------------------------------------------------------ */
+/* Restart events to telemetry (docs/ARCHITECTURE.md §3.5)             */
+/* ------------------------------------------------------------------ */
+
+static outbox_t g_events = OUTBOX_INITIALIZER;
+
+#ifdef __QNX__
+/* telemetry takes a few ms to be back after a restart: 10 tries, 1 s. */
+#define EVENT_TRIES     10
+#define EVENT_RETRY_NS  100000000L
+
+static void event_send(const vigil_event_restart_t *ev)
+{
+    static int coid = -1;
+    for (int i = 0; i < EVENT_TRIES; i++) {
+        /* Not bounded if telemetry is frozen: it waits until the watch
+         * thread has killed it. Hence the thread of its own. */
+        if (coid == -1 && (coid = name_open(VIGIL_TELEMETRY_NAME, 0)) == -1) {
+            const struct timespec retry = { 0, EVENT_RETRY_NS };
+            nanosleep(&retry, NULL);
+            continue;
+        }
+        uint64_t timeout = VIGIL_EVENT_TIMEOUT_NS;
+        TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY,
+                     NULL, &timeout, NULL);
+        if (MsgSend(coid, ev, sizeof *ev, NULL, 0) != -1)
+            return;
+        if (errno == ETIMEDOUT || errno == EAGAIN)
+            return;              /* it may have it already: never send twice */
+        /* This connection led to a telemetry that died since the last
+         * event. The new one does not have this event: connect and send. */
+        name_close(coid);
+        coid = -1;
+    }
+}
+#else
+#include "../telemetry/json.h"
+
+/* Host: no vigil/telemetry, print the line it would stream. */
+static void event_send(const vigil_event_restart_t *ev)
+{
+    char line[256];
+    if (json_restart(line, sizeof line, ev))
+        printf("guardian: event %s", line);
+    fflush(stdout);
+}
+#endif
+
+static void *event_thread(void *arg)
+{
+    (void)arg;
+    struct sched_param sp = { .sched_priority = EVENT_PRIORITY };
+    if (g_realtime)
+        pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
+    for (;;) {
+        note_t n;
+        outbox_take(&g_events, &n);
+        event_send(&n.event);
+    }
+    return NULL;
+}
+
+/* ------------------------------------------------------------------ */
 /* Start and restart                                                   */
 /* ------------------------------------------------------------------ */
 
@@ -335,10 +404,34 @@ static pid_t start(int i)
 
 /* How a child ended. */
 typedef struct death {
-    const char *why;               /* "killed", "exited", "hang" */
-    int         code;              /* signal or exit status      */
-    uint64_t    t_ns;
+    vigil_restart_cause_t cause;   /* KILLED, EXITED or HANG */
+    int                   code;    /* signal or exit status  */
+    uint64_t              t_ns;
 } death_t;
+
+static const char *const cause_name[] = {
+    [VIGIL_CAUSE_KILLED] = "killed",
+    [VIGIL_CAUSE_EXITED] = "exited",
+    [VIGIL_CAUSE_HANG]   = "hang",
+};
+
+/* Tells telemetry that the child is back as pid, or given up (pid 0). */
+static void event_post(const char *name, const death_t *d, pid_t pid, unsigned restarts)
+{
+    note_t n = { .event = {
+        .type  = VIGIL_MSG_EVENT_RESTART,
+        .cause = (uint8_t)(pid ? d->cause : VIGIL_CAUSE_FAILED),
+        .t_ns  = d->t_ns,
+        .count = restarts,
+        .pid   = (uint32_t)pid,
+    } };
+    if (pid) {
+        n.event.detail     = d->cause == VIGIL_CAUSE_HANG ? 0 : d->code;
+        n.event.restart_us = (uint32_t)((now_ns() - d->t_ns) / 1000u);
+    }
+    strncpy(n.event.proc, name, sizeof n.event.proc - 1);
+    outbox_put(&g_events, &n);
+}
 
 /* Waits until child i, running as pid, is dead. */
 static death_t wait_death(int i, pid_t pid)
@@ -359,8 +452,9 @@ static death_t wait_death(int i, pid_t pid)
     watches[i].running = 0;
     pthread_mutex_unlock(&g_lock);
 
-    d.why  = hung ? "hang" : WIFSIGNALED(status) ? "killed" : "exited";
-    d.code = WIFSIGNALED(status) ? WTERMSIG(status) : WEXITSTATUS(status);
+    d.cause = hung ? VIGIL_CAUSE_HANG
+            : WIFSIGNALED(status) ? VIGIL_CAUSE_KILLED : VIGIL_CAUSE_EXITED;
+    d.code  = WIFSIGNALED(status) ? WTERMSIG(status) : WEXITSTATUS(status);
     return d;
 }
 
@@ -380,22 +474,24 @@ static void *supervisor_thread(void *arg)
     fflush(stdout);
 
     for (;;) {
-        death_t d = { "not started", 0, now_ns() };
+        /* A spawn that fails (missing binary) costs budget like a death;
+         * 127 is what a shell would say. */
+        death_t d = { VIGIL_CAUSE_EXITED, 127, now_ns() };
         if (pid != -1)
             d = wait_death(i, pid);
 
-        /* A spawn that fails (missing binary) costs budget like a death. */
         do {
             uint64_t delay = budget_death(&budget, started, now_ns());
             if (delay == BUDGET_FAILED) {
                 printf("guardian: %s FAILED: %s (%d) after %u restarts, giving up\n",
-                       name, d.why, d.code, restarts);
+                       name, cause_name[d.cause], d.code, restarts);
                 fflush(stdout);
+                event_post(name, &d, 0, restarts);
                 return NULL;
             }
             if (delay) {
                 printf("guardian: %s %s (%d), over its restart budget: next try in %u ms\n",
-                       name, d.why, d.code, (unsigned)(delay / 1000000u));
+                       name, cause_name[d.cause], d.code, (unsigned)(delay / 1000000u));
                 fflush(stdout);
                 struct timespec ts = { (time_t)(delay / 1000000000u),
                                        (long)(delay % 1000000000u) };
@@ -405,8 +501,9 @@ static void *supervisor_thread(void *arg)
             pid = start(i);
         } while (pid == -1);
 
+        event_post(name, &d, pid, ++restarts);
         printf("guardian: %s %s (%d) -> restarted pid=%d in %.3f ms [restarts=%u]\n",
-               name, d.why, d.code, (int)pid, ms_since(d.t_ns), ++restarts);
+               name, cause_name[d.cause], d.code, (int)pid, ms_since(d.t_ns), restarts);
         fflush(stdout);
     }
 }
@@ -442,7 +539,11 @@ int main(int argc, char **argv)
     printf("guardian: restart budget %u in 10 s\n", g_restart_limit);
     watch_start();                 /* before the processes that connect to it */
 
-    pthread_t tid[NCHILDREN];
+    pthread_t tid[NCHILDREN], events;
+    rc = pthread_create(&events, NULL, event_thread, NULL);
+    if (rc != 0)
+        fprintf(stderr, "guardian: no event thread (%s), the dashboard will not show the "
+                "restarts\n", strerror(rc));
     for (int i = 0; i < NCHILDREN; i++) {
         rc = pthread_create(&tid[i], NULL, supervisor_thread, (void *)(intptr_t)i);
         if (rc != 0) {

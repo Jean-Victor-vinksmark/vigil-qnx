@@ -138,7 +138,7 @@ The first `core` line after `hello` carries the last 2 s of ECG. A client that w
 | `count` | Restarts of this process since boot |
 | `pid` | New pid, `null` for `failed` |
 
-A restart of `telemetry` itself cannot be streamed while it is down: `guardian`'s event is dropped (§3.5), and the dashboard sees the TCP link drop and come back.
+A restart of `telemetry` itself is usually not seen here: the event reaches the new `telemetry` before any client has reconnected. The dashboard sees the TCP link drop and come back.
 
 **`anomaly`**
 
@@ -200,7 +200,9 @@ Why it is safe for the sender:
 - **`MsgSend()` never blocks more than 1 ms** (1.3 to 1.7 ms measured with the timer granularity). If `telemetry` is dead or hung (`SIGSTOP`), the event is dropped. Events are best effort: no patient-side decision depends on them.
 - **This depends on the server's channel.** The channel that `name_attach()` creates by itself has `_NTO_CHF_UNBLOCK`: when a client's timeout expires, the kernel only asks the server, with a pulse, to let the client go. A frozen server never reads the pulse, and the client stays `REPLY`-blocked as long as the freeze lasts, whatever its `TimerTimeout()`. So `telemetry` creates its own channel without the flag and hands it to `name_attach()` (`event_channel()` in `src/telemetry/main.c`).
 - **`name_open()` is not bounded**: it waits for a frozen `telemetry`. Keep the connection open after a timeout, and in a process that must never wait (`guardian`), do all this in a helper thread, as `anomaly` does in `event_thread()`.
-- **Reply first.** The receive thread of `telemetry` copies the message into a queue, `MsgReply()`s and goes back to `MsgReceive()`; the main loop formats the JSON. A QNX server thread runs at its client's priority until its next `MsgReceive()` (`guardian`: 60, above the critical loop), so the work done at that priority is a copy of under 64 bytes.
+- **Reply first.** The receive thread of `telemetry` copies the message into a queue, `MsgReply()`s and goes back to `MsgReceive()`; the main loop formats the JSON. A QNX server thread runs at its client's priority until its next `MsgReceive()` (`guardian`: 49, just below the critical loop), so the work done at that priority is a copy of under 64 bytes.
+
+**`guardian`'s side** (`event_thread()` in `src/guardian/main.c`, #15): the threads that restart processes drop the event in a queue and go on, and one thread at priority 49 sends it. If `telemetry` died since the last event, that thread reconnects (it tries for 1 s) and sends, so the restart right after a `chaos.sh kill telemetry` is not lost. After a timeout it drops the event, as required above.
 
 To try it on the target: `./event-send restart sensor-rm killed 9 420 3`, or `./event-send anomaly afib 81 118` (`tools/event-send.c`).
 
