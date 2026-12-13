@@ -79,13 +79,22 @@ The 4 ms grid is anchored on the first wake-up, not on the time the timer was ar
 |---|---|---|
 | `sensor-rm` killed | `devctl()` fails at once. The loop hands the dead fd to the link thread (an atomic store and a `MsgSendPulse()`, which is asynchronous) and carries on. | a few µs |
 | `sensor-rm` late, but still reading its messages | `devctl()` returns `ETIMEDOUT` after 1 ms thanks to `TimerTimeout()`. Same hand-over. | 1 ms once, well inside the 4 ms period |
-| `sensor-rm` frozen (`SIGSTOP`) | **Known limit:** the loop stays blocked in `devctl()` until the driver resumes or dies. | the whole freeze: 381 missed ticks for 1.5 s |
+| `sensor-rm` frozen (`SIGSTOP`) | **Known limit:** the loop can stay blocked in `devctl()` until the driver resumes or dies. `guardian` kills it after 300 ms without a heartbeat. | about 60 to 70 missed ticks, in 4 freezes out of 8 (none in the others) |
 | No sensor (gap) | The last valid sample is held, so nothing downstream sees a fake zero. Each tick counts one `lost`. | none |
 | `sensor-rm` back | The link thread, which retries `open()` every 1 ms, publishes the new fd. The next tick uses it. | none |
 
 `open()` and `close()` stay out of the loop on purpose: they go through the path manager and through the driver itself, so they can block (for example `close()` on a hung driver). In the link thread, that blocking is harmless.
 
 **Why a frozen driver still blocks the loop** (measured on QNX 8.0 while testing `telemetry`, #75). The channel of a resource manager has the `_NTO_CHF_UNBLOCK` flag. When our timeout expires, the kernel does not free us: it sends the driver a pulse asking it to let us go, and a frozen driver never reads it. `telemetry` avoids this by creating its channel without the flag, but the QNX documentation of `dispatch_create_channel()` says a resource manager's channel should have it. The clean fix is on our side: read the sensor in a helper thread, so the loop only picks up the latest sample. Killing the driver (`chaos.sh kill`, `storm`) is not affected.
+
+Measured on QNX 8.0 on 13 Dec 2026, eight freezes of 1.5 s in a row each time:
+
+| | Freezes that blocked the loop | Missed ticks for each of them |
+|---|---|---|
+| Without hang detection | 5 of 8 | about 378: the whole freeze |
+| With `guardian`'s hang detection (#12) | 4 of 8 | 57 to 68: until `guardian` kills the driver |
+
+In the other freezes `devctl()` did time out: `missed` did not move and the ticks were counted in `lost`. Probably the request had not been received yet: the kernel frees a `SEND`-blocked client by itself, the flag only matters once the client is `REPLY`-blocked.
 
 Expected result of `chaos.sh kill sensor-rm` and `chaos.sh storm 50`: `missed=0`, and `lost` grows by a few samples per kill (guardian's restart time plus up to 1 ms of retry).
 
@@ -292,4 +301,4 @@ cd /tmp && ./guardian -r 100 /tmp &     # -r 100: allow the kill storm
 
 Watch the `vitals-core:` lines: `missed` must stay at 0, `lost` must grow by only a few samples per kill, and `worst_jitter` must stay in the same range as at rest.
 
-To test the hung-driver path: `kill -STOP <pid of sensor-rm>`, wait 2 s, `kill -CONT <pid>`. Today `missed` grows by about 250 per second of freeze (known limit, §5). Once the loop reads the sensor from a helper thread, it must stay at 0.
+To test the hung-driver path: `./chaos.sh hang sensor-rm`, several times. `guardian` restarts the driver after 300 ms; today `missed` can grow by up to about 70 each time (known limit, §5). Once the loop reads the sensor from a helper thread, it must stay at 0.
