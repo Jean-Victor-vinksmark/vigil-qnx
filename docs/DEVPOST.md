@@ -16,7 +16,7 @@
 
 In an intensive care unit, one box runs two very different kinds of software. Life-critical code samples the ECG and raises alarms, and it has to run on time, every time. Next to it, a growing pile of "nice-to-have" code handles the UI, networking, logging and now AI. On a monolithic system, a crash or a CPU hog in the nice-to-have part can delay the critical part. A missed alarm can cost a life. And software does fail: in the United States, software problems cause about 20 medical device recalls a month ([IEEE Spectrum](https://spectrum.ieee.org/medical-device-recalls)). In 2021, a bedside patient monitor was corrected because a software error could make it reboot at random; after three reboots in 10 minutes it stopped and had to be set up again by hand ([FDA recall record](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRES/res.cfm?id=185487)). When the whole monitor is one unit of failure, one bug means seconds or minutes without monitoring.
 
-We wanted to show, live and with numbers instead of slides, how a microkernel changes that: in Vigil the unit of failure is one process, restarted in under a millisecond while the heart loop keeps its deadlines. Teams building monitors, infusion pumps or ventilators keep adding non-critical software next to the critical path; Vigil is a reference architecture they can run, break and measure.
+We wanted to show, live and with numbers instead of slides, how a microkernel changes that: in Vigil the unit of failure is one process, restarted within a few milliseconds of a crash while the heart loop keeps its deadlines. Teams building monitors, infusion pumps or ventilators keep adding non-critical software next to the critical path; Vigil is a reference architecture they can run, break and measure.
 
 ## What it does
 
@@ -55,7 +55,7 @@ All the logic that does not need QNX (signal generation, detection, alarms, jitt
 - **A timeout that does not time out.** By freezing processes with `SIGSTOP`, we found that `TimerTimeout()` does not free a client if the server's channel has `_NTO_CHF_UNBLOCK`: the kernel asks the server to let go, and a frozen server never answers. `telemetry` now uses its own channel without the flag. A frozen (not killed) `sensor-rm` still blocks the loop: it is a known limit, and reading the sensor from a helper thread is the next step.
 - **Measuring honestly.** Jitter, missed deadlines and restart times come from the target itself (`core-probe`, the loop's own histogram), not from estimates.
 - **AI that is useful but harmless.** It had to read the sensor without slowing it and report without depending on `telemetry`. When we make it crash or spin on every CPU, it must leave no trace on the critical path.
-- **A virtual machine that lies about time.** Our first isolation runs counted hundreds of missed deadlines per second with nothing running. We wrote a small probe to log every timer tick and found that the host sometimes delivers the VM's timer late: the QNX timer's phase shifts by several milliseconds without reporting any overrun, and our loop waited 50 periods before trusting the new phase, counting every tick in between as missed. Resyncing after one period (and restarting the grid after a missed tick) brought `missed` back to 0, and we document the remaining VM spikes instead of hiding them.
+- **A virtual machine that lies about time.** Our first isolation runs counted hundreds of missed deadlines per second with nothing running. We wrote a small probe to log every timer tick and found that the host sometimes delivers the VM's timer late: the QNX timer's phase shifts by several milliseconds without reporting any overrun, and our loop waited 50 periods before trusting the new phase, counting every tick in between as missed. Resyncing after one period (and restarting the grid after a missed tick) means only the ticks really skipped are counted, instead of hundreds, and we document the remaining VM spikes instead of hiding them.
 - **A CPU hog that hogged nothing.** Our first "flood the CPU" was a shell loop: it kept one CPU busy out of four, which proved little. We rewrote the hog in C, with a configurable real-time priority and one hog per CPU, so the demo stresses the scheduler for real.
 
 ## Accomplishments that we're proud of
@@ -75,7 +75,7 @@ All the logic that does not need QNX (signal generation, detection, alarms, jitt
 ## What's next for Vigil
 
 - A real sensor on the Raspberry Pi 5 (MAX30102 over I2C) instead of the synthetic one.
-- CPU budget isolation (adaptive partitioning) to guarantee the critical loop a share of the CPU, even against higher-priority faults.
+- A CPU budget for the sensor driver (`SCHED_SPORADIC`), so that a driver bug spinning above the critical loop cannot starve it.
 - Training the model on annotated real recordings (for example PhysioNet AFDB).
 - Reading the sensor from a helper thread, so that a frozen (not only a killed) driver can never block the loop.
 - Measurements on real hardware, and System Profiler traces that show the preemption during the chaos demo.
