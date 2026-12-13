@@ -138,7 +138,8 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 | `src/vitals-core/timing.h` | `tt_wake`, `tt_done` | deadline bookkeeping fed by `timer_getoverrun()`: jitter, `missed`, resync after a timer step (host-tested) |
 | `src/anomaly/main.c` | `source_read`, `event_thread` | its own `devctl` connection; `name_open("vigil/telemetry")` + `TimerTimeout` + `MsgSend` |
 | `src/telemetry/main.c` | `event_channel`, `event_thread` | `vigil/telemetry` on its own channel without `_NTO_CHF_UNBLOCK`: a sender's `TimerTimeout` works even if the server is frozen |
-| `src/guardian/main.c` | `main`, `start` | `posix_spawn`, `waitpid`, restart timing |
+| `src/guardian/main.c` | `start`, `supervisor_thread` | `posix_spawn` with the policy and priority of each process, `waitpid`, restart timing |
+| `src/guardian/main.c` | `hb_open`, `hb_receive`, `watch_thread` | heartbeat pulses on `vigil/guardian`, a channel with `_NTO_CHF_FIXED_PRIORITY`; `TimerTimeout` on `MsgReceive` |
 
 ## Tools and third-party software
 

@@ -1,18 +1,21 @@
 /*
  * guardian — supervisor that keeps the system alive.
  *
- * Spawns every Vigil process and restarts the ones that stop working,
- * logging how long each restart took. Two ways to notice:
+ * Spawns every Vigil process at its priority (docs/PRIORITIES.md) and
+ * restarts the ones that stop working, logging how long each restart took.
+ * Two ways to notice:
  *
- *   - main thread: waitpid() sees a process that died, at once;
+ *   - supervisor threads, one per process: waitpid() sees a process that
+ *     died, at once;
  *   - watch thread: each process sends a heartbeat every 100 ms
  *     (include/vigil/heartbeat.h). Silent for 300 ms = hung (infinite loop,
- *     SIGSTOP...): kill -9, and the main thread restarts it like any other
+ *     SIGSTOP...): kill -9, and its supervisor restarts it like any other
  *     dead process, with the cause "hang". watch.h decides when a silence
  *     has an innocent cause.
  *
- * A third thread, the canary, does nothing but run at low priority. When
- * it stops running, the CPU is taken by something more important and the
+ * They run at SCHED_FIFO 60, above everything they may have to kill. The
+ * last thread, the canary, does nothing but run at low priority. When it
+ * stops running, the CPU is taken by something more important and the
  * silence of the non-critical processes proves nothing.
  *
  * TODO (team): restart budget / escalation, slog2 logging, report to
@@ -26,6 +29,7 @@
  */
 #include <errno.h>
 #include <pthread.h>
+#include <sched.h>
 #include <signal.h>
 #include <spawn.h>
 #include <stdatomic.h>
@@ -51,22 +55,31 @@ extern char **environ;
 #define CANARY_NS      WATCH_MS(50)
 #define STARVED_NS     WATCH_MS(150)
 
+/* docs/PRIORITIES.md. SCHED_OTHER has real priorities on QNX only. */
+#define GUARDIAN_PRIORITY  60
+#ifdef __QNX__
+#define LOW_PRIORITY       10
+#else
+#define LOW_PRIORITY       0
+#endif
+
 typedef struct child {
     const char *name;
-    pid_t       pid;
-    unsigned    restarts;
+    int         policy, priority;
+    pid_t       pid;         /* -1: not running */
     int         hung;        /* killed by the watch thread: cause "hang" */
 } child_t;
 
 /* Start order matters: the sensor must exist before the core opens it. */
 enum { SENSOR_RM, VITALS_CORE, ANOMALY, TELEMETRY, NCHILDREN };
 
-/* Shared by the main and watch threads, under g_lock. */
+/* pid, hung and the watches: shared by the supervisor and watch threads,
+ * under g_lock. */
 static child_t children[NCHILDREN] = {
-    [SENSOR_RM]   = { "sensor-rm",   -1, 0, 0 },
-    [VITALS_CORE] = { "vitals-core", -1, 0, 0 },
-    [ANOMALY]     = { "anomaly",     -1, 0, 0 },
-    [TELEMETRY]   = { "telemetry",   -1, 0, 0 },
+    [SENSOR_RM]   = { "sensor-rm",   SCHED_FIFO,  52,           -1, 0 },
+    [VITALS_CORE] = { "vitals-core", SCHED_FIFO,  50,           -1, 0 },
+    [ANOMALY]     = { "anomaly",     SCHED_OTHER, LOW_PRIORITY, -1, 0 },
+    [TELEMETRY]   = { "telemetry",   SCHED_FIFO,  30,           -1, 0 },
 };
 static watch_t watches[NCHILDREN] = {
     [SENSOR_RM]   = { .waits_on = -1,          .critical = 1 },
@@ -77,6 +90,7 @@ static watch_t watches[NCHILDREN] = {
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static const char      *bin_dir = ".";
+static int              g_realtime;         /* we may set priorities */
 static uint64_t         g_hang_ns = WATCH_MS(VIGIL_HB_TIMEOUT_MS);   /* 0: off */
 static _Atomic uint64_t g_canary_ns;        /* last time the canary ran */
 
@@ -183,6 +197,8 @@ static pid_t hb_receive(int fd)
 static void *canary_thread(void *arg)
 {
     (void)arg;
+    struct sched_param sp = { .sched_priority = LOW_PRIORITY };
+    pthread_setschedparam(pthread_self(), SCHED_OTHER, &sp);
     const struct timespec period = { 0, (long)CANARY_NS };
     for (;;) {
         atomic_store(&g_canary_ns, now_ns());
@@ -192,7 +208,7 @@ static void *canary_thread(void *arg)
 }
 
 /* Receives the heartbeats and kills the processes that stopped sending
- * them. The main thread sees the death and does the rest. */
+ * them. Their supervisor sees the death and does the rest. */
 static void *watch_thread(void *arg)
 {
     int ch = (int)(intptr_t)arg;
@@ -265,24 +281,88 @@ static void watch_start(void)
 /* Start and restart                                                   */
 /* ------------------------------------------------------------------ */
 
-/* Under g_lock: the watch thread must never see a pid without its watch. */
-static int start(int i)
+/*
+ * Spawns child i with its own policy and priority. Returns its pid, or -1.
+ *
+ * QNX: posix_spawn() returns once the child has initialised, and the child
+ * initialises at *its* priority. Restarting anomaly (10) under a CPU hog
+ * (20) therefore blocks the caller until the hog stops. That is why each
+ * child has its own supervisor thread, and why g_lock is not held here:
+ * a starved anomaly must not delay the restart of sensor-rm.
+ */
+static pid_t start(int i)
 {
     child_t *c = &children[i];
     char path[512];
     snprintf(path, sizeof path, "%s/%s", bin_dir, c->name);
     char *argv[] = { path, NULL };
+    pid_t pid;
 
-    c->hung = 0;
-    watches[i].running = 0;
-    int rc = posix_spawn(&c->pid, path, NULL, NULL, argv, environ);
+    posix_spawnattr_t attr;
+    struct sched_param sp = { .sched_priority = c->priority };
+    posix_spawnattr_init(&attr);
+    posix_spawnattr_setschedpolicy(&attr, c->policy);
+    posix_spawnattr_setschedparam(&attr, &sp);
+    posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSCHEDULER);
+    int rc = posix_spawn(&pid, path, NULL, g_realtime ? &attr : NULL, argv, environ);
+    posix_spawnattr_destroy(&attr);
+    if (rc == EPERM || rc == EINVAL) {
+        /* Better a process at the wrong priority than no process: each one
+         * also sets its own first thing in main(). */
+        fprintf(stderr, "guardian: cannot give %s priority %d (%s)\n", c->name,
+                c->priority, strerror(rc));
+        rc = posix_spawn(&pid, path, NULL, NULL, argv, environ);
+    }
     if (rc != 0) {
         fprintf(stderr, "guardian: cannot spawn %s: %s\n", path, strerror(rc));
-        c->pid = -1;
         return -1;
     }
+
+    /* The watch thread must never see a pid without its watch. */
+    pthread_mutex_lock(&g_lock);
+    c->pid  = pid;
+    c->hung = 0;
     watch_spawned(&watches[i], now_ns());
-    return 0;
+    pthread_mutex_unlock(&g_lock);
+    return pid;
+}
+
+/* One thread per child: start it, wait for its death, start it again. */
+static void *supervisor_thread(void *arg)
+{
+    int i = (int)(intptr_t)arg;
+    child_t *c = &children[i];
+    unsigned restarts = 0;
+
+    pid_t pid = start(i);
+    if (pid != -1)
+        printf("guardian: started %-12s pid=%d\n", c->name, (int)pid);
+    fflush(stdout);
+
+    while (pid != -1) {
+        int status;
+        if (waitpid(pid, &status, 0) == -1) {
+            if (errno == EINTR)
+                continue;
+            perror("guardian: waitpid");
+            break;
+        }
+        uint64_t t0 = now_ns();
+
+        pthread_mutex_lock(&g_lock);
+        int hung = c->hung;
+        c->pid = -1;
+        watches[i].running = 0;
+        pthread_mutex_unlock(&g_lock);
+
+        const char *why = hung ? "hang" : WIFSIGNALED(status) ? "killed" : "exited";
+        int code = WIFSIGNALED(status) ? WTERMSIG(status) : WEXITSTATUS(status);
+        if ((pid = start(i)) != -1)
+            printf("guardian: %s %s (%d) -> restarted pid=%d in %.3f ms [restarts=%u]\n",
+                   c->name, why, code, (int)pid, ms_since(t0), ++restarts);
+        fflush(stdout);
+    }
+    return NULL;
 }
 
 int main(int argc, char **argv)
@@ -300,56 +380,27 @@ int main(int argc, char **argv)
     if (optind < argc)
         bin_dir = argv[optind];
 
+    /* Before any thread: they inherit it. */
+    struct sched_param sp = { .sched_priority = GUARDIAN_PRIORITY };
+    int rc = pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
+    g_realtime = rc == 0;
+    if (rc != 0)
+        fprintf(stderr, "guardian: cannot set SCHED_FIFO %d (%s), everything runs at the "
+                "default priority\n", GUARDIAN_PRIORITY, strerror(rc));
+
     watch_start();                 /* before the processes that connect to it */
 
+    pthread_t tid[NCHILDREN];
     for (int i = 0; i < NCHILDREN; i++) {
-        pthread_mutex_lock(&g_lock);
-        int ok = start(i) == 0;
-        pid_t pid = children[i].pid;
-        pthread_mutex_unlock(&g_lock);
-        if (ok)
-            printf("guardian: started %-12s pid=%d\n", children[i].name, (int)pid);
-        fflush(stdout);
-        usleep(100000);
-    }
-
-    for (;;) {
-        int status;
-        pid_t dead = waitpid(-1, &status, 0);
-        if (dead == -1) {
-            if (errno == EINTR)
-                continue;
-            if (errno == ECHILD) {
-                sleep(1);
-                continue;
-            }
-            perror("waitpid");
+        rc = pthread_create(&tid[i], NULL, supervisor_thread, (void *)(intptr_t)i);
+        if (rc != 0) {
+            fprintf(stderr, "guardian: no thread for %s (%s)\n", children[i].name, strerror(rc));
             return EXIT_FAILURE;
         }
-
-        uint64_t t0 = now_ns();
-        for (int i = 0; i < NCHILDREN; i++) {
-            child_t *c = &children[i];
-            pthread_mutex_lock(&g_lock);
-            if (c->pid != dead) {
-                pthread_mutex_unlock(&g_lock);
-                continue;
-            }
-            const char *why = c->hung ? "hang" : WIFSIGNALED(status) ? "killed" : "exited";
-            int code = WIFSIGNALED(status) ? WTERMSIG(status) : WEXITSTATUS(status);
-            int ok = start(i) == 0;
-            if (ok)
-                c->restarts++;
-            pid_t pid = c->pid;
-            unsigned restarts = c->restarts;
-            pthread_mutex_unlock(&g_lock);
-
-            if (ok)
-                printf("guardian: %s %s (%d) -> restarted pid=%d in %.3f ms "
-                       "[restarts=%u]\n", c->name, why, code, (int)pid,
-                       ms_since(t0), restarts);
-            fflush(stdout);
-            break;
-        }
+        usleep(100000);
     }
+    for (int i = 0; i < NCHILDREN; i++)
+        pthread_join(tid[i], NULL);
+    fprintf(stderr, "guardian: nothing left to supervise\n");
+    return EXIT_FAILURE;
 }

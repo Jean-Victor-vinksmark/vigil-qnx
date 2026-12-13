@@ -63,9 +63,38 @@ wait_log() {
 expect() { if wait_log "$2" "$3"; then ok "$1"; else ko "$1 (no line '$2')"; fi; }
 refuse() { if grep -q "$2" "$LOG"; then ko "$1"; else ok "$1"; fi; }
 
-# --- heartbeats (#12)
+# check_prios <when>: every process has the priority of docs/PRIORITIES.md.
+# fake.c never sets its own, so it can only come from guardian.
+check_prios() {
+    got=
+    for p in $PROCS; do
+        # fields 41 and 40 of /proc/<pid>/stat: policy (1 = FIFO), priority
+        got="$got $(awk '{ print $41 ":" $40 }' "/proc/$(pid_of "$p")/stat")"
+    done
+    if [ "$got" = " 1:52 1:50 0:0 1:30" ]; then
+        ok "priorities $1: 52f 50f other 30f"
+    else
+        ko "priorities $1:$got"
+    fi
+}
+
 start_guardian
 expect "everything starts" "started telemetry" 20
+
+# --- priorities (#13): needs CAP_SYS_NICE
+if grep -q "cannot set SCHED_FIFO" "$LOG"; then
+    ok "SCHED_FIFO refused: one warning, and guardian carries on"
+else
+    check_prios "at start"
+    for p in $PROCS; do kill -KILL "$(pid_of "$p")"; done
+    for p in $PROCS; do wait_log "$p killed (9) -> restarted" 10; done
+    check_prios "after a restart"
+    stop_guardian
+    start_guardian
+    wait_log "started telemetry" 20
+fi
+
+# --- heartbeats (#12)
 sleep 2
 refuse "no false positive in 2 s" "hung\|restarted"
 
