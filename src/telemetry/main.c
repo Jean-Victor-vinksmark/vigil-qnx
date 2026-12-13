@@ -15,8 +15,9 @@
  *   - event thread: the "vigil/telemetry" server. Copies, replies, done.
  *
  * telemetry is not critical: it can be killed at any time. Nobody waits
- * for it, and a client that connects first gets the last 2 s of ECG, so a
- * restart of telemetry leaves no hole in the trace on the dashboard.
+ * for it, and a client that connects first gets the last restarts and the
+ * last 2 s of ECG, so a restart of telemetry shows on the dashboard and
+ * leaves no hole in the trace.
  *
  * Usage: telemetry [-v]      -v: also print every line on the console
  *
@@ -40,6 +41,7 @@
 #include "vigil/heartbeat.h"
 #include "evqueue.h"
 #include "json.h"
+#include "recent.h"
 #include "stream.h"
 
 /* Above the demo's CPU hog (20), so the dashboard stays live while the CPU
@@ -60,6 +62,8 @@ static int       g_verbose;
  * client that connects later needs it to know the current rhythm. */
 static char   g_anomaly[512];
 static size_t g_anomaly_len;
+
+static recent_t g_restarts;                /* same for the last restarts */
 
 static uint64_t g_last_tick;               /* newest ECG tick streamed */
 static int      g_have_hist;               /* a previous histogram to compare with */
@@ -273,6 +277,7 @@ static void stream_events(char *line)
     event_t ev;
     while (evq_pop(&g_events, &ev)) {
         if (ev.type == VIGIL_MSG_EVENT_RESTART) {
+            recent_add(&g_restarts, &ev.restart);
             emit(line, json_restart(line, JSON_LINE_MAX, &ev.restart));
         } else {
             g_anomaly_len = json_anomaly(g_anomaly, sizeof g_anomaly, &ev.anomaly);
@@ -292,6 +297,9 @@ static void welcome(char *line, int core_up)
         stream_send(&g_stream, c, line, json_hello(line, JSON_LINE_MAX, t));
         stream_send(&g_stream, c, line, json_link(line, JSON_LINE_MAX, t, core_up));
         stream_send(&g_stream, c, g_anomaly, g_anomaly_len);
+        for (unsigned i = 0; i < g_restarts.count; i++)
+            stream_send(&g_stream, c, line,
+                        json_restart(line, JSON_LINE_MAX, recent_get(&g_restarts, i)));
         send_backlog(c, line);
     }
 }

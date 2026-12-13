@@ -66,7 +66,7 @@ Common rules:
 
 | `type` | When | Comes from |
 |---|---|---|
-| `hello` | Once, right after a client connects. `link`, the last `anomaly` and one `core` line with the last 2 s of ECG follow. | `telemetry` |
+| `hello` | Once, right after a client connects. `link`, the last `anomaly`, the last `restart` lines and one `core` line with the last 2 s of ECG follow. | `telemetry` |
 | `core` | 20 Hz | `vitals-core` (`GET_STATE`, §3.2) |
 | `link` | When `telemetry` loses or finds `vigil/core` again | `telemetry` |
 | `restart` | Each restart, or when `guardian` gives up | `guardian` (§3.5) |
@@ -138,7 +138,7 @@ The first `core` line after `hello` carries the last 2 s of ECG. A client that w
 | `count` | Restarts of this process since boot |
 | `pid` | New pid, `null` for `failed` |
 
-A restart of `telemetry` itself is usually not seen here: the event reaches the new `telemetry` before any client has reconnected. The dashboard sees the TCP link drop and come back.
+A client that connects gets the last restarts again (up to 32), right after `hello`, `link` and `anomaly`. This is how a restart of `telemetry` itself is seen: its event reaches the new `telemetry` before any client has reconnected. A client may therefore receive the same line twice: **skip the ones you already have**.
 
 **`anomaly`**
 
