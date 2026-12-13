@@ -116,6 +116,8 @@
                              && e.count === m.count && e.t === m.t;
             if (same(this.last.get(m.proc)) || this.events.some(same))
                 return false;
+            if (m.proc === 'telemetry' && m.cause !== 'stream')
+                this.forgetStreamLost(m);
             this.events.push(m);
             this.events.sort((a, b) => a.t - b.t);
             const newest = this.events[this.events.length - 1].t;
@@ -128,13 +130,22 @@
         }
 
         /*
-         * The stream came back after s seconds. guardian cannot tell us about
-         * a restart of telemetry (its event is lost with it), but the page
-         * sees the link drop. It is not proof of a restart, so it gets its
-         * own cause and does not touch the restart count.
+         * The stream came back after s seconds. If telemetry restarted,
+         * guardian says so and its line replaces this one, whichever comes
+         * first. Otherwise (network, bridge) it is not proof of a restart:
+         * it gets its own cause and does not touch the restart count.
          */
         streamLost(t, s) {
-            this.add({ t, proc: 'telemetry', cause: 'stream', detail: 0, ms: s * 1000, count: null });
+            const lost = { t, proc: 'telemetry', cause: 'stream', detail: 0, ms: s * 1000, count: null };
+            if (!this.events.some((e) => e.proc === 'telemetry' && explains(e, lost)))
+                this.add(lost);
+        }
+
+        /* Removes the lost streams that restart m explains. */
+        forgetStreamLost(m) {
+            this.events = this.events.filter((e) => !explains(m, e));
+            if (this.last.has(m.proc) && explains(m, this.last.get(m.proc)))
+                this.last.delete(m.proc);
         }
 
         /* One row per process. at = position on the axis, 0 (old) to 1 (now). */
@@ -159,6 +170,12 @@
                 };
             });
         }
+    }
+
+    /* Restart m is why the stream was lost. 1 s: the page estimates when. */
+    function explains(m, lost) {
+        return lost.cause === 'stream' && m.cause !== 'stream'
+            && m.t > lost.t - 1 && m.t < lost.t + lost.ms / 1000 + 1;
     }
 
     const api = { alarms, rhythm, cause, Timeline, WINDOW_S, PROCS };

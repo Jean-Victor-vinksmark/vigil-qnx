@@ -110,3 +110,24 @@ test('timeline: a lost stream is shown, not counted as a restart', () => {
     const r = row(tl, 100, 'telemetry');
     assert.deepEqual([r.count, r.cause, r.ms, r.marks[0].kind], [0, 'stream lost', '510 ms', 'stream']);
 });
+
+test('timeline: a restart of telemetry replaces the lost stream it explains, in any order', () => {
+    for (const restartFirst of [true, false]) {
+        const tl = new Timeline();
+        const steps = [() => tl.add(restart(99.9, 'telemetry', 1)), () => tl.streamLost(100, 0.51)];
+        (restartFirst ? steps : steps.reverse()).forEach((s) => s());
+        const r = row(tl, 101, 'telemetry');
+        assert.equal(r.count, 1);
+        assert.match(r.cause, /killed/);
+        assert.deepEqual(r.marks.map((m) => m.kind), ['restart']);
+    }
+});
+
+test('timeline: a lost stream that no restart explains stays', () => {
+    const tl = new Timeline();
+    tl.add(restart(50, 'telemetry', 1));
+    tl.streamLost(100, 0.51);
+    tl.add(restart(100.2, 'anomaly', 1));
+    tl.add(restart(110, 'telemetry', 2));
+    assert.deepEqual(row(tl, 111, 'telemetry').marks.map((m) => m.kind), ['restart', 'stream', 'restart']);
+});

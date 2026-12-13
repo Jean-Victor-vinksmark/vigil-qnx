@@ -187,9 +187,13 @@ function startBridge(opts) {
     }
 
     function keepRestart(msg, line) {
-        const all = [...restarts, { t: msg.t, proc: msg.proc, line }];
+        /* telemetry sends its last restarts again when we reconnect. */
+        if (restarts.some((r) => r.line === line))
+            return;
+        const all = [...restarts, { t: msg.t, proc: msg.proc, line }].sort((a, b) => a.t - b.t);
+        const newest = all[all.length - 1].t;
         const last = new Map(all.map((r) => [r.proc, r]));
-        restarts = all.filter((r) => r.t > msg.t - RESTARTS_S || last.get(r.proc) === r)
+        restarts = all.filter((r) => r.t > newest - RESTARTS_S || last.get(r.proc) === r)
                       .slice(-RESTARTS_MAX);
     }
 
