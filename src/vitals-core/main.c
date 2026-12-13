@@ -526,10 +526,10 @@ int main(void)
         }
         core_tick(&core, got);
 
-        /* Publish: one ECG value per tick (a gap is marked), then the
-         * snapshot. Neither can block. */
+        /* Publish: one ECG value per tick (a gap or a repeated sample is
+         * marked), then the snapshot. Neither can block. */
         seq++;
-        pub_push_ecg(&g_pub, seq, got ? got->ecg_uv : VIGIL_ECG_GAP);
+        pub_push_ecg(&g_pub, seq, core_ecg(&core));
         build_state(&st, seq, wake, &tt, &core, got != NULL);
         pub_write_state(&g_pub, &st);
 
