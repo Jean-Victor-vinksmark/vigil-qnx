@@ -34,8 +34,8 @@ from xml.sax.saxutils import escape
 
 # Validated categorical slots 1-2 (blue, orange) on a white surface; the
 # second series is also dashed, so identity never rests on colour alone.
-COLOURS = ["#257de0", "#f47230", "#00b894", "#f2a600"]
-DASHES = ["", "6 4", "2 3", "8 3 2 3"]
+COLOURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#7a3fb5"]
+DASHES = ["", "6 4", "2 3", "8 3 2 3", "12 3"]
 TEXT, TEXT2, GRID, SURFACE = "#191919", "#666666", "#e7e7e7", "#ffffff"
 
 
@@ -99,8 +99,17 @@ def fmt_us(v):
 
 
 def svg_chart(series, title, xmax):
-    W, H = 760, 420
-    ml, mr, mt, mb = 70, 20, 70, 60
+    W, ml, mr, mb = 760, 70, 20, 60
+    # legend above the plot: position of each entry, on as many rows as needed
+    legend, lx, row = [], ml, 0
+    for s in series:
+        width = 46 + 8 * len(s["name"])
+        if lx > ml and lx + width > W:
+            lx, row = ml, row + 1
+        legend.append((lx, 60 + 18 * row))
+        lx += width
+    mt = 70 + 18 * row
+    H = 350 + mt
     table_h = 26 + 22 * len(series)
     pw, ph = W - ml - mr, H - mt - mb
     total_h = H + table_h + 20
@@ -190,15 +199,13 @@ def svg_chart(series, title, xmax):
                        f'fill="{TEXT}">{escape(s["name"])}: {overflow} tick(s) beyond '
                        f'{xmax:g} µs</text>')
 
-    # legend, one row above the plot
-    lx = ml
     for i, s in enumerate(series):
+        lx, ly = legend[i]
         col, dash = COLOURS[i % len(COLOURS)], DASHES[i % len(DASHES)]
         dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
-        out.append(f'<line x1="{lx}" x2="{lx + 26}" y1="{mt - 10}" y2="{mt - 10}" stroke="{col}" '
+        out.append(f'<line x1="{lx}" x2="{lx + 26}" y1="{ly}" y2="{ly}" stroke="{col}" '
                    f'stroke-width="3"{dash_attr}/>')
-        out.append(f'<text x="{lx + 32}" y="{mt - 6}" fill="{TEXT}">{escape(s["name"])}</text>')
-        lx += 46 + 8 * len(s["name"])
+        out.append(f'<text x="{lx + 32}" y="{ly + 4}" fill="{TEXT}">{escape(s["name"])}</text>')
 
     # table view: the numbers, colour-free
     ty = H + 6
