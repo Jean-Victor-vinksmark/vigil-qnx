@@ -435,7 +435,7 @@ worst_jitter=48 us missed=0
 worst_jitter=21 us missed=0       <- hog stopped
 ```
 
-The repo's `tools/chaos/chaos.sh hog` is a shell loop that calls `date` on every iteration, so it sleeps often and uses only one CPU. It did not disturb even the default-priority loop. Use `hog.c` for this experiment.
+This hog runs at the default priority on purpose. The repo also has a real-time one for the demo, [`tools/chaos/hog.c`](../tools/chaos/hog.c), started by `chaos.sh hog`: `SCHED_FIFO` at any priority up to 49, just below the loop.
 
 **Expected:** at the default priority, the hog shares the CPU with the loop, so jitter jumps and ticks can be missed. At FIFO 50, the kernel preempts the hog the moment the pulse arrives, and the jitter stays where it was.
 

@@ -2,11 +2,16 @@
 # chaos.sh — break things on purpose during the demo (run on the QNX target).
 #
 #   chaos.sh kill <process>   SIGKILL a process (guardian restarts it)
-#   chaos.sh hog [seconds]    burn CPU at high priority in a non-critical process
+#   chaos.sh hog [seconds] [priority]
+#                             burn every CPU in real time (default 10 s at 20;
+#                             49 = worst case, but it freezes the dashboard)
 #   chaos.sh storm [n]        kill the sensor driver n times in a row
 #
 # Watch vitals-core's "missed=" counter stay at 0 while this runs.
+# Needs the hog binary (make) in the same directory.
 set -eu
+
+DIR=$(dirname "$0")
 
 cmd=${1:-help}
 case "$cmd" in
@@ -16,11 +21,9 @@ kill)
     echo "chaos: killed $name"
     ;;
 hog)
-    secs=${2:-10}
-    echo "chaos: CPU hog for ${secs}s"
-    # TODO: replace with a dedicated C hog pinned to a priority just below vitals-core
-    end=$(( $(date +%s) + secs ))
-    while [ "$(date +%s)" -lt "$end" ]; do :; done
+    # 20 (docs/PRIORITIES.md): above the AI, below telemetry, so the
+    # dashboard shows that missed stays at 0 during the hog.
+    "$DIR/hog" -t "${2:-10}" -p "${3:-20}"
     ;;
 storm)
     n=${2:-10}
@@ -33,6 +36,6 @@ storm)
     echo "chaos: killed sensor-rm $n times"
     ;;
 *)
-    sed -n '2,8p' "$0"
+    sed -n '2,10p' "$0"
     ;;
 esac

@@ -19,7 +19,7 @@ Issue #43 (W1). This page fixes the priority of every thread in Vigil, explains 
 | client's | (inherited) | `vitals-core` server thread (`vigil/core`) | Runs at the priority of whoever asks (QNX priority inheritance). Clients above 49 are refused. |
 | 30 | FIFO | `telemetry` main loop | Above the demo CPU hog, so the dashboard stays live during the "flood the CPU" sequence. Still far below the loop. |
 | sender's | (inherited) | `telemetry` event thread (`vigil/telemetry`) | Runs at the priority of whoever sends (`guardian`: 49) until its next `MsgReceive()`: it only copies the event and replies. |
-| 20 | FIFO | CPU hog of `chaos.sh` (proposal for #17) | Above the AI, below telemetry: during the demo the AI slows down, the dashboard keeps updating, the heart loop does not notice. |
+| 20 | FIFO | CPU hog of `chaos.sh` (`tools/chaos/hog.c`, #17) | Above the AI, below telemetry: during the demo the AI stops, the dashboard keeps updating, the heart loop does not notice. The `hog` binary alone defaults to 49, the worst legal case, and refuses more. |
 | 10 | OTHER | `anomaly` (AI) | Non-critical by design. It can be starved or killed without consequence. |
 | 10 | OTHER | `guardian` canary thread | Must be starved exactly when `anomaly` is: that is how `guardian` tells a starved process from a hung one ([ARCHITECTURE](ARCHITECTURE.md) §3.4). |
 | the process's | (inherited) | Heartbeat thread of `sensor-rm`, `anomaly`, `telemetry` | Never more important than the process it speaks for. Its pulses go out at 50, so they do not drag `guardian`'s watch thread down. |

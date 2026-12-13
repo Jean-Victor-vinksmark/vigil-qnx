@@ -41,7 +41,7 @@ ssh -p 2222 root@127.0.0.1
 
 > Check the exact flags with `mkqnximage --help`, since they may differ between SDP updates. Update this file if they do.
 
-Copy the binaries over with `scp -O -P 2222 build/x86_64/* root@127.0.0.1:/tmp/`.
+Copy the binaries over with `scp -O -P 2222 build/x86_64/* tools/chaos/chaos.sh root@127.0.0.1:/tmp/`. `chaos.sh` needs the `hog` binary next to it.
 
 ## 4. Target option B: Raspberry Pi 5
 

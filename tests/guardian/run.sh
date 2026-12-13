@@ -1,7 +1,7 @@
 #!/bin/sh
 # run.sh — guardian against real processes, on Linux (called by `make test`).
 #
-#   run.sh <guardian binary> <fake binary> <work dir>
+#   run.sh <guardian binary> <fake binary> <hog binary> <work dir>
 #
 # The four supervised processes are copies of fake.c in the work dir. Each
 # check breaks one of them and reads guardian's log.
@@ -11,7 +11,8 @@ set -u
 
 GUARDIAN=$1
 FAKE=$2
-DIR=$3
+HOG=$3
+DIR=$4
 LOG=$DIR/guardian.log
 PROCS="sensor-rm vitals-core anomaly telemetry"
 fail=0
@@ -159,6 +160,33 @@ while [ "$i" -lt 50 ]; do
 done
 expect "-r 100: 50 kills in a row, 50 restarts" "sensor-rm .*restarts=50\]" 10
 refuse "-r 100: no wait, no FAILED" "over its restart budget\|FAILED"
+stop_guardian
+
+# --- CPU hog (#17)
+if "$HOG" -p 50 -t 1 2> /dev/null; then
+    ko "the hog accepted priority 50"
+else
+    ok "the hog refuses priority 50"
+fi
+
+# Needs SCHED_FIFO. On every CPU for 4 s: anomaly starves, and so does its
+# restart. Linux leaves 5 % of the time to the others, so this script goes on.
+start_guardian -r 100
+wait_log "started telemetry" 20
+if ! grep -q "cannot set SCHED_FIFO" "$LOG"; then
+    "$HOG" -p 20 -t 4 > /dev/null &
+    hog=$!
+    sleep 2
+    refuse "hog: the starved anomaly is not taken for hung" "hung"
+    kill -KILL "$(pid_of anomaly)"
+    kill -KILL "$(pid_of sensor-rm)"
+    expect "hog: sensor-rm restarted at once" "sensor-rm killed (9) -> restarted" 10
+    wait "$hog"
+    expect "hog: anomaly is back" "anomaly killed (9) -> restarted" 10
+    sleep 1
+    refuse "hog: nobody was blamed, during or after" "hung\|over its restart budget"
+    grep "restarted" "$LOG" | sed 's/^/      /'
+fi
 stop_guardian
 
 [ "$fail" -eq 0 ] && echo "run.sh: all checks passed"

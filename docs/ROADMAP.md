@@ -37,7 +37,7 @@ Chaque workstream a **un responsable**. Les autres membres peuvent aider, mais l
 - [x] Heartbeats par pulses → détection des process bloqués (ARCHITECTURE §3.4)
 - [x] Budget de redémarrages et escalade
 - [x] Logs via `slog2`
-- [ ] Hog CPU en C (priorité configurable) à la place de la boucle shell
+- [x] Hog CPU en C (priorité configurable) à la place de la boucle shell
 - [ ] Scénario `chaos.sh demo` qui enchaîne toutes les pannes pour la vidéo
 
 ### W4 : Telemetry et dashboard
