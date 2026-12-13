@@ -27,6 +27,9 @@ pid_of() {
     sed -n "s/^guardian: .*$1 .*pid=\([0-9][0-9]*\).*/\1/p" "$LOG" | tail -n 1
 }
 
+# event <proc> <the rest of the JSON line, a pattern>
+event() { echo "event {\"type\":\"restart\",\"t\":[0-9.]*,\"proc\":\"$1\",$2}\$"; }
+
 # guardian first, so that it does not restart the others.
 stop_guardian() {
     [ -n "$gpid" ] || return 0
@@ -100,10 +103,15 @@ refuse "no false positive in 2 s" "hung\|restarted"
 
 kill -KILL "$(pid_of sensor-rm)"
 expect "killed process restarted" "sensor-rm killed (9) -> restarted" 10
+expect "... and telemetry told (#15)" \
+       "$(event sensor-rm '"cause":"killed","detail":9,"ms":[0-9.]*,"count":1,"pid":[0-9]*')" 10
 
 kill -STOP "$(pid_of anomaly)"
 expect "stopped process found and restarted in 400 ms" \
        "anomaly hang (9) -> restarted.*restarts=1\]" 4
+
+expect "... and telemetry told" \
+       "$(event anomaly '"cause":"hang","detail":0,"ms":[0-9.]*,"count":1,"pid":[0-9]*')" 10
 
 sleep 0.5
 kill -USR2 "$(pid_of anomaly)"
@@ -127,6 +135,8 @@ start_guardian
 expect "a process that exits at once: waits get longer" \
        "anomaly exited (1), over its restart budget: next try in 800 ms" 50
 expect "... then it is FAILED" "anomaly FAILED: exited (1) after 11 restarts" 70
+expect "... and telemetry told" \
+       "$(event anomaly '"cause":"failed","detail":0,"ms":null,"count":11,"pid":null')" 10
 # fields 14 and 15 of /proc/<pid>/stat: CPU time since the start, in 10 ms
 used=$(awk '{ print ($14 + $15) * 10 }' "/proc/$gpid/stat")
 if [ "$used" -le 100 ]; then

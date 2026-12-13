@@ -45,6 +45,9 @@ $(OUT)/%: src/%/main.c $$(wildcard src/%/*.h) $(VIGIL_H) | $(OUT)
 
 host: $(addprefix build/host/,$(HOST_BINS))
 
+# On the host guardian prints the JSON line telemetry would stream.
+build/host/guardian: src/telemetry/json.h
+
 # Same loop, same per-tick work and histogram as vitals-core, on Linux.
 linux-compare: build/host/linux-compare
 build/host/linux-compare: tools/linux-compare/main.c $(wildcard src/vitals-core/*.h) \

@@ -174,7 +174,7 @@ typedef struct vigil_core_hist_reply {
  *
  * telemetry replies (MsgReply) as soon as it has copied the message, before
  * any formatting: with priority inheritance its receive thread briefly
- * runs at the sender's priority (guardian: 60), so that work stays tiny.
+ * runs at the sender's priority (guardian: 49), so that work stays tiny.
  */
 #define VIGIL_TELEMETRY_NAME   "vigil/telemetry"
 #define VIGIL_TELEMETRY_PORT   7070          /* TCP, JSON lines to the host */

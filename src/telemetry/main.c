@@ -217,7 +217,7 @@ static name_attach_t *event_channel(void)
 
 /*
  * The "vigil/telemetry" server. Between MsgReceive() and the next one this
- * thread runs at the sender's priority (guardian: 60, above the critical
+ * thread runs at the sender's priority (guardian: 49, just below the critical
  * loop), so it only copies and replies. See evqueue.h.
  */
 static void *event_thread(void *arg)
