@@ -11,8 +11,7 @@
 #   hogs      number of CPU hogs per load (default: one per CPU)
 #
 # Each run records the loop's lateness histogram with `core-probe -H`
-# (core-probe runs at priority 45, above every hog, so it is never starved
-# and the window it measures is exactly the run). The load is the hog of
+# started 1 s before the load and stopped 1 s after it. The load is the hog of
 # chaos.sh (tools/chaos/hog.c): SCHED_FIFO busy threads that stop by
 # themselves. Copy the hog binary next to this script.
 # Then draw everything on the host:
@@ -25,7 +24,9 @@ set -u
 SECS=${1:-30}
 OUT=${2:-/tmp/vigil-measure}
 DIR=$(cd "$(dirname "$0")" && pwd)
-NCPU=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
+# QNX: getconf does not know _NPROCESSORS_ONLN, pidin has one line per CPU.
+NCPU=$(pidin info 2>/dev/null | grep -c '^Processor[0-9]')
+[ "$NCPU" -gt 0 ] || NCPU=1
 HOGS=${3:-$NCPU}
 PROBE="$DIR/core-probe"
 SUMMARY="$OUT/summary.txt"
@@ -37,19 +38,23 @@ done
 
 log() { echo "$*" | tee -a "$SUMMARY"; }
 
-# Start $HOGS busy threads at SCHED_FIFO priority $1, stopping after $2 s.
-hogs() { "$DIR/hog" -p "$1" -n "$HOGS" -t "$2" & }
-
 # One state line from vitals-core: missed, lost, worst jitter.
 state() { "$PROBE" -p 45 -t 1.2 2>/dev/null | grep 'core-probe:.*req/s' | tail -1; }
 
-# run <name> <label>: record one histogram while the load runs.
+# run <name> <label> [load command]: record one histogram around the load.
+# The recording starts first and ends last: with a hog on every CPU this
+# script and the probe get no CPU at all until the hogs stop.
+LOAD=$((SECS - 2))
 run() {
-    log "--- $2"
+    name=$1; label=$2; shift 2
+    log "--- $label"
     log "before: $(state)"
-    "$PROBE" -p 45 -H "$SECS" -l "$2" > "$OUT/qnx-$1.csv" 2>> "$SUMMARY"
+    "$PROBE" -p 45 -H "$SECS" -l "$label" > "$OUT/qnx-$name.csv" 2>> "$SUMMARY" &
+    probe=$!
+    sleep 1
+    [ $# -eq 0 ] || "$@" > /dev/null 2>&1
+    wait "$probe"
     log "after:  $(state)"
-    sleep 2                                      # let the load die out
 }
 
 : > "$SUMMARY"
@@ -60,20 +65,12 @@ log "Priorities (pidin):"
 pidin | grep -E 'guardian|sensor-rm|vitals-core|anomaly|telemetry' | tee -a "$SUMMARY"
 log ""
 
-run rest "rest"
-
-hogs 20 $((SECS + 2)); sleep 1
-run hog20 "CPU hog prio 20"
-
-hogs 49 $((SECS + 2)); sleep 1
-run hog49 "CPU hog prio 49"
-
-"$PROBE" -s -p 30 -t $((SECS + 2)) > /dev/null 2>&1 & sleep 1
-run spam "GET_STATE spam"
-
+run rest  "rest"
+run hog20 "CPU hog prio 20" "$DIR/hog" -p 20 -n "$HOGS" -t "$LOAD"
+run hog49 "CPU hog prio 49" "$DIR/hog" -p 49 -n "$HOGS" -t "$LOAD"
+run spam  "GET_STATE spam"  "$PROBE" -s -p 30 -t "$LOAD"
 if [ -x "$DIR/chaos.sh" ]; then
-    sh "$DIR/chaos.sh" storm $((SECS * 2)) > /dev/null 2>&1 & sleep 1
-    run storm "sensor-rm kill storm"
+    run storm "sensor-rm kill storm" sh "$DIR/chaos.sh" storm $((LOAD * 3 / 2))
 fi
 
 log ""
