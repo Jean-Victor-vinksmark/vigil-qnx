@@ -39,7 +39,7 @@ We wrote everything in C for QNX OS 8.0 with the QNX SDP (`qcc`), and ran it on 
 | Custom `devctl()` commands | `sensor-rm` ↔ `vitals-core`, `anomaly` | A typed binary interface, with no parsing in the hot loop. |
 | Timer pulses (`timer_create` + `SIGEV_PULSE_INIT`, `MsgReceivePulse`) | `vitals-core` | A hard 4 ms period, measured. |
 | `SCHED_FIFO` priorities and priority inheritance | all | The critical loop always preempts the AI, the UI and the network. |
-| `name_attach` / `MsgSend` / `MsgReply`, bounded by `TimerTimeout()` | `vitals-core`, `telemetry`, `anomaly` | No caller can be blocked by a dead or hung server. |
+| `name_attach` / `MsgSend` / `MsgReply`, with `TimerTimeout()` | `vitals-core`, `telemetry`, `anomaly` | A dead server never blocks its callers. Event senders are released in under 2 ms even if `telemetry` is frozen. |
 | Pulses as heartbeats | `vitals-core` → `guardian` | Hangs are detected, not only crashes. |
 | Shared memory (`shm_open`) | `sensor-rm` | The simulated patient survives a driver restart. |
 
@@ -51,7 +51,8 @@ All the logic that does not need QNX (signal generation, detection, alarms, jitt
 
 ## Challenges we ran into
 
-- **Never blocking the critical loop.** Our first sensor reconnection logic slept inside the 4 ms loop. Restarting `sensor-rm` cost missed deadlines. We moved every blocking call (open, `name_open`, reconnects) to helper threads, and bounded every kernel call in the loop with `TimerTimeout()`.
+- **Never blocking the critical loop.** Our first sensor reconnection logic slept inside the 4 ms loop. Restarting `sensor-rm` cost missed deadlines. We moved every blocking call (open, `name_open`, reconnects) to helper threads, and armed the loop's `devctl()` with `TimerTimeout()`.
+- **A timeout that does not time out.** By freezing processes with `SIGSTOP`, we found that `TimerTimeout()` does not free a client if the server's channel has `_NTO_CHF_UNBLOCK`: the kernel asks the server to let go, and a frozen server never answers. `telemetry` now uses its own channel without the flag. A frozen (not killed) `sensor-rm` still blocks the loop: it is a known limit, and reading the sensor from a helper thread is the next step.
 - **Measuring honestly.** Jitter, missed deadlines and restart times come from the target itself (`core-probe`, the loop's own histogram), not from estimates.
 - **AI that is useful but harmless.** It had to read the sensor without slowing it and report without depending on `telemetry`. When we make it crash or spin on every CPU, it must leave no trace on the critical path.
 - *add one or two real stories from the team here*

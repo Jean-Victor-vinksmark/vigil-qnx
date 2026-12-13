@@ -45,7 +45,7 @@ The loop itself never calls `printf()`: writing to the console is a message to t
 
 1. The QNX timer (`timer_create()` + `SIGEV_PULSE_INIT`, armed with `TIMER_ABSTIME`) delivers a pulse at priority 50. The kernel wakes the loop. The timer is armed in the middle of a 4 ms slot of `CLOCK_MONOTONIC`, because `sensor-rm` serves one sample per slot: with 2 ms of margin on each side, jitter never makes the loop read the same sample twice (if it ever does, the duplicate is counted as `stale` and ignored).
 2. `tt_wake()` records the lateness of the wake-up, and the timer overruns if the kernel merged expirations (`timer_getoverrun()`).
-3. `devctl(DCMD_VIGIL_GET_SAMPLE)` fetches the sample. It is preceded by `TimerTimeout()`, so it can stay blocked for **1 ms at most**.
+3. `devctl(DCMD_VIGIL_GET_SAMPLE)` fetches the sample. It is preceded by `TimerTimeout()`, which gives up after **1 ms** if the driver is late. A driver frozen as a whole is the exception, see §5.
 4. `core_tick()` processes the sample (or its absence).
 5. The ECG value and the state snapshot are published (`publish.h`), without any lock.
 6. `tt_done()` records the execution time, counts a missed deadline if the work ended after the next tick was due, and closes the 1 s reporting window.
@@ -73,16 +73,19 @@ The 4 ms grid is anchored on the first wake-up, not on the time the timer was ar
 
 **Before:** when `devctl()` failed, the loop called `open()` in a loop with `sleep(1)` until `/dev/vigil/vitals` came back. Each `chaos.sh kill sensor-rm` cost about 250 ticks, and `missed` exploded at the first kill of the demo.
 
-**Now:** the loop never waits for anything but its timer.
+**Now:** a dead driver never makes the loop wait.
 
 | Situation | What the loop does | Cost to the loop |
 |---|---|---|
 | `sensor-rm` killed | `devctl()` fails at once. The loop hands the dead fd to the link thread (an atomic store and a `MsgSendPulse()`, which is asynchronous) and carries on. | a few µs |
-| `sensor-rm` hung (`SIGSTOP`, infinite loop) | `devctl()` returns `ETIMEDOUT` after 1 ms thanks to `TimerTimeout()`. Same hand-over. | 1 ms once, well inside the 4 ms period |
+| `sensor-rm` late, but still reading its messages | `devctl()` returns `ETIMEDOUT` after 1 ms thanks to `TimerTimeout()`. Same hand-over. | 1 ms once, well inside the 4 ms period |
+| `sensor-rm` frozen (`SIGSTOP`) | **Known limit:** the loop stays blocked in `devctl()` until the driver resumes or dies. | the whole freeze: 381 missed ticks for 1.5 s |
 | No sensor (gap) | The last valid sample is held, so nothing downstream sees a fake zero. Each tick counts one `lost`. | none |
 | `sensor-rm` back | The link thread, which retries `open()` every 1 ms, publishes the new fd. The next tick uses it. | none |
 
 `open()` and `close()` stay out of the loop on purpose: they go through the path manager and through the driver itself, so they can block (for example `close()` on a hung driver). In the link thread, that blocking is harmless.
+
+**Why a frozen driver still blocks the loop** (measured on QNX 8.0 while testing `telemetry`, #75). The channel of a resource manager has the `_NTO_CHF_UNBLOCK` flag. When our timeout expires, the kernel does not free us: it sends the driver a pulse asking it to let us go, and a frozen driver never reads it. `telemetry` avoids this by creating its channel without the flag, but the QNX documentation of `dispatch_create_channel()` says a resource manager's channel should have it. The clean fix is on our side: read the sensor in a helper thread, so the loop only picks up the latest sample. Killing the driver (`chaos.sh kill`, `storm`) is not affected.
 
 Expected result of `chaos.sh kill sensor-rm` and `chaos.sh storm 50`: `missed=0`, and `lost` grows by a few samples per kill (guardian's restart time plus up to 1 ms of retry).
 
@@ -288,4 +291,4 @@ cd /tmp && ./guardian /tmp &
 
 Watch the `vitals-core:` lines: `missed` must stay at 0, `lost` must grow by only a few samples per kill, and `worst_jitter` must stay in the same range as at rest.
 
-To test the hung-driver path: `kill -STOP <pid of sensor-rm>`, wait 2 s, `kill -CONT <pid>`. The loop logs `sensor lost` and keeps `missed=0`; once the driver resumes, the link thread reconnects.
+To test the hung-driver path: `kill -STOP <pid of sensor-rm>`, wait 2 s, `kill -CONT <pid>`. Today `missed` grows by about 250 per second of freeze (known limit, §5). Once the loop reads the sensor from a helper thread, it must stay at 0.

@@ -121,7 +121,7 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 | Real-time scheduling (`SCHED_FIFO`, priorities) | `vitals-core`, `anomaly` | The critical loop beats the AI and the UI, by design. |
 | Microkernel process isolation and fast restart | `guardian` | A fault stays contained, and recovery takes milliseconds. |
 | Named channels (`name_attach` / `name_open`), `MsgSend` / `MsgReply` | `vitals-core` (`vigil/core` server), `telemetry`, `anomaly` events | Typed request/reply between processes, no shared memory to corrupt. |
-| `TimerTimeout()` on kernel calls | `vitals-core` (`sensor_fetch`), `anomaly` (events) | A hung server can never block the caller for more than a bound. |
+| `TimerTimeout()` on kernel calls | `vitals-core` (`sensor_fetch`), `anomaly` (events) | A late server costs the caller about 1 ms. Event senders are safe even if `telemetry` is frozen; a frozen `sensor-rm` is a [known limit](docs/VITALS-CORE.md#5-losing-the-sensor-issue-37). |
 | Shared memory (`shm_open` + `mmap`) | `sensor-rm` (`state.h`) | The simulated patient survives a driver restart. |
 | *(planned)* `slog2`, CPU budget isolation, Raspberry Pi 5 I2C sensor | see roadmap | Production-grade logging, guaranteed CPU budget, a real sensor |
 
@@ -132,7 +132,7 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 | `src/sensor-rm/main.c` | `main` | `dispatch_create`, `iofunc_func_init`, two `resmgr_attach` (`/dev/vigil/vitals`, `/dev/vigil/ctl`) |
 | `src/sensor-rm/main.c` | `io_devctl`, `io_read`, `ctl_write` | resource manager handlers, `MsgReply` |
 | `src/vitals-core/main.c` | `main` | `ChannelCreate`, `SIGEV_PULSE_INIT`, `timer_create` (4 ms), `MsgReceivePulse` loop, `SCHED_FIFO` |
-| `src/vitals-core/main.c` | `sensor_fetch` | `devctl(DCMD_VIGIL_GET_SAMPLE)` bounded by `TimerTimeout` |
+| `src/vitals-core/main.c` | `sensor_fetch` | `devctl(DCMD_VIGIL_GET_SAMPLE)` with `TimerTimeout` |
 | `src/vitals-core/main.c` | `server_thread`, `heartbeat` | `name_attach("vigil/core")`, `MsgReply`, `MsgSendPulse` to `guardian` |
 | `src/vitals-core/main.c` | `sensor_drop`, `link_thread` | the loop never calls `open()`: a dead fd goes to the link thread by `MsgSendPulse`, which reconnects off the critical path |
 | `src/vitals-core/timing.h` | `tt_wake`, `tt_done` | deadline bookkeeping fed by `timer_getoverrun()`: jitter, `missed`, resync after a timer step (host-tested) |
