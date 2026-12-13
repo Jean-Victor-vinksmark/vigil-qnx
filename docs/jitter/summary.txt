@@ -1,0 +1,55 @@
+vigil priority measurements, Sun Dec 13 03:18:29 UTC 2026, 30 s per run, 4 CPU(s), 4 hog(s)
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+
+Priorities (pidin):
+15425559   1 ./guardian                    60f JOIN           6                           
+15425559   2 ./guardian                    49f CONDVAR        (0x217badd2e8)              
+15425559   3 ./guardian                    10o NANOSLEEP                                  
+15425559   4 ./guardian                    60f RECEIVE        1                           
+15425559   5 ./guardian                    49f CONDVAR        (0x217bada048)              
+15425559   6 ./guardian                    60f REPLY          1                           
+15425559   7 ./guardian                    60f REPLY          1                           
+15425559   8 ./guardian                    60f REPLY          1                           
+15425559   9 ./guardian                    60f REPLY          1                           
+15437848   1 tmp/sensor-rm                 50f RECEIVE        1                           
+15437848   2 tmp/sensor-rm                 52f NANOSLEEP                                  
+15437849   1 tmp/vitals-core               50f RECEIVE        1                           
+15437849   2 tmp/vitals-core               50f RECEIVE        2                           
+15437849   3 tmp/vitals-core               50f RECEIVE        3                           
+15437849   4 tmp/vitals-core               30f RECEIVE        4                           
+15437849   5 tmp/vitals-core               49f NANOSLEEP                                  
+15437850   1 tmp/anomaly                   10o NANOSLEEP                                  
+15437850   2 tmp/anomaly                   10o CONDVAR        (0x56e8996098)              
+15437850   3 tmp/anomaly                   10o NANOSLEEP                                  
+15437851   1 tmp/telemetry                 30f SIGWAITINFO                                
+15437851   2 tmp/telemetry                 10f RECEIVE        1                           
+15437851   3 tmp/telemetry                 30f NANOSLEEP                                  
+
+--- rest
+before: core-probe:     20 req/s   738 ecg/s  seq=5242  hr=72  alarm=0  jitter=74 us  missed=0  lost=0  | holes=0 dropped=0
+core-probe: recording the jitter histogram for 30 s...
+core-probe: 7500 ticks, p50 <= 60 us, p99 <= 90 us, p99.9 <= 110 us, max < 230 us
+after:  core-probe:     20 req/s   737 ecg/s  seq=13049  hr=72  alarm=0  jitter=76 us  missed=0  lost=0  | holes=0 dropped=0
+--- CPU hog prio 20
+before: core-probe:     20 req/s   737 ecg/s  seq=13355  hr=72  alarm=0  jitter=74 us  missed=0  lost=0  | holes=0 dropped=0
+core-probe: recording the jitter histogram for 30 s...
+core-probe: 7500 ticks, p50 <= 10 us, p99 <= 70 us, p99.9 <= 90 us, max < 120 us
+after:  core-probe:     20 req/s   737 ecg/s  seq=21163  hr=72  alarm=0  jitter=83 us  missed=0  lost=0  | holes=0 dropped=0
+--- CPU hog prio 49
+before: core-probe:     20 req/s   738 ecg/s  seq=21469  hr=72  alarm=0  jitter=217 us  missed=0  lost=0  | holes=0 dropped=0
+core-probe: recording the jitter histogram for 30 s...
+core-probe: 7501 ticks, p50 <= 10 us, p99 <= 80 us, p99.9 <= 100 us, max < 240 us
+after:  core-probe:     20 req/s   738 ecg/s  seq=29277  hr=72  alarm=0  jitter=85 us  missed=0  lost=0  | holes=0 dropped=0
+--- GET_STATE spam
+before: core-probe:     20 req/s   737 ecg/s  seq=29583  hr=72  alarm=0  jitter=87 us  missed=0  lost=0  | holes=0 dropped=0
+core-probe: recording the jitter histogram for 30 s...
+core-probe: 7500 ticks, p50 <= 10 us, p99 <= 80 us, p99.9 <= 100 us, max < 220 us
+after:  core-probe:     20 req/s   737 ecg/s  seq=37389  hr=72  alarm=0  jitter=122 us  missed=0  lost=0  | holes=0 dropped=0
+--- sensor-rm kill storm
+before: core-probe:     20 req/s   738 ecg/s  seq=37695  hr=72  alarm=0  jitter=92 us  missed=0  lost=0  | holes=0 dropped=0
+core-probe: recording the jitter histogram for 30 s...
+core-probe: 7500 ticks, p50 <= 60 us, p99 <= 100 us, p99.9 <= 120 us, max < 320 us
+after:  core-probe:     20 req/s   737 ecg/s  seq=45500  hr=72  alarm=0  jitter=316 us  missed=0  lost=57  | holes=0 dropped=0
+
+Done. Histograms: /tmp/m3/qnx-*.csv
+missed must not move between 'before' and 'after' in any run.

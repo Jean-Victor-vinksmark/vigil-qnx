@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "../../src/telemetry/evqueue.h"
+#include "../../src/telemetry/recent.h"
 #include "../../src/telemetry/stream.h"
 #include "../vitals-core/check.h"
 
@@ -159,10 +160,25 @@ static void test_queue(void)
     CHECK(q.refused == 3, "refused events counted (%u)", q.refused);
 }
 
+static void test_recent(void)
+{
+    static recent_t r;
+    vigil_event_restart_t e = { 0 };
+    for (unsigned n = 1; n <= 3 * RECENT_MAX; n++) {
+        e.count = n;
+        recent_add(&r, &e);
+        unsigned kept = n < RECENT_MAX ? n : RECENT_MAX;
+        CHECK(r.count == kept, "after %u: %u kept", n, r.count);
+        CHECK(recent_get(&r, 0)->count == n - kept + 1, "after %u: oldest first", n);
+        CHECK(recent_get(&r, kept - 1)->count == n, "after %u: newest last", n);
+    }
+}
+
 int main(void)
 {
     signal(SIGPIPE, SIG_IGN);
     test_stream();
     test_queue();
+    test_recent();
     return check_report("test_stream");
 }

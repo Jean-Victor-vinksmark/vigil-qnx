@@ -172,6 +172,11 @@ test('tcp: restarts kept for late pages: 2 minutes, and the last of each process
         for (let i = 1; i <= 600; i++)
             tel.write(`{"type":"restart","t":${1000 + i / 2},"proc":"sensor-rm","count":${i}}\n`);
         await first.waitFor((m) => m.count === 600);
+        /* telemetry repeats its last restarts when the bridge reconnects */
+        tel.write('{"type":"restart","t":10,"proc":"anomaly","count":4}\n'
+                + '{"type":"restart","t":1299.5,"proc":"sensor-rm","count":599}\n'
+                + '{"type":"restart","t":1300,"proc":"sensor-rm","count":600}\n{"type":"mark"}\n');
+        await first.waitFor((m) => m.type === 'mark');
         const late = client(port);
         await late.opened;
         await late.waitFor((m) => m.count === 600);

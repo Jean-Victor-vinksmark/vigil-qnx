@@ -80,7 +80,7 @@ The page is designed for a 1920 × 1080 screen read from 2 m. Everything follows
 - **Alarm banner:** the level and the conditions computed by `vitals-core`. LOW is a blue outline, MEDIUM is amber, HIGH is red and blinks (1.4 Hz). The number concerned takes the same color. Without live data it says "Alarms unavailable", never "No alarm".
 - **AI banner:** the last result of `anomaly`, for example "AFib suspected – 81 %". It has its own place and its own color (violet), because it is not an alarm: the AI is not critical. When `anomaly` restarts, its previous result is withdrawn until it has a new one.
 - **Restarts timeline:** one row per process, with its restart count, the last cause, the time it took and the time of day, then every restart of the last 2 minutes. A process that `guardian` gave up on is red.
-- **`telemetry`** cannot report its own restart. The page shows "stream lost" instead, with the time until data came back, and does not count it as a restart.
+- **`telemetry`**: its own restart arrives when the page is connected again. If the stream was lost for another reason (network, VM paused), the page shows "stream lost" in amber, with the time until data came back, and does not count it as a restart.
 
 ## The mock scenario
 

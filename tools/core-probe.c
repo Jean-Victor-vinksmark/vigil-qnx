@@ -111,12 +111,12 @@ int main(int argc, char **argv)
         default:  usage(argv[0]);
         }
     }
-    if (hist_secs > 0)
-        return record_hist(hist_secs, label);
-
     struct sched_param sp = { .sched_priority = prio };
     if (pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp) != EOK)
         fprintf(stderr, "core-probe: cannot set SCHED_FIFO %d\n", prio);
+
+    if (hist_secs > 0)
+        return record_hist(hist_secs, label);
 
     static vigil_core_state_reply_t r;
     vigil_core_msg_t req = { .type = VIGIL_MSG_CORE_GET_STATE,
