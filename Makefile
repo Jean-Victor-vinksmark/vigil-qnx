@@ -27,7 +27,7 @@ endif
 .PHONY: all host test test-sensor linux-compare model clean
 # Lets each binary depend on the headers next to its main.c.
 .SECONDEXPANSION:
-all: $(addprefix $(OUT)/,$(QNX_BINS)) $(OUT)/core-probe $(OUT)/event-send
+all: $(addprefix $(OUT)/,$(QNX_BINS)) $(OUT)/core-probe $(OUT)/event-send $(OUT)/hog
 
 # On-target test client for vitals-core's "vigil/core" server.
 $(OUT)/core-probe: tools/core-probe.c src/vitals-core/jitter.h include/vigil/protocol.h | $(OUT)
@@ -37,6 +37,12 @@ $(OUT)/core-probe: tools/core-probe.c src/vitals-core/jitter.h include/vigil/pro
 $(OUT)/event-send: tools/event-send.c include/vigil/protocol.h | $(OUT)
 	$(QCC) $(CFLAGS) -o $@ $<
 
+# CPU hog of chaos.sh, next to it on the target. Portable.
+$(OUT)/hog: tools/chaos/hog.c | $(OUT)
+	$(QCC) $(CFLAGS) -o $@ $<
+build/host/hog: tools/chaos/hog.c | build/host
+	$(CC) $(CFLAGS) -pthread -o $@ $<
+
 # On QNX the socket functions and the system log are in their own libraries.
 $(OUT)/telemetry: LDLIBS += -lsocket
 $(OUT)/guardian: LDLIBS += -lslog2
@@ -44,7 +50,7 @@ $(OUT)/guardian: LDLIBS += -lslog2
 $(OUT)/%: src/%/main.c $$(wildcard src/%/*.h) $(VIGIL_H) | $(OUT)
 	$(QCC) $(CFLAGS) -o $@ $< -lm $(LDLIBS)
 
-host: $(addprefix build/host/,$(HOST_BINS))
+host: $(addprefix build/host/,$(HOST_BINS)) build/host/hog
 
 # On the host guardian prints the JSON line telemetry would stream.
 build/host/guardian: src/telemetry/json.h
@@ -72,10 +78,11 @@ TEST_MODULES := sensor-rm anomaly vitals-core telemetry guardian
 TESTS := $(foreach m,$(TEST_MODULES),\
            $(patsubst tests/$(m)/%.c,build/test/$(m)/%,$(wildcard tests/$(m)/test_*.c)))
 
-test: $(TESTS) build/host/guardian build/test/guardian/fake
+test: $(TESTS) build/host/guardian build/host/hog build/test/guardian/fake
 	@for t in $(TESTS); do echo "== $$t"; ./$$t || exit 1; done
 	@echo "== tests/guardian/run.sh"
-	@sh tests/guardian/run.sh build/host/guardian build/test/guardian/fake build/test/guardian/run
+	@sh tests/guardian/run.sh build/host/guardian build/test/guardian/fake \
+	    build/host/hog build/test/guardian/run
 
 define test_rule
 build/test/$(1)/%: tests/$(1)/%.c $$$$(wildcard tests/$(1)/*.h src/$(1)/*.h) \

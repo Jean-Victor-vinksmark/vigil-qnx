@@ -12,8 +12,9 @@
 #
 # Each run records the loop's lateness histogram with `core-probe -H`
 # (core-probe runs at priority 45, above every hog, so it is never starved
-# and the window it measures is exactly the run). The hogs are shell busy
-# loops started with `on -p <prio>f` (SCHED_FIFO) and stop by themselves.
+# and the window it measures is exactly the run). The load is the hog of
+# chaos.sh (tools/chaos/hog.c): SCHED_FIFO busy threads that stop by
+# themselves. Copy the hog binary next to this script.
 # Then draw everything on the host:
 #
 #   tools/jitter-plot.py docs/jitter/qnx-*.csv -o docs/jitter/qnx-priorities.svg --png
@@ -30,18 +31,14 @@ PROBE="$DIR/core-probe"
 SUMMARY="$OUT/summary.txt"
 
 mkdir -p "$OUT"
-[ -x "$PROBE" ] || { echo "measure: $PROBE not found (build it with make)"; exit 1; }
+for bin in "$PROBE" "$DIR/hog"; do
+    [ -x "$bin" ] || { echo "measure: $bin not found (build it with make)"; exit 1; }
+done
 
 log() { echo "$*" | tee -a "$SUMMARY"; }
 
-# Start $HOGS busy loops at SCHED_FIFO priority $1, each stopping after $2 s.
-hogs() {
-    i=0
-    while [ "$i" -lt "$HOGS" ]; do
-        on -p "${1}f" sh -c "end=\$(( \$(date +%s) + $2 )); while [ \$(date +%s) -lt \$end ]; do :; done" &
-        i=$((i + 1))
-    done
-}
+# Start $HOGS busy threads at SCHED_FIFO priority $1, stopping after $2 s.
+hogs() { "$DIR/hog" -p "$1" -n "$HOGS" -t "$2" & }
 
 # One state line from vitals-core: missed, lost, worst jitter.
 state() { "$PROBE" -p 45 -t 1.2 2>/dev/null | grep 'core-probe:.*req/s' | tail -1; }

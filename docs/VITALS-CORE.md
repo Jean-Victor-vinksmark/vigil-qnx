@@ -208,8 +208,9 @@ Criterion: with `core-probe -s` running, and with `chaos.sh kill telemetry`, the
 
 ```sh
 # target: 60 s at rest, then 60 s with the CPU hog of #17 running
-./core-probe -H 60 -l rest > /tmp/qnx-rest.csv
-./chaos.sh hog 70 &  ./core-probe -H 60 -l "CPU hog" > /tmp/qnx-hog.csv
+# (core-probe at 45: at its default priority, 10, the hog would starve it)
+./core-probe -p 45 -H 60 -l rest > /tmp/qnx-rest.csv
+./chaos.sh hog 70 &  ./core-probe -p 45 -H 60 -l "CPU hog" > /tmp/qnx-hog.csv
 
 # host
 scp root@<vm-ip>:/tmp/qnx-*.csv docs/jitter/
