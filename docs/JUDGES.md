@@ -9,7 +9,7 @@ One page to find the evidence quickly. Every claim links to a file, a measuremen
 ### Technological implementation
 
 - **The QNX features are the design, not a port.** A resource manager with its own `devctl()` commands, timer pulses, message passing with priority inheritance, `SCHED_FIFO`, pulses as heartbeats, `TimerTimeout()`, `slog2`. Files and functions: [README, "Where to look"](../README.md#where-to-look-for-the-judges).
-- **It runs on QNX 8.0, and we measured it there.** In `chaos.sh demo`: 54 faults injected, 54 restarts by `guardian`, 0 missed deadlines, in 3 runs out of 3. Under five 30 s loads, the worst tick was less than 0.32 ms late, on a 4 ms period ([PRIORITIES §5](PRIORITIES.md#5-measurements), [raw data](jitter/summary.txt)).
+- **It runs on QNX 8.0, and we measured it there.** In `chaos.sh demo`: 54 faults injected, 54 restarts by `guardian`, 0 missed deadlines, in 3 runs out of 3 ([test report](https://github.com/Jean-Victor-vinksmark/vigil-qnx/pull/90#pullrequestreview-6318911853), in French). Under five 30 s loads, the worst tick was less than 0.32 ms late, on a 4 ms period ([PRIORITIES §5](PRIORITIES.md#5-measurements), [raw data](jitter/summary.txt)).
 - **We publish what does not work yet:** see [Known limits](#known-limits).
 
 ### Design
@@ -25,7 +25,7 @@ See [Why it matters](#why-it-matters) below.
 
 - **Chaos engineering on a medical monitor.** We do not ask anyone to trust the architecture: one command attacks it, and the missed-deadline counter stays on screen.
 - **AI that is useful but cannot do harm.** `anomaly` runs at low priority, on its own connection. We crashed it 66 times and made it spin on every CPU: `missed` stayed at 0 ([ISOLATION.md](ISOLATION.md)).
-- **A model small enough to read.** A logistic regression on three rhythm features, trained by us and exported to a C header. On synthetic recordings it never saw, it finds 82 % of AFib windows, against 62 % for our hand-written rules, with the same specificity ([ANOMALY-MODEL.md](ANOMALY-MODEL.md)).
+- **A model small enough to read.** A logistic regression on three rhythm features, trained by us and exported to a C header. On synthetic recordings it never saw, it finds 82 % of AFib windows, against 62 % for our hand-written rules, with a similar specificity (98.7 % against 98.4 %) ([ANOMALY-MODEL.md](ANOMALY-MODEL.md)).
 
 ## Where to start, depending on what you look for
 
@@ -65,10 +65,10 @@ make test                          # unit tests of the portable code, on Linux
 
 ## Known limits
 
-- **A virtual machine, not a medical board.** All our numbers come from QEMU/KVM. The host can delay the VM's timer: in one 60 s run with nothing else running, a tick came 3.5 ms late ([caveat](ISOLATION.md#caveat-timer-phase-steps-in-the-vm)).
+- **A virtual machine, not a medical board.** All our timing and fault-injection numbers come from QNX in QEMU/KVM. The host can delay the VM's timer: in one 60 s run with nothing else running, a tick came 3.5 ms late ([caveat](ISOLATION.md#caveat-timer-phase-steps-in-the-vm)).
 - **`missed` is not always 0.** It went to 1 twice in longer runs, while a client flooded the loop's server with requests. We have not found the cause ([PRIORITIES §5](PRIORITIES.md#5-measurements)).
 - **A frozen sensor driver can block the loop** for up to about 70 ticks, until `guardian` kills it. A killed driver does not. The fix is known: read the sensor from a helper thread ([VITALS-CORE §5](VITALS-CORE.md#5-losing-the-sensor-issue-37)).
-- **The patient is synthetic.** The AI results compare two detectors on the same simulated data. They are not a clinical accuracy.
+- **The patient is synthetic.** The AI results compare two detectors on the same simulated recordings, computed on a Linux PC. They are not a clinical accuracy.
 
 ## Sources
 

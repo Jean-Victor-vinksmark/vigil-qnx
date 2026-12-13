@@ -125,7 +125,7 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 | `TimerTimeout()` on kernel calls | `vitals-core` (`sensor_fetch`), `anomaly` (events) | A late server costs the caller about 1 ms. Event senders are safe even if `telemetry` is frozen; a frozen `sensor-rm` is a [known limit](docs/VITALS-CORE.md#5-losing-the-sensor-issue-37). |
 | Shared memory (`shm_open` + `mmap`) | `sensor-rm` (`state.h`) | The simulated patient survives a driver restart. |
 | System log (`slog2_register`, `slog2c`) | `guardian` (`log.h`) | Never blocks the supervisor, and every death, hang and restart can still be read after a crash: `slog2info -b guardian`. |
-| *(planned)* CPU budget isolation, Raspberry Pi 5 I2C sensor | see roadmap | Guaranteed CPU budget, a real sensor |
+| *(planned)* Raspberry Pi 5 I2C sensor | see roadmap | A real sensor |
 
 ### Where to look (for the judges)
 
