@@ -26,14 +26,14 @@ Chaque workstream a **un responsable**. Les autres membres peuvent aider, mais l
 - [x] Choisir et documenter les priorités finales ; vérifier si QNX 8.0 propose une isolation de budget CPU (partitions) utilisable → [PRIORITIES.md](PRIORITIES.md) (mesures à faire sur la cible)
 
 ### W2 : Driver et capteur (`sensor-rm`)
-**Responsable :** _à définir_
-- [ ] Rejouer des scénarios : rythme normal, tachycardie, bradycardie, FA (fibrillation auriculaire), désaturation (choisis par `devctl` ou en écrivant dans `/dev/vigil/ctl`)
-- [ ] Ajouter du bruit réaliste et la respiration
-- [ ] Bonus : vrai capteur MAX30102 en I2C sur Raspberry Pi 5
-- [ ] Tests : `cat`, `devctl`, plusieurs clients en parallèle
+**Responsable :** Darel
+- [x] Rejouer des scénarios : rythme normal, tachycardie, bradycardie, FA (fibrillation auriculaire), désaturation (choisis par `devctl` ou en écrivant dans `/dev/vigil/ctl`)
+- [x] Ajouter du bruit réaliste et la respiration
+- [ ] Bonus : vrai capteur MAX30102 en I2C sur Raspberry Pi 5 (pas fait : dans « What's next »)
+- [x] Tests : `cat`, `devctl`, plusieurs clients en parallèle → [SENSOR-TESTS.md](SENSOR-TESTS.md)
 
 ### W3 : Résilience (`guardian` + `chaos`)
-**Responsable :** _à définir_
+**Responsable :** Raoul
 - [x] Heartbeats par pulses → détection des process bloqués (ARCHITECTURE §3.4)
 - [x] Budget de redémarrages et escalade
 - [x] Logs via `slog2`
@@ -41,18 +41,18 @@ Chaque workstream a **un responsable**. Les autres membres peuvent aider, mais l
 - [x] Scénario `chaos.sh demo` qui enchaîne toutes les pannes pour la vidéo
 
 ### W4 : Telemetry et dashboard
-**Responsable :** _à définir_
+**Responsable :** Shalom
 - [x] `telemetry` : agrégation + JSON lines sur TCP 7070
 - [x] Petit pont host (WebSocket) si besoin
 - [x] `dashboard/` : tracé ECG défilant, jauge de jitter, compteur `missed`, timeline des redémarrages, bandeau d'alarmes
 - [x] Rendu propre pour la vidéo (dark, lisible en 1080p)
 
 ### W5 : IA, docs et pitch (`anomaly` + Devpost)
-**Responsable :** _à définir_
-- [ ] `anomaly` v1 : règles sur les intervalles RR (irrégularité → FA suspectée)
-- [ ] `anomaly` v2 (bonus) : petit modèle entraîné hors ligne sur des données synthétiques, exporté en C
-- [ ] Codelab ([CODELAB.md](CODELAB.md)) pour viser le bonus *Best Codelab*
-- [ ] Script vidéo ([DEMO.md](DEMO.md)), montage, texte Devpost ([SUBMISSION.md](SUBMISSION.md))
+**Responsable :** Yanis
+- [x] `anomaly` v1 : règles sur les intervalles RR (irrégularité → FA suspectée)
+- [x] `anomaly` v2 (bonus) : petit modèle entraîné hors ligne sur des données synthétiques, exporté en C
+- [x] Codelab ([CODELAB.md](CODELAB.md)) pour viser le bonus *Best Codelab*
+- [x] Script vidéo ([DEMO.md](DEMO.md)), montage, texte Devpost ([SUBMISSION.md](SUBMISSION.md))
 
 ## Règles d'équipe
 
