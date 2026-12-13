@@ -35,6 +35,7 @@
 #include <sys/neutrino.h>
 
 #include "vigil/protocol.h"
+#include "vigil/heartbeat.h"
 #include "scenario.h"
 #include "state.h"
 
@@ -206,6 +207,38 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
     }
 }
 
+/* Wakes the dispatch loop when no client does. Nothing to do: the loop
+ * calls vigil_hb_alive() at every turn. */
+static int on_turn_pulse(message_context_t *ctp, int code, unsigned flags, void *handle)
+{
+    (void)ctp; (void)code; (void)flags; (void)handle;
+    return 0;
+}
+
+/*
+ * The main loop sleeps in dispatch_block() until a client asks something.
+ * Without clients (vitals-core just died) it would look stuck to guardian.
+ * QNX: a timer pulse, received by the same loop as the clients' messages,
+ * makes it turn at least every half heartbeat period. It goes through the
+ * loop on purpose: a handler stuck in an infinite loop stops it too.
+ */
+static int start_turn_timer(dispatch_t *dpp)
+{
+    int code = pulse_attach(dpp, MSG_FLAG_ALLOC_PULSE, 0, on_turn_pulse, NULL);
+    int coid = code == -1 ? -1 : message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
+    if (coid == -1)
+        return -1;
+
+    struct sigevent ev;
+    SIGEV_PULSE_INIT(&ev, coid, SENSOR_PRIO, code, 0);
+    timer_t timer;
+    if (timer_create(CLOCK_MONOTONIC, &ev, &timer) == -1)
+        return -1;
+    const struct timespec half = { 0, VIGIL_HB_PERIOD_MS * 1000000L / 2 };
+    struct itimerspec its = { .it_value = half, .it_interval = half };
+    return timer_settime(timer, 0, &its, NULL);
+}
+
 static void usage(const char *prog)
 {
     fprintf(stderr, "usage: %s [-s scenario] [-n noise_gain]\n  scenarios:", prog);
@@ -325,10 +358,18 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
+    if (start_turn_timer(dpp) == -1) {
+        perror("sensor-rm: heartbeat timer");
+        return EXIT_FAILURE;
+    }
+
     dispatch_context_t *ctp = dispatch_context_alloc(dpp);
     fprintf(stderr, "sensor-rm: serving %s and %s (scenario: %s)\n",
             VIGIL_SENSOR_PATH, VIGIL_CTL_PATH, scen_name(scenario));
+    if (vigil_hb_start("sensor-rm") != 0)
+        return EXIT_FAILURE;
     for (;;) {
+        vigil_hb_alive();
         ctp = dispatch_block(ctp);
         if (ctp == NULL) {
             perror("dispatch_block");

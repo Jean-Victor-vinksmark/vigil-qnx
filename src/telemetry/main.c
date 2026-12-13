@@ -37,6 +37,7 @@
 #include <unistd.h>
 
 #include "vigil/protocol.h"
+#include "vigil/heartbeat.h"
 #include "evqueue.h"
 #include "json.h"
 #include "stream.h"
@@ -328,8 +329,11 @@ int main(int argc, char **argv)
     static char line[JSON_LINE_MAX];
     int core_up = 0, unanswered = 0, warned = 0;
     uint64_t next = now_ns(), next_hist = next, next_listen = next;
+    if (vigil_hb_start("telemetry") != 0)
+        return EXIT_FAILURE;
 
     for (;;) {
+        vigil_hb_alive();
         uint64_t t = now_ns();
         if (g_stream.listen_fd == -1 && t >= next_listen) {
             if (stream_listen(&g_stream, VIGIL_TELEMETRY_PORT) == 0) {

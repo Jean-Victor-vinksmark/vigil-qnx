@@ -498,9 +498,11 @@ Over 51 kills, the restart took 0.91 ms median and 1.27 ms at worst.
 
 - Guardian: `name_attach(NULL, "vigil/guardian", 0)` publishes a name and gives you a channel.
 - Child: `coid = name_open("vigil/guardian", 0)`, then `MsgSendPulse(coid, prio, CODE_HEARTBEAT, my_id)`. The call never blocks.
+- **Pitfall:** a thread that receives a pulse runs at the pulse's priority. If a low-priority child sends its heartbeats at its own priority, it drags the guardian's thread down with it. Send every heartbeat at the same high priority.
+- **Pitfall:** do not send the pulse from a thread that beats on its own: it would keep beating next to a stuck main loop. Send it only if the main loop has turned since the last one.
 - **Pitfall:** a server created with `name_attach()` also receives `_IO_CONNECT` messages, which it must answer with `MsgReply(rcvid, EOK, NULL, 0)`, and system pulses such as `_PULSE_CODE_DISCONNECT`. Handle them, or clients block in `name_open()`.
 
-This lands in Vigil with issue #12 (W3).
+**In Vigil:** the child's side is [`include/vigil/heartbeat.h`](../include/vigil/heartbeat.h), the guardian's side is `watch_thread` in `src/guardian/main.c`. [`watch.h`](../src/guardian/watch.h) lists the silences that are *not* hangs, for example a process starved by a CPU hog.
 
 ---
 
@@ -524,7 +526,7 @@ Watch `vitals-core`'s output while they run. The whole demo rests on this one nu
 vitals-core: hr= 72 bpm  spo2=98.5%  alarm=none    worst_jitter=   34 us  exec=  49 us  missed=0  lost=1  reconnects=1  hb=0
 ```
 
-That line is from right after `chaos.sh kill sensor-rm`: one sample lost while the driver restarted, one reconnection, and no missed deadline. (`hb` counts heartbeats to `guardian`, which arrive with issue #12.)
+That line is from right after `chaos.sh kill sensor-rm`: one sample lost while the driver restarted, one reconnection, and no missed deadline. (`hb` counts the heartbeats sent to `guardian`. It was 0 when this log was recorded, before issue #12.)
 
 **The lesson that cost us a bug.** The first version of `vitals-core` reconnected to a dead sensor like this:
 

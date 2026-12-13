@@ -158,7 +158,19 @@ Jitter histogram of the last `window_s` seconds: `counts[i]` = ticks that woke b
 
 ### 3.4 `guardian` heartbeats (W3)
 
-Each supervised process sends a pulse to `guardian` every 100 ms. If no pulse arrives for 300 ms, the process is considered hung, killed and restarted. This complements `waitpid()`, which only catches crashes.
+Each supervised process sends a pulse to `guardian` every 100 ms. If no pulse arrives for 300 ms, the process is considered hung, killed and restarted, with the cause `hang`. This complements `waitpid()`, which only catches crashes. A new process has 3 s to send its first pulse.
+
+**The pulse proves that the main loop runs, not only that the process exists.** `vitals-core` sends it from the critical loop. The others use `include/vigil/heartbeat.h`: the main loop calls `vigil_hb_alive()` at every turn, and a helper thread sends the pulse only if it did. So an infinite loop is caught like a `SIGSTOP`, up to 100 ms later.
+
+**Silence is not always a hang.** `guardian` excuses it (`src/guardian/watch.h`) when:
+
+| Innocent cause | How `guardian` knows | What it does |
+|---|---|---|
+| A CPU hog starves the non-critical processes | Its own canary thread, at low priority, does not run either | Waits. `sensor-rm` and `vitals-core` are above any hog: never excused |
+| The process waits for a frozen server (`vitals-core` and `anomaly` for `sensor-rm`, `telemetry` for `vitals-core`) | The server is late too | Judges the server only |
+| `guardian` itself could not run (VM suspended) | It missed its own 20 ms check by far | Gives everybody 300 ms again |
+
+Hang detection can be changed or turned off: `guardian -t <ms>`, `-t 0` = off.
 
 ### 3.5 Events to `telemetry` (W4 #21, W3 #15, W5 #30)
 

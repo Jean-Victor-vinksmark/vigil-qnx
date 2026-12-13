@@ -143,7 +143,7 @@ typedef struct vigil_core_hist_reply {
  * it supervises connects with name_open() and sends a pulse every
  * VIGIL_HB_PERIOD_MS: code VIGIL_PULSE_HEARTBEAT, value = the sender's pid.
  * No pulse for VIGIL_HB_TIMEOUT_MS = hung: guardian kills and restarts it.
- * (Proposal from W1 for #12: W3 owns the final values.)
+ * Processes other than vitals-core use the helper of vigil/heartbeat.h.
  */
 #define VIGIL_GUARDIAN_NAME    "vigil/guardian"
 #define VIGIL_PULSE_HEARTBEAT  0x48          /* 'H', in 0.._PULSE_CODE_MAXAVAIL */

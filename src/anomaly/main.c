@@ -41,6 +41,7 @@
 #include <unistd.h>
 
 #include "vigil/protocol.h"
+#include "vigil/heartbeat.h"
 #include "rpeak.h"
 #include "rules.h"
 #include "events.h"
@@ -401,6 +402,8 @@ int main(int argc, char **argv)
 
     events_start();
     report_rhythm(&rules);          /* once at start: "Learning" */
+    if (vigil_hb_start("anomaly") != 0)
+        return EXIT_FAILURE;
 
     uint64_t next  = now_ns() + VIGIL_PERIOD_NS;
     uint64_t last_seq = 0, lost = 0;
@@ -409,6 +412,7 @@ int main(int argc, char **argv)
     for (;;) {
         sleep_until(next);
         next += VIGIL_PERIOD_NS;
+        vigil_hb_alive();           /* stuck below = no more heartbeats */
 
         if (g_fault != FAULT_NONE)
             do_fault(g_fault);
