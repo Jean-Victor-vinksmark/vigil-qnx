@@ -59,21 +59,27 @@ To see it on the target: before #13, guardian starts `sensor-rm` at the default 
 sh /tmp/measure-priorities.sh 30 /tmp/vigil-measure
 # on the host
 scp -r root@<vm-ip>:/tmp/vigil-measure/* docs/jitter/
-tools/jitter-plot.py docs/jitter/qnx-*.csv -o docs/jitter/qnx-priorities.svg --png \
+tools/jitter-plot.py docs/jitter/qnx-{rest,hog20,hog49,spam,storm}.csv -o docs/jitter/qnx-priorities.svg --png \
     --title "vitals-core lateness on QNX 8.0 under load"
 ```
 
 The script runs five loads for 30 s each and records a histogram for each: rest, CPU hog at 20 (one per CPU), CPU hog at 49 (the worst legal case: just below the loop), `GET_STATE` spam, and a `sensor-rm` kill storm. It notes `missed` and `lost` before and after each run. Note that the hog at 49 also starves the report thread (49) and every client of `vigil/core` below 49 while it runs: the console line and the dashboard pause, the loop does not.
 
-Results (to fill in from `docs/jitter/summary.txt` after the run on the target):
+Results, 13 Dec 2026, QNX 8.0 in QEMU/KVM with 4 CPUs, 4 hogs, 7500 ticks per row ([raw data](jitter/summary.txt)):
 
 | Load | p50 | p99 | p99.9 | max | `missed` | `lost` |
 |---|---|---|---|---|---|---|
-| rest | | | | | | |
-| CPU hog, prio 20 | | | | | | |
-| CPU hog, prio 49 | | | | | | |
-| `GET_STATE` spam | | | | | | |
-| `sensor-rm` kill storm | | | | | | |
+| rest | ≤ 60 µs | ≤ 90 µs | ≤ 110 µs | < 230 µs | 0 | 0 |
+| CPU hog, prio 20 | ≤ 10 µs | ≤ 70 µs | ≤ 90 µs | < 120 µs | 0 | 0 |
+| CPU hog, prio 49 | ≤ 10 µs | ≤ 80 µs | ≤ 100 µs | < 240 µs | 0 | 0 |
+| `GET_STATE` spam | ≤ 10 µs | ≤ 80 µs | ≤ 100 µs | < 220 µs | 0 | 0 |
+| `sensor-rm` kill storm | ≤ 60 µs | ≤ 100 µs | ≤ 120 µs | < 320 µs | 0 | 57 |
+
+![Lateness of the loop under each load](jitter/qnx-priorities.png)
+
+The worst tick of the five runs is 320 µs late, 8 % of the period. The median is lower under load than at rest, probably because a busy virtual CPU does not have to be woken up.
+
+In other, longer runs `missed` went to 1 twice, each time during the `GET_STATE` spam, with one tick just over 4 ms late. Another 13 minutes of the same spam gave 0. The cause is not established; the VM being paused by its host is a candidate.
 
 Criterion: `missed` = 0 in every row, and the percentiles of the loaded rows in the same range as at rest.
 
