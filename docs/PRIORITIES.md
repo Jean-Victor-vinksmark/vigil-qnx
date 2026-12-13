@@ -10,7 +10,7 @@ Issue #43 (W1). This page fixes the priority of every thread in Vigil, explains 
 
 | Priority | Policy | Thread | Why there |
 |---|---|---|---|
-| 60 | FIFO | `guardian` | Must be able to kill and restart anything, including a runaway process above the loop. |
+| 60 | FIFO | `guardian` supervisor threads (one per process) and watch thread | Must be able to kill and restart anything, including a runaway process above the loop. |
 | 52 | FIFO | `sensor-rm` | Just above the loop: when the loop sends its `devctl()`, the driver is never preempted by it while answering. (With priority inheritance it would be served at 50 anyway, see §4; 52 also covers the moments when it is not receive-blocked.) |
 | 50 | FIFO | `vitals-core` loop | The critical path. Wakes up every 4 ms from a timer pulse at priority 50. |
 | 50 | FIFO | `vitals-core` link and guardian link threads | Equal to the loop: under FIFO they never preempt it, they only run while it waits. Nothing that cannot starve the loop can starve the reconnection. |
@@ -20,9 +20,19 @@ Issue #43 (W1). This page fixes the priority of every thread in Vigil, explains 
 | sender's | (inherited) | `telemetry` event thread (`vigil/telemetry`) | Runs at the priority of whoever sends (`guardian`: 60) until its next `MsgReceive()`: it only copies the event and replies. |
 | 20 | FIFO | CPU hog of `chaos.sh` (proposal for #17) | Above the AI, below telemetry: during the demo the AI slows down, the dashboard keeps updating, the heart loop does not notice. |
 | 10 | OTHER | `anomaly` (AI) | Non-critical by design. It can be starved or killed without consequence. |
+| 10 | OTHER | `guardian` canary thread | Must be starved exactly when `anomaly` is: that is how `guardian` tells a starved process from a hung one ([ARCHITECTURE](ARCHITECTURE.md) §3.4). |
+| the process's | (inherited) | Heartbeat thread of `sensor-rm`, `anomaly`, `telemetry` | Never more important than the process it speaks for. Its pulses go out at 50, so they do not drag `guardian`'s watch thread down. |
 | 10 | FIFO | `core-probe` (test tool) | Default; `-p` to change it. `measure-priorities.sh` runs it at 45. |
 
-The values used by guardian to spawn each process are its job (#13). The table above is what W1 measured and recommends; ARCHITECTURE §2 points here.
+`guardian` spawns each process with its policy and priority (`children[]` in `src/guardian/main.c`, #13), at start and after every restart. Each process also sets its own, for when it is started by hand. ARCHITECTURE §2 points here.
+
+To check on the target, before and after `chaos.sh kill <process>`:
+
+```sh
+pidin | grep -E 'guardian|sensor-rm|vitals-core|anomaly|telemetry'
+```
+
+**Why one supervisor thread per process.** On QNX, `posix_spawn()` returns when the child has initialised, and the child initialises at its own priority. Restarting `anomaly` (10) while a hog runs at 20 blocks the caller until the hog stops. With a single thread, a `sensor-rm` killed at that moment would stay dead for as long.
 
 ## 3. CPU partitions: not used
 
