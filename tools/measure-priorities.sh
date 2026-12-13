@@ -1,7 +1,7 @@
 #!/bin/sh
 # measure-priorities.sh — measure vitals-core under every kind of load, on
-# the QNX target, for issue #43 (final priorities). Run it while guardian
-# is running the whole system.
+# the QNX target, for issue #43 (final priorities). Run it while
+# `guardian -r 100` (allow the kill storm) is running the whole system.
 #
 #   sh measure-priorities.sh [seconds per run] [output dir] [hogs]
 #

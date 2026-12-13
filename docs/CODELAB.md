@@ -520,6 +520,8 @@ slay -s USR1 anomaly           # the AI segfaults (see ISOLATION.md)
 slay -s USR2 anomaly           # the AI spins on every CPU
 ```
 
+Start the guardian with `./guardian -r 100 /tmp &` first. By default it treats a process that dies more than 5 times in 10 seconds as broken: it waits longer and longer between two restarts, then gives up. That is what you want in real life, not during a kill storm.
+
 Watch `vitals-core`'s output while they run. The whole demo rests on this one number:
 
 ```

@@ -172,6 +172,10 @@ Each supervised process sends a pulse to `guardian` every 100 ms. If no pulse ar
 
 Hang detection can be changed or turned off: `guardian -t <ms>`, `-t 0` = off.
 
+**Restart budget** (`src/guardian/budget.h`, #14). A dead or hung process is restarted at once, up to 5 times in 10 s. Beyond that, `guardian` waits 100 ms before the next try, then 200, 400, up to 3 200 ms. If the process still dies after the 6th wait, it is declared `FAILED`: it stays down, and the dashboard shows it in red (`"cause":"failed"`, §3.3). A process that lives for 10 s gets its full budget back.
+
+The chaos demo kills `sensor-rm` 50 times on purpose. Start `guardian` with a larger budget for it: `guardian -r 100 <bin-dir>`.
+
 ### 3.5 Events to `telemetry` (W4 #21, W3 #15, W5 #30)
 
 `telemetry` registers `vigil/telemetry` with `name_attach()`. `guardian` sends a `vigil_event_restart_t` after each restart, and `anomaly` sends a `vigil_event_anomaly_t` when the rhythm changes. Both are defined in `include/vigil/protocol.h`.
