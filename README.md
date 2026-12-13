@@ -14,7 +14,7 @@ A patient monitor runs two very different kinds of software side by side:
 - **Life-critical code.** It samples the ECG, computes the heart rate and raises alarms. It has to run on time, every time.
 - **"Nice-to-have" code.** It runs AI anomaly detection, the UI, networking and logging. This code is bigger, changes often and is more likely to crash or hog the CPU.
 
-On a monolithic OS, a bug in the nice-to-have code can delay or crash the critical loop. A missed alarm in an ICU can cost a life. Recalls of medical devices for software faults happen every year.
+On a monolithic OS, a bug in the nice-to-have code can delay or crash the critical loop. A missed alarm in an ICU can cost a life. In the United States, software problems cause [about 20 medical device recalls a month](https://spectrum.ieee.org/medical-device-recalls).
 
 ## The idea
 
@@ -125,7 +125,7 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 | `TimerTimeout()` on kernel calls | `vitals-core` (`sensor_fetch`), `anomaly` (events) | A late server costs the caller about 1 ms. Event senders are safe even if `telemetry` is frozen; a frozen `sensor-rm` is a [known limit](docs/VITALS-CORE.md#5-losing-the-sensor-issue-37). |
 | Shared memory (`shm_open` + `mmap`) | `sensor-rm` (`state.h`) | The simulated patient survives a driver restart. |
 | System log (`slog2_register`, `slog2c`) | `guardian` (`log.h`) | Never blocks the supervisor, and every death, hang and restart can still be read after a crash: `slog2info -b guardian`. |
-| *(planned)* CPU budget isolation, Raspberry Pi 5 I2C sensor | see roadmap | Guaranteed CPU budget, a real sensor |
+| *(planned)* Raspberry Pi 5 I2C sensor | see roadmap | A real sensor |
 
 ### Where to look (for the judges)
 
@@ -163,6 +163,7 @@ Built by five students from Epitech Bénin:
 
 ## Docs
 
+- [**Guide for judges**: the evidence for each criterion, and where to start](docs/JUDGES.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [vitals-core: the critical loop in detail](docs/VITALS-CORE.md)
 - [Priorities and CPU budget](docs/PRIORITIES.md)

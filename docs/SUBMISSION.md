@@ -14,12 +14,14 @@
 
 ## Judging criteria, and where we answer each
 
+Official names, equally weighted ([rules](https://qnx.devpost.com/rules), section 6). The detailed answers are in [JUDGES.md](JUDGES.md).
+
 | Criterion | Our answer |
 |---|---|
-| Technological implementation (quality, use of QNX 8.0) | Resource manager, devctl, pulses, timers, SCHED_FIFO, supervision, with measured jitter |
-| Potential impact (real problem in a QNX market) | Medical devices: software faults must never block life-critical alarms |
-| Innovation and creativity | Chaos engineering live on a medical monitor, with numbers on screen; AI isolated by design |
-| Design / quality of the idea | Live dashboard, clean architecture, a codelab anyone can follow |
+| Technological Implementation (quality, use of QNX 8.0; also the first tie-breaker) | Resource manager, devctl, pulses, timers, SCHED_FIFO, supervision, with measured jitter |
+| Potential Impact (real problem in a QNX market) | Medical devices: software faults must never block life-critical alarms |
+| Innovation & AI Creativity | Chaos engineering live on a medical monitor, with numbers on screen; AI isolated by design |
+| Design (a complete product, not only a proof of concept) | Live dashboard, clean architecture, a codelab anyone can follow |
 
 ## Bonus prizes we target
 
