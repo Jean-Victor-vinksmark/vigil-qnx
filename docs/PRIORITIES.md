@@ -14,7 +14,7 @@ Issue #43 (W1). This page fixes the priority of every thread in Vigil, explains 
 | 52 | FIFO | `sensor-rm` | Just above the loop: when the loop sends its `devctl()`, the driver is never preempted by it while answering. (With priority inheritance it would be served at 50 anyway, see §4; 52 also covers the moments when it is not receive-blocked.) |
 | 50 | FIFO | `vitals-core` loop | The critical path. Wakes up every 4 ms from a timer pulse at priority 50. |
 | 50 | FIFO | `vitals-core` link and guardian link threads | Equal to the loop: under FIFO they never preempt it, they only run while it waits. Nothing that cannot starve the loop can starve the reconnection. |
-| 49 | FIFO | `vitals-core` report thread (console) | Below the loop: `printf()` can block on the console. |
+| 49 | FIFO | `vitals-core` report thread, `guardian` console thread | Below the loop: `printf()` can block on the console. |
 | 49 | FIFO | `guardian` event thread (`vigil/telemetry`) | Below the loop: the dashboard can wait, and `telemetry` works at the sender's priority while it takes an event. |
 | client's | (inherited) | `vitals-core` server thread (`vigil/core`) | Runs at the priority of whoever asks (QNX priority inheritance). Clients above 49 are refused. |
 | 30 | FIFO | `telemetry` main loop | Above the demo CPU hog, so the dashboard stays live during the "flood the CPU" sequence. Still far below the loop. |

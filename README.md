@@ -62,7 +62,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 | `include/vigil/protocol.h` | Shared types: `vigil_sample_t`, `vigil_scenario_t`, `DCMD_VIGIL_GET_SAMPLE` / `SET_SCENARIO`, `vigil/core` messages, constants | ✅ v0 |
 | `src/sensor-rm/` | Resource manager serving `/dev/vigil/vitals` (synthetic ECG with clinical scenarios, realistic noise and breathing, SpO2, BP) and `/dev/vigil/ctl` (switch scenario live); keeps the patient across restarts in shared memory | ✅ v1 (host-tested) |
 | `src/vitals-core/` | 250 Hz critical loop: timer pulses, `devctl`, R-peak / HR, alarms, jitter histogram, `vigil/core` server, heartbeats ([details](docs/VITALS-CORE.md)) | ✅ v1 (host-tested, measured on QNX 8.0 in QEMU) |
-| `src/guardian/` | Supervisor: spawns everything, restarts dead processes, times restarts | ✅ v0 (tested on Linux) |
+| `src/guardian/` | Supervisor: spawns every process at its priority, restarts the dead ones (`waitpid`) and the hung ones (heartbeats), restart budget, restart events to `telemetry`, `slog2` log | ✅ v1 (host-tested, hangs and priorities to check on QNX) |
 | `src/anomaly/` | On-device AFib / tachy / brady detection at low priority: own `devctl` connection, R peaks, RR features, a small model exported to C ([details](docs/ANOMALY-MODEL.md)), events to `telemetry`, fault injection ([isolation proof](docs/ISOLATION.md)) | ✅ v2 (host-tested) |
 | `src/telemetry/` | Streams the state, the ECG, restarts and AI detections to the dashboard: JSON lines on TCP 7070 ([format](docs/ARCHITECTURE.md)) | ✅ v1 (tested on QNX) |
 | `dashboard/` | Live web dashboard (`index.html`) and its host bridge `bridge.js`: TCP 7070 → WebSocket, `--mock` mode without QNX | ✅ v1 (tested on QNX) |
@@ -123,7 +123,8 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 | Named channels (`name_attach` / `name_open`), `MsgSend` / `MsgReply` | `vitals-core` (`vigil/core` server), `telemetry`, `anomaly` events | Typed request/reply between processes, no shared memory to corrupt. |
 | `TimerTimeout()` on kernel calls | `vitals-core` (`sensor_fetch`), `anomaly` (events) | A late server costs the caller about 1 ms. Event senders are safe even if `telemetry` is frozen; a frozen `sensor-rm` is a [known limit](docs/VITALS-CORE.md#5-losing-the-sensor-issue-37). |
 | Shared memory (`shm_open` + `mmap`) | `sensor-rm` (`state.h`) | The simulated patient survives a driver restart. |
-| *(planned)* `slog2`, CPU budget isolation, Raspberry Pi 5 I2C sensor | see roadmap | Production-grade logging, guaranteed CPU budget, a real sensor |
+| System log (`slog2_register`, `slog2c`) | `guardian` (`log.h`) | Never blocks the supervisor, and every death, hang and restart can still be read after a crash: `slog2info -b guardian`. |
+| *(planned)* CPU budget isolation, Raspberry Pi 5 I2C sensor | see roadmap | Guaranteed CPU budget, a real sensor |
 
 ### Where to look (for the judges)
 
@@ -139,6 +140,7 @@ To work on the dashboard without QNX, run `node dashboard/bridge.js --mock` and 
 | `src/anomaly/main.c` | `source_read`, `event_thread` | its own `devctl` connection; `name_open("vigil/telemetry")` + `TimerTimeout` + `MsgSend` |
 | `src/telemetry/main.c` | `event_channel`, `event_thread` | `vigil/telemetry` on its own channel without `_NTO_CHF_UNBLOCK`: a sender's `TimerTimeout` works even if the server is frozen |
 | `src/guardian/main.c` | `start`, `supervisor_thread` | `posix_spawn` with the policy and priority of each process, `waitpid`, restart timing |
+| `src/guardian/log.h` | `log_start`, `say` | `slog2_register`, `slog2c` |
 | `src/guardian/main.c` | `hb_open`, `hb_receive`, `watch_thread` | heartbeat pulses on `vigil/guardian`, a channel with `_NTO_CHF_FIXED_PRIORITY`; `TimerTimeout` on `MsgReceive` |
 
 ## Tools and third-party software
