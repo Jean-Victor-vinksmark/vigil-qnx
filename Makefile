@@ -3,7 +3,7 @@
 #   make                 # QNX x86_64 (QEMU / VMware target)
 #   make ARCH=aarch64le  # QNX aarch64 (Raspberry Pi 5)
 #   make host            # Linux build of the portable parts (guardian, stubs)
-#   make test            # host unit tests (sensor-rm, anomaly, vitals-core, telemetry)
+#   make test            # host tests: unit tests, then guardian on fake processes
 #   make linux-compare   # the vitals-core loop on Linux, for the jitter comparison
 #   make model           # retrain anomaly v2 and rewrite src/anomaly/model.h
 #   make test-sensor TARGET=root@<vm-ip>   # driver tests on the QNX target
@@ -13,6 +13,7 @@ ARCH    ?= x86_64
 CFLAGS  ?= -O2 -Wall -Wextra -std=gnu11
 CFLAGS  += -Iinclude
 OUT     := build/$(ARCH)
+VIGIL_H := $(wildcard include/vigil/*.h)
 
 QNX_BINS  := sensor-rm vitals-core guardian anomaly telemetry
 HOST_BINS := guardian anomaly telemetry
@@ -39,7 +40,7 @@ $(OUT)/event-send: tools/event-send.c include/vigil/protocol.h | $(OUT)
 # On QNX the socket functions are in their own library.
 $(OUT)/telemetry: LDLIBS += -lsocket
 
-$(OUT)/%: src/%/main.c $$(wildcard src/%/*.h) include/vigil/protocol.h | $(OUT)
+$(OUT)/%: src/%/main.c $$(wildcard src/%/*.h) $(VIGIL_H) | $(OUT)
 	$(QCC) $(CFLAGS) -o $@ $< -lm $(LDLIBS)
 
 host: $(addprefix build/host/,$(HOST_BINS))
@@ -57,22 +58,24 @@ build/host/anomaly-train: tools/anomaly-train/main.c $(wildcard src/anomaly/*.h)
                           include/vigil/protocol.h | build/host
 	$(CC) $(CFLAGS) -o $@ $< -lm
 
-build/host/%: src/%/main.c $$(wildcard src/%/*.h) include/vigil/protocol.h | build/host
+build/host/%: src/%/main.c $$(wildcard src/%/*.h) $(VIGIL_H) | build/host
 	$(CC) $(CFLAGS) -pthread -o $@ $< -lm
 
 # Host unit tests: every tests/<module>/test_*.c builds to
 # build/test/<module>/test_*, one folder per module so names never clash
 # (anomaly and vitals-core both have a test_rpeak.c, for example).
-TEST_MODULES := sensor-rm anomaly vitals-core telemetry
+TEST_MODULES := sensor-rm anomaly vitals-core telemetry guardian
 TESTS := $(foreach m,$(TEST_MODULES),\
            $(patsubst tests/$(m)/%.c,build/test/$(m)/%,$(wildcard tests/$(m)/test_*.c)))
 
-test: $(TESTS)
+test: $(TESTS) build/host/guardian build/test/guardian/fake
 	@for t in $(TESTS); do echo "== $$t"; ./$$t || exit 1; done
+	@echo "== tests/guardian/run.sh"
+	@sh tests/guardian/run.sh build/host/guardian build/test/guardian/fake build/test/guardian/run
 
 define test_rule
 build/test/$(1)/%: tests/$(1)/%.c $$$$(wildcard tests/$(1)/*.h src/$(1)/*.h) \
-                   include/vigil/protocol.h | build/test/$(1)
+                   $(VIGIL_H) | build/test/$(1)
 	$$(CC) $$(CFLAGS) -pthread -o $$@ $$< -lm
 endef
 $(foreach m,$(TEST_MODULES),$(eval $(call test_rule,$(m))))

@@ -241,11 +241,11 @@ lower_us,upper_us,count
 
 Without `guardian` (vitals-core started by hand), the link thread just keeps retrying and the loop runs normally. The status line shows the number of heartbeats sent (`hb=`).
 
-**Wire format** (`include/vigil/protocol.h`, a proposal for #12, where W3 owns the final values): name `vigil/guardian`, pulse code `VIGIL_PULSE_HEARTBEAT` (0x48), value = sender's pid, period `VIGIL_HB_PERIOD_MS` (100), timeout `VIGIL_HB_TIMEOUT_MS` (300). guardian identifies the sender by the pid it spawned.
+**Wire format** (`include/vigil/protocol.h`): name `vigil/guardian`, pulse code `VIGIL_PULSE_HEARTBEAT` (0x48), value = sender's pid, period `VIGIL_HB_PERIOD_MS` (100), timeout `VIGIL_HB_TIMEOUT_MS` (300). guardian identifies the sender by the pid it spawned.
 
 **Cost to the loop:** one `MsgSendPulse()` every 100 ms, a few µs, visible in `exec` once every 25 ticks. The pulse is sent at priority 50, so guardian's receiving thread handles it without being delayed by anything below the loop.
 
-**Test on the target** (needs guardian with #12):
+**Test on the target:**
 
 ```sh
 slay -s STOP vitals-core     # what "chaos.sh hang vitals-core" will do

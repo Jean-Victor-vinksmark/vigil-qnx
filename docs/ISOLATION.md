@@ -33,6 +33,8 @@ cd /tmp && ./guardian /tmp > /tmp/run.log 2>&1 &
 pidin -p anomaly -p vitals-core     # check the priorities: 10o vs 50f
 ```
 
+Since #12, `guardian` notices that a spinning `anomaly` is hung and restarts it in about 400 ms. To let it spin for the whole minute of scenario 2, start `guardian` with `-t 0` (hang detection off).
+
 `vitals-core` prints `worst_jitter` (the worst over the last second) and `missed` (the total) once per second. For each scenario, wait 60 s, then note the largest `worst_jitter` and the last `missed` value.
 
 1. **Baseline.** Do nothing for 60 s.
