@@ -2,38 +2,57 @@
 
 The video must be public on YouTube and shorter than three minutes. The voice-over is in English, with English captions. About 330 words fit at a calm pace: the lines below hold about 300.
 
-**Rule:** film only what really runs on the 12th. If a part is not ready, cut its row and give the time to the chaos part, which is the heart of the video.
+**Rule:** film only what really runs. Every time and number below was measured in a full rehearsal on QNX on 13 December. If a take shows something else, say what the take shows.
 
 ## Script
 
+Total: 2 min 42 s. These are times in the **edited** video. The shots are recorded one by one, so the waits between them (such as the 16 s before the AFib switch) are cut and don't count here.
+
 | Time | Screen | Voice-over |
 |---|---|---|
-| 0:00–0:12 | Black, an ECG beep, then the dashboard fading in | "In an ICU, one box runs life-critical code next to AI, networking and a UI. If the wrong part crashes, an alarm can be missed." |
-| 0:12–0:32 | Architecture diagram (README), each process lighting up as it is named | "Vigil is a patient monitor on QNX OS 8.0. Every part is its own process. The sensor driver is a resource manager. The vital-signs loop wakes on a QNX timer pulse every 4 milliseconds, at the highest priority." |
-| 0:32–0:40 | Terminal: `uname -a` on the target, then `make` with `qcc` | "Everything you'll see runs on QNX 8.0, built with qcc." |
-| 0:40–1:00 | Dashboard: ECG flowing, HR 72, jitter gauge, **missed 0** | "Here it is running: 250 samples a second. The loop measures its own lateness and counts every missed deadline. Right now: zero." |
-| 1:00–1:45 | Split screen: terminal running `chaos.sh demo`, dashboard on the right. Restart timeline fills up, ECG keeps going, missed counter in close-up | "Now we try to break it. Kill the sensor driver: guardian restarts it in *[measured]* milliseconds, and the patient's data picks up where it was. Kill it fifty times. Flood the CPU. The ECG keeps flowing. Missed deadlines: still zero." |
-| 1:45–2:05 | Switch the scenario to AFib (`echo afib > /dev/vigil/ctl`), then the banner **"AFib suspected"** appears | "Now the patient goes into atrial fibrillation. The AI spots it on the device in about fifteen seconds. It runs a small model we trained and exported to plain C." |
-| 2:05–2:20 | Terminal: `slay -s USR2 anomaly`, then `slay -s USR1 anomaly`. Dashboard: AI restart in the timeline, missed still 0 | "And because the AI is not critical, we can make it spin on every core, or crash it. guardian brings it back. The heartbeat never noticed." |
-| 2:20–2:35 | *(if measured)* Jitter histogram, QNX vs Linux, same code and same load | "Same loop, same load on Linux: the worst case explodes. On QNX it stays bounded." |
-| 2:35–2:45 | Team, repo URL, "Built with QNX OS 8.0", codelab link | "Vigil is open source, with a codelab to learn these QNX patterns step by step. Thank you." |
+| 0:00–0:12 | Black, an ECG beep, then the dashboard fading in | "In an ICU, one box runs life-critical code next to AI, networking and a user interface. If the wrong part crashes, an alarm can be missed." |
+| 0:12–0:32 | Architecture diagram (README), each process lighting up as it is named | "Vigil is a patient monitor on QNX OS 8.0. Every part is its own process. The sensor driver is a resource manager. The vital-signs loop wakes on a QNX timer pulse every four milliseconds, at a real-time priority far above the AI and the screen." |
+| 0:32–0:40 | Terminal: `uname -a` on the target, then `make` with `qcc` | "Everything you'll see runs on QNX 8.0, in a virtual machine, built with qcc." |
+| 0:40–0:58 | Dashboard full screen: ECG flowing, HR 72, "Normal rhythm", jitter, **missed 0** | "Here it is, with a simulated patient: 250 ECG samples a second. The loop measures its own lateness, and counts every missed deadline. Right now: zero. Now, let us try to break it." |
+| 0:58–1:40 | Split screen: dashboard on the left, terminal running `./chaos.sh demo` on the right. One take, no cut | See the next table |
+| 1:40–2:02 | Dashboard full screen. `echo afib > /dev/vigil/ctl`, then the violet banner **"AFib suspected"** | "Now the patient goes into atrial fibrillation. Within seconds, the AI spots it, on the device, with a small model we trained and exported to plain C. It adds insight, and the heart loop never waits for it." |
+| 2:02–2:22 | Chart [qnx-priorities.png](jitter/qnx-priorities.png) | "We measured the loop under five loads, even with a real-time task on every CPU, just below its priority. The worst tick was 0.32 milliseconds late, on a four millisecond period." |
+| 2:22–2:42 | Team, repo URL, "Built with QNX OS 8.0", codelab link | "Software will fail. On QNX, the failure stays where it happens, and the heart loop keeps its time. Vigil is open source, with a codelab to learn these patterns step by step. Thank you." |
+
+### The chaos shot, second by second
+
+`chaos.sh demo` takes 37.6 s, always in the same order. Time 0 is when you press Enter.
+
+| Time | On screen | Voice-over |
+|---|---|---|
+| 0–4 s | Driver killed at 1.5 s. First mark in the timeline, "Back in" shows its restart time | "Kill the sensor driver: it is back in under a millisecond." (it can run over the next step) |
+| 4–13 s | 50 kills. The `sensor-rm` count climbs to 51, the ECG goes on | "Kill it fifty times in a row. The ECG keeps flowing." |
+| 13–30 s | CPU hog on every core. The AI stops, nothing else does | "Flood every CPU with a real-time task, for fifteen seconds. The AI is starved, and that is by design. The heart loop stays on time." |
+| 30–35 s | `anomaly`: "killed (SIGSEGV)", then "hung (no heartbeat)" | "Crash the AI. Freeze it: no heartbeat, so guardian restarts it." |
+| 35–42 s | "Disconnected" for half a second, then `telemetry` 1. The summary appears in the terminal at 37.6 s: hold it, with **missed 0** in close-up | "Kill telemetry: the screen reconnects by itself. Fifty-four kills. Missed deadlines: still zero." |
+
+### Cut from the earlier script
+
+- **The AI spinning on every core** (`slay -s USR2 anomaly`): `guardian` now kills it after 0.3 s, so there is nothing to see. The crash and the freeze are in `chaos.sh demo`.
+- **QNX vs Linux:** there is no Linux measurement in `docs/jitter`. If we make one under the conditions of [VITALS-CORE.md](VITALS-CORE.md) §11, it takes the place of the chart at 2:02.
 
 ## What each shot needs
 
-| Shot | Depends on | Owner |
+| Shot | What it needs | State |
 |---|---|---|
-| Dashboard live (ECG, jitter, missed, alarms) | W4 #27 final dashboard, #20/#21 telemetry | W4 |
-| `chaos.sh demo` sequence | W3 #18 | W3 |
-| Driver restart time on screen | W3 guardian timing + W4 restart events | W3, W4 |
-| AFib banner | `anomaly` events (#30, PR #68) + W4 #21 banner | W5, W4 |
-| AI crash / spin | `anomaly` fault injection (#31, PR #47) | W5 |
-| Jitter QNX vs Linux | W1 #44 (`make linux-compare`, `tools/jitter-plot.py`) | W1 |
+| Dashboard live | `telemetry`, `bridge.js`, the page opened **before** the chaos shot | ready |
+| `chaos.sh demo` | `guardian -r 100`, its log in `/tmp/guardian.log` | ready, 11 runs in a row with `missed = 0` |
+| AFib banner | "Normal rhythm" on screen first: after the chaos shot, wait about 16 s before the switch (cut in the edit) | ready, 5 to 7 s after the switch |
+| Chart | [qnx-priorities.svg](jitter/qnx-priorities.svg) | ready |
+| Beep, diagram, end card, captions | editing | to do |
 
 ## Recording checklist
 
 - [ ] 1080p, dark dashboard, terminal font size ≥ 18, nothing personal on screen (notifications off)
 - [ ] QNX shown on screen: `uname -a` on the target and the `qcc` build
-- [ ] For the chaos shot: `./guardian -r 100 /tmp > /tmp/guardian.log 2>&1 &`, wait for the AI to say "Normal rhythm", then `./chaos.sh demo`. It takes about 40 s and ends with a summary (kills, slowest restart, missed deadlines). It exits with status 1 if anything went wrong: do another take
+- [ ] **Before each take**, a fresh start, so that every counter is at 0: stop `guardian` and its processes, start `./guardian -r 100 /tmp > /tmp/guardian.log 2>&1 &`, restart `bridge.js`, reload the page
+- [ ] Wait for the AI to say "Normal rhythm" (20 s after the start), then run `./chaos.sh demo`. It ends with a summary (kills, slowest restart, missed deadlines). It exits with status 1 if anything went wrong: do another take
+- [ ] Nothing heavy on the host during a take. The target is a VM: if its CPUs are taken away, `missed` can move. Give the VM its own CPUs if you can (`taskset`)
 - [ ] Record each shot separately (screen capture of the dashboard and of the terminal at the same time), then edit
 - [ ] Voice recorded separately in a quiet room, read from this script
 - [ ] Captions in English (burned in or uploaded as `.srt`)
