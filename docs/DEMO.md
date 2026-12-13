@@ -6,7 +6,7 @@ The video must be public on YouTube and shorter than three minutes. The voice-ov
 
 ## Script
 
-Total: 2 min 42 s.
+Total: 2 min 42 s. These are times in the **edited** video. The shots are recorded one by one, so the waits between them (such as the 16 s before the AFib switch) are cut and don't count here.
 
 | Time | Screen | Voice-over |
 |---|---|---|
@@ -17,7 +17,7 @@ Total: 2 min 42 s.
 | 0:58–1:40 | Split screen: dashboard on the left, terminal running `./chaos.sh demo` on the right. One take, no cut | See the next table |
 | 1:40–2:02 | Dashboard full screen. `echo afib > /dev/vigil/ctl`, then the violet banner **"AFib suspected"** | "Now the patient goes into atrial fibrillation. Within seconds, the AI spots it, on the device, with a small model we trained and exported to plain C. It adds insight, and the heart loop never waits for it." |
 | 2:02–2:22 | Chart [qnx-priorities.png](jitter/qnx-priorities.png) | "We measured the loop under five loads, even with a real-time task on every CPU, just below its priority. The worst tick was 0.32 milliseconds late, on a four millisecond period." |
-| 2:22–2:42 | Team, repo URL, "Built with QNX OS 8.0", codelab link | "Software will fail. On QNX, the failure stays where it happens, and the patient's heartbeat stays on screen. Vigil is open source, with a codelab to learn these patterns step by step. Thank you." |
+| 2:22–2:42 | Team, repo URL, "Built with QNX OS 8.0", codelab link | "Software will fail. On QNX, the failure stays where it happens, and the heart loop keeps its time. Vigil is open source, with a codelab to learn these patterns step by step. Thank you." |
 
 ### The chaos shot, second by second
 
@@ -25,7 +25,7 @@ Total: 2 min 42 s.
 
 | Time | On screen | Voice-over |
 |---|---|---|
-| 0–4 s | Driver killed at 1 s. First mark in the timeline, "Back in" shows its restart time | "Kill the sensor driver: it is back in under a millisecond." (it can run over the next step) |
+| 0–4 s | Driver killed at 1.5 s. First mark in the timeline, "Back in" shows its restart time | "Kill the sensor driver: it is back in under a millisecond." (it can run over the next step) |
 | 4–13 s | 50 kills. The `sensor-rm` count climbs to 51, the ECG goes on | "Kill it fifty times in a row. The ECG keeps flowing." |
 | 13–30 s | CPU hog on every core. The AI stops, nothing else does | "Flood every CPU with a real-time task, for fifteen seconds. The AI is starved, and that is by design. The heart loop stays on time." |
 | 30–35 s | `anomaly`: "killed (SIGSEGV)", then "hung (no heartbeat)" | "Crash the AI. Freeze it: no heartbeat, so guardian restarts it." |
@@ -42,7 +42,7 @@ Total: 2 min 42 s.
 |---|---|---|
 | Dashboard live | `telemetry`, `bridge.js`, the page opened **before** the chaos shot | ready |
 | `chaos.sh demo` | `guardian -r 100`, its log in `/tmp/guardian.log` | ready, 11 runs in a row with `missed = 0` |
-| AFib banner | "Normal rhythm" on screen first: after the chaos shot, wait about 16 s | ready, 5 to 7 s after the switch |
+| AFib banner | "Normal rhythm" on screen first: after the chaos shot, wait about 16 s before the switch (cut in the edit) | ready, 5 to 7 s after the switch |
 | Chart | [qnx-priorities.svg](jitter/qnx-priorities.svg) | ready |
 | Beep, diagram, end card, captions | editing | to do |
 
