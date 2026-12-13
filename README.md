@@ -66,7 +66,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design. It covers 
 | `src/anomaly/` | On-device AFib / tachy / brady detection at low priority: own `devctl` connection, R peaks, RR features, a small model exported to C ([details](docs/ANOMALY-MODEL.md)), events to `telemetry`, fault injection ([isolation proof](docs/ISOLATION.md)) | ✅ v2 (host-tested) |
 | `src/telemetry/` | Streams the state, the ECG, restarts and AI detections to the dashboard: JSON lines on TCP 7070 ([format](docs/ARCHITECTURE.md)) | ✅ v1 (tested on QNX) |
 | `dashboard/` | Live web dashboard (`index.html`) and its host bridge `bridge.js`: TCP 7070 → WebSocket, `--mock` mode without QNX | ✅ v1 (tested on QNX) |
-| `tools/chaos/` | Fault injection for the demo | 🚧 v0 script |
+| `tools/chaos/` | Fault injection: `chaos.sh` (kill, hang, storm, hog, and `demo`, the sequence of the video) and `hog.c`, a real-time CPU hog | ✅ v1 (host-tested, to run on QNX) |
 | `tools/core-probe.c`, `tools/jitter-plot.py`, `tools/linux-compare/`, `tools/measure-priorities.sh` | `vigil/core` client, jitter charts, QNX vs Linux comparison, load test | ✅ |
 | `tools/anomaly-train/`, `tools/isolation.sh` | Trains the anomaly model and writes `model.h`; measures the isolation scenarios on target | ✅ |
 | `tools/sensor-test.c`, `tools/test-sensor.sh` | Driver tests on the target: `devctl` latency, parallel clients, control path, restart ([results](docs/SENSOR-TESTS.md)) | 🚧 to run on QNX |
@@ -91,6 +91,7 @@ cat /dev/vigil/vitals   # human-readable snapshot from the resource manager
 # 4. Break things and watch "missed=0"
 ./chaos.sh kill sensor-rm
 ./chaos.sh storm 50
+./chaos.sh hang anomaly            # frozen, not dead: found by its heartbeats
 ```
 
 To work on the portable parts without QNX, run `make host`. It builds `guardian` and the stubs with your Linux compiler.

@@ -4,6 +4,7 @@
 #   make ARCH=aarch64le  # QNX aarch64 (Raspberry Pi 5)
 #   make host            # Linux build of the portable parts (guardian, stubs)
 #   make test            # host tests: unit tests, then guardian on fake processes
+#   make test-demo       # chaos.sh demo on fake processes, 3 times (2 min)
 #   make linux-compare   # the vitals-core loop on Linux, for the jitter comparison
 #   make model           # retrain anomaly v2 and rewrite src/anomaly/model.h
 #   make test-sensor TARGET=root@<vm-ip>   # driver tests on the QNX target
@@ -24,7 +25,7 @@ else
 QCC := qcc -Vgcc_ntox86_64
 endif
 
-.PHONY: all host test test-sensor linux-compare model clean
+.PHONY: all host test test-demo test-sensor linux-compare model clean
 # Lets each binary depend on the headers next to its main.c.
 .SECONDEXPANSION:
 all: $(addprefix $(OUT)/,$(QNX_BINS)) $(OUT)/core-probe $(OUT)/event-send $(OUT)/hog
@@ -83,6 +84,9 @@ test: $(TESTS) build/host/guardian build/host/hog build/test/guardian/fake
 	@echo "== tests/guardian/run.sh"
 	@sh tests/guardian/run.sh build/host/guardian build/test/guardian/fake \
 	    build/host/hog build/test/guardian/run
+
+test-demo: build/host/guardian build/test/guardian/fake build/host/hog
+	@sh tests/guardian/demo.sh $^ build/test/guardian/demo 3
 
 define test_rule
 build/test/$(1)/%: tests/$(1)/%.c $$$$(wildcard tests/$(1)/*.h src/$(1)/*.h) \
