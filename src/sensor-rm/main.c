@@ -121,6 +121,14 @@ static int reply_line(resmgr_context_t *ctp, io_read_t *msg, RESMGR_OCB_T *ocb,
     return _RESMGR_NOREPLY;
 }
 
+/* /dev/vigil/vitals is read-only. Mode 0444 does not stop root, and the
+ * default handler would accept the data and drop it: refuse it instead. */
+static int vitals_write(resmgr_context_t *ctp, io_write_t *msg, RESMGR_OCB_T *ocb)
+{
+    (void)ctp; (void)msg; (void)ocb;
+    return EPERM;
+}
+
 static void set_scenario(vigil_scenario_t sc)
 {
     if (sc != g_patient->scenario)
@@ -335,6 +343,7 @@ int main(int argc, char **argv)
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connect_funcs,
                      _RESMGR_IO_NFUNCS, &io_funcs);
     io_funcs.read   = io_read;
+    io_funcs.write  = vitals_write;
     io_funcs.devctl = io_devctl;
     iofunc_attr_init(&dev_attr, S_IFCHR | 0444, NULL, NULL);
 
