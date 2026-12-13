@@ -85,7 +85,7 @@ make                    # x86_64 target (QEMU)
 make ARCH=aarch64le     # Raspberry Pi 5
 
 # 3. Copy build/<arch>/* to the target, then on the target:
-./guardian /path/to/bins &
+./guardian -r 100 /path/to/bins &   # -r 100: allow the kill storm below
 cat /dev/vigil/vitals   # human-readable snapshot from the resource manager
 
 # 4. Break things and watch "missed=0"

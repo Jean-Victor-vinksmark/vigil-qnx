@@ -29,11 +29,11 @@ Use the signals on the target. `guardian` restarts `anomaly` without arguments, 
 On the QNX target, with everything started by `guardian`:
 
 ```sh
-cd /tmp && ./guardian /tmp > /tmp/run.log 2>&1 &
+cd /tmp && ./guardian -r 100 -t 0 /tmp > /tmp/run.log 2>&1 &
 pidin -p anomaly -p vitals-core     # check the priorities: 10o vs 50f
 ```
 
-Since #12, `guardian` notices that a spinning `anomaly` is hung and restarts it in about 400 ms. To let it spin for the whole minute of scenario 2, start `guardian` with `-t 0` (hang detection off).
+Both options are there for the measurement only. `-t 0` turns hang detection off: since #12, `guardian` finds a spinning `anomaly` and restarts it in about 400 ms, and scenario 2 needs it to spin for a whole minute. `-r 100` allows 100 restarts in 10 s: with the default budget (#14), `guardian` would slow down, then give up on `anomaly` in the crash loop of scenario 4.
 
 `vitals-core` prints `worst_jitter` (the worst over the last second) and `missed` (the total) once per second. For each scenario, wait 60 s, then note the largest `worst_jitter` and the last `missed` value.
 

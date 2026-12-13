@@ -61,7 +61,7 @@ wait_log() {
 # expect <what> <pattern> <tenths>   the line appears in time
 # refuse <what> <pattern>            the line is not there
 expect() { if wait_log "$2" "$3"; then ok "$1"; else ko "$1 (no line '$2')"; fi; }
-refuse() { if grep -q "$2" "$LOG"; then ko "$1"; else ok "$1"; fi; }
+refuse() { if grep -q -- "$2" "$LOG"; then ko "$1"; else ok "$1"; fi; }
 
 # check_prios <when>: every process has the priority of docs/PRIORITIES.md.
 # fake.c never sets its own, so it can only come from guardian.
@@ -119,6 +119,36 @@ wait_log "started telemetry" 20
 kill -STOP "$(pid_of anomaly)"
 sleep 1
 refuse "-t 0: a stopped process is left alone" "anomaly hang"
+stop_guardian
+
+# --- restart budget (#14)
+export FAKE_EXIT=anomaly
+start_guardian
+expect "a process that exits at once: waits get longer" \
+       "anomaly exited (1), over its restart budget: next try in 800 ms" 50
+expect "... then it is FAILED" "anomaly FAILED: exited (1) after 11 restarts" 70
+# fields 14 and 15 of /proc/<pid>/stat: CPU time since the start, in 10 ms
+used=$(awk '{ print ($14 + $15) * 10 }' "/proc/$gpid/stat")
+if [ "$used" -le 100 ]; then
+    ok "guardian does not spin on it ($used ms of CPU in all)"
+else
+    ko "guardian used $used ms of CPU"
+fi
+kill -KILL "$(pid_of sensor-rm)"
+expect "the others are still supervised" "sensor-rm killed (9) -> restarted" 10
+stop_guardian
+unset FAKE_EXIT
+
+start_guardian -r 100
+wait_log "started telemetry" 20
+i=0
+while [ "$i" -lt 50 ]; do
+    i=$((i + 1))
+    kill -KILL "$(pid_of sensor-rm)"
+    wait_log "sensor-rm .*restarts=$i\]" 10
+done
+expect "-r 100: 50 kills in a row, 50 restarts" "sensor-rm .*restarts=50\]" 10
+refuse "-r 100: no wait, no FAILED" "over its restart budget\|FAILED"
 stop_guardian
 
 [ "$fail" -eq 0 ] && echo "run.sh: all checks passed"

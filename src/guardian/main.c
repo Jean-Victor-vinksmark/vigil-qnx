@@ -18,10 +18,14 @@
  * stops running, the CPU is taken by something more important and the
  * silence of the non-critical processes proves nothing.
  *
- * TODO (team): restart budget / escalation, slog2 logging, report to
- * telemetry.
+ * A process that keeps dying is restarted less and less often, then
+ * declared FAILED (budget.h).
  *
- * Usage: guardian [-t hang_ms] <bin-dir>
+ * TODO (team): slog2 logging, report to telemetry.
+ *
+ * Usage: guardian [-r restarts] [-t hang_ms] <bin-dir>
+ *   -r   restarts allowed per process in 10 s before slowing down (default
+ *        5). For the chaos demo: -r 100
  *   -t   silence that means "hung", in ms (default 300); 0 turns hang
  *        detection off, e.g. to measure a process that spins for a minute
  *
@@ -44,6 +48,7 @@
 
 #include "vigil/protocol.h"
 #include "vigil/heartbeat.h"
+#include "budget.h"
 #include "watch.h"
 
 extern char **environ;
@@ -91,6 +96,7 @@ static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static const char      *bin_dir = ".";
 static int              g_realtime;         /* we may set priorities */
+static unsigned         g_restart_limit = BUDGET_DEFAULT_LIMIT;
 static uint64_t         g_hang_ns = WATCH_MS(VIGIL_HB_TIMEOUT_MS);   /* 0: off */
 static _Atomic uint64_t g_canary_ns;        /* last time the canary ran */
 
@@ -327,55 +333,100 @@ static pid_t start(int i)
     return pid;
 }
 
-/* One thread per child: start it, wait for its death, start it again. */
-static void *supervisor_thread(void *arg)
+/* How a child ended. */
+typedef struct death {
+    const char *why;               /* "killed", "exited", "hang" */
+    int         code;              /* signal or exit status      */
+    uint64_t    t_ns;
+} death_t;
+
+/* Waits until child i, running as pid, is dead. */
+static death_t wait_death(int i, pid_t pid)
 {
-    int i = (int)(intptr_t)arg;
     child_t *c = &children[i];
-    unsigned restarts = 0;
-
-    pid_t pid = start(i);
-    if (pid != -1)
-        printf("guardian: started %-12s pid=%d\n", c->name, (int)pid);
-    fflush(stdout);
-
-    while (pid != -1) {
-        int status;
-        if (waitpid(pid, &status, 0) == -1) {
-            if (errno == EINTR)
-                continue;
+    int status = 0;
+    while (waitpid(pid, &status, 0) == -1) {
+        if (errno != EINTR) {
             perror("guardian: waitpid");
             break;
         }
-        uint64_t t0 = now_ns();
+    }
+    death_t d = { .t_ns = now_ns() };
 
-        pthread_mutex_lock(&g_lock);
-        int hung = c->hung;
-        c->pid = -1;
-        watches[i].running = 0;
-        pthread_mutex_unlock(&g_lock);
+    pthread_mutex_lock(&g_lock);
+    int hung = c->hung;
+    c->pid = -1;
+    watches[i].running = 0;
+    pthread_mutex_unlock(&g_lock);
 
-        const char *why = hung ? "hang" : WIFSIGNALED(status) ? "killed" : "exited";
-        int code = WIFSIGNALED(status) ? WTERMSIG(status) : WEXITSTATUS(status);
-        if ((pid = start(i)) != -1)
-            printf("guardian: %s %s (%d) -> restarted pid=%d in %.3f ms [restarts=%u]\n",
-                   c->name, why, code, (int)pid, ms_since(t0), ++restarts);
+    d.why  = hung ? "hang" : WIFSIGNALED(status) ? "killed" : "exited";
+    d.code = WIFSIGNALED(status) ? WTERMSIG(status) : WEXITSTATUS(status);
+    return d;
+}
+
+/* One thread per child: start it, wait for its death, start it again, as
+ * long as its restart budget allows (budget.h). */
+static void *supervisor_thread(void *arg)
+{
+    int i = (int)(intptr_t)arg;
+    const char *name = children[i].name;
+    budget_t budget = { .limit = g_restart_limit };
+    unsigned restarts = 0;
+
+    uint64_t started = now_ns();
+    pid_t pid = start(i);
+    if (pid != -1)
+        printf("guardian: started %-12s pid=%d\n", name, (int)pid);
+    fflush(stdout);
+
+    for (;;) {
+        death_t d = { "not started", 0, now_ns() };
+        if (pid != -1)
+            d = wait_death(i, pid);
+
+        /* A spawn that fails (missing binary) costs budget like a death. */
+        do {
+            uint64_t delay = budget_death(&budget, started, now_ns());
+            if (delay == BUDGET_FAILED) {
+                printf("guardian: %s FAILED: %s (%d) after %u restarts, giving up\n",
+                       name, d.why, d.code, restarts);
+                fflush(stdout);
+                return NULL;
+            }
+            if (delay) {
+                printf("guardian: %s %s (%d), over its restart budget: next try in %u ms\n",
+                       name, d.why, d.code, (unsigned)(delay / 1000000u));
+                fflush(stdout);
+                struct timespec ts = { (time_t)(delay / 1000000000u),
+                                       (long)(delay % 1000000000u) };
+                nanosleep(&ts, NULL);
+            }
+            started = now_ns();
+            pid = start(i);
+        } while (pid == -1);
+
+        printf("guardian: %s %s (%d) -> restarted pid=%d in %.3f ms [restarts=%u]\n",
+               name, d.why, d.code, (int)pid, ms_since(d.t_ns), ++restarts);
         fflush(stdout);
     }
-    return NULL;
 }
 
 int main(int argc, char **argv)
 {
     int opt;
-    while ((opt = getopt(argc, argv, "t:")) != -1) {
+    while ((opt = getopt(argc, argv, "r:t:")) != -1) {
         char *end = NULL;
-        unsigned long ms = opt == 't' ? strtoul(optarg, &end, 10) : 0;
-        if (end == NULL || end == optarg || *end != '\0' || ms > 60000) {
-            fprintf(stderr, "usage: %s [-t hang_ms] <bin-dir>\n", argv[0]);
+        unsigned long max = opt == 'r' ? BUDGET_MAX_LIMIT : 60000;
+        unsigned long n = opt != '?' ? strtoul(optarg, &end, 10) : 0;
+        if (end == NULL || end == optarg || *end != '\0' || n > max) {
+            fprintf(stderr, "usage: %s [-r restarts, 0-%u] [-t hang_ms, 0-60000] <bin-dir>\n",
+                    argv[0], BUDGET_MAX_LIMIT);
             return 2;
         }
-        g_hang_ns = WATCH_MS(ms);
+        if (opt == 'r')
+            g_restart_limit = (unsigned)n;
+        else
+            g_hang_ns = WATCH_MS(n);
     }
     if (optind < argc)
         bin_dir = argv[optind];
@@ -388,6 +439,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "guardian: cannot set SCHED_FIFO %d (%s), everything runs at the "
                 "default priority\n", GUARDIAN_PRIORITY, strerror(rc));
 
+    printf("guardian: restart budget %u in 10 s\n", g_restart_limit);
     watch_start();                 /* before the processes that connect to it */
 
     pthread_t tid[NCHILDREN];

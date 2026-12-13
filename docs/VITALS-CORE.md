@@ -280,7 +280,7 @@ A smoke run of the tool on a laptop (Linux 6.5, 20 CPUs, without root so under `
 
 ```sh
 # on the QNX target, with the binaries in /tmp
-cd /tmp && ./guardian /tmp &
+cd /tmp && ./guardian -r 100 /tmp &     # -r 100: allow the kill storm
 # in another shell
 ./chaos.sh kill sensor-rm      # one kill
 ./chaos.sh storm 50            # 50 kills, 0.5 s apart

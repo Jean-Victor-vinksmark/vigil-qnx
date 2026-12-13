@@ -35,7 +35,7 @@ Chaque workstream a **un responsable**. Les autres membres peuvent aider, mais l
 ### W3 : Résilience (`guardian` + `chaos`)
 **Responsable :** _à définir_
 - [x] Heartbeats par pulses → détection des process bloqués (ARCHITECTURE §3.4)
-- [ ] Budget de redémarrages et escalade
+- [x] Budget de redémarrages et escalade
 - [ ] Logs via `slog2`
 - [ ] Hog CPU en C (priorité configurable) à la place de la boucle shell
 - [ ] Scénario `chaos.sh demo` qui enchaîne toutes les pannes pour la vidéo

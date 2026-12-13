@@ -1,8 +1,9 @@
 #!/bin/sh
 # isolation.sh — measure that a broken anomaly never hurts vitals-core (#31).
 #
-# Run on the QNX target, with everything started by guardian and core-probe
-# next to it. Each scenario records core-probe's per-second lines for the
+# Run on the QNX target, with everything started by `guardian -r 100 -t 0`
+# (allow the crash loop, let anomaly spin: see docs/ISOLATION.md) and
+# core-probe next to it. Each scenario records core-probe's per-second lines for the
 # whole duration, then prints one Markdown row for docs/ISOLATION.md:
 # worst jitter seen, missed deadlines during the scenario, anomaly pid
 # before/after (a new pid = guardian restarted it).

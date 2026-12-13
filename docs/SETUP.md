@@ -60,6 +60,8 @@ cat /dev/vigil/vitals
 
 You should see `vitals-core` printing one line per second, with `missed=0`.
 
+To run `chaos.sh storm` or the demo, start it with `./guardian -r 100 /tmp &`. By default `guardian` slows down, then gives up on a process that dies more than 5 times in 10 s.
+
 From your PC, `telemetry` streams everything as JSON lines, and the dashboard draws it:
 
 ```sh
