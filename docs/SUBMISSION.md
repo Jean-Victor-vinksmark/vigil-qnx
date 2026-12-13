@@ -32,4 +32,4 @@ The full Devpost text is drafted in [DEVPOST.md](DEVPOST.md).
 
 - **Name:** Vigil
 - **Tagline:** A patient monitor that keeps beating when everything around it breaks, on QNX OS 8.0.
-- **Built with:** QNX OS 8.0, QNX SDP, C, QEMU, Raspberry Pi 5 *(if used)*, JavaScript
+- **Built with:** QNX OS 8.0, QNX SDP, C, QEMU, JavaScript
