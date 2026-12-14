@@ -45,7 +45,7 @@ In seven steps of about 10 minutes each, you build the core of **Vigil**, a pati
 
    ```sh
    qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 1G -overcommit cpu-pm=on \
-     -kernel output/ifs.bin -drive file=output/disk-qemu.vmdk,if=ide \
+     -kernel output/ifs.bin -drive file=output/disk-qemu,format=raw,if=ide \
      -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22 -device virtio-net-pci,netdev=net0 \
      -display none -serial file:output/serial.log -daemonize
    ssh -p 2222 root@127.0.0.1          # scp needs -P 2222 -O
