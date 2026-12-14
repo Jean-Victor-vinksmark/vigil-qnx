@@ -1,61 +1,61 @@
-# Roadmap et répartition des tâches
+# Roadmap and task split
 
-**Deadline Devpost : 15 décembre 2026, 14h00 EST (20h00 heure de Cotonou).** On vise un rendu complet le **13 décembre**, pour garder 2 jours de marge pour la vidéo et les imprévus.
+**Devpost deadline: December 15, 2026, 2:00 pm EST (8:00 pm in Cotonou).** We aim for a complete submission on **December 13**, to keep a 2-day margin for the video and surprises.
 
-## Jalons
+## Milestones
 
-| Date | Jalon | Critère de réussite |
+| Date | Milestone | Success criterion |
 |---|---|---|
-| 23 nov | **J0 : setup** | Les 5 membres compilent et lancent `sensor-rm` sur QEMU (voir [SETUP.md](SETUP.md)) |
-| 30 nov | **J1 : chaîne critique** | `sensor-rm` → `vitals-core` à 250 Hz, jitter mesuré, `guardian` redémarre le capteur, `chaos.sh kill` fonctionne |
-| 6 déc | **J2 : système complet** | Calcul du HR + alarmes, dashboard live, anomaly v1 (règles), heartbeats guardian |
-| 10 déc | **J3 : polish** | Comparaison Linux (bonus), Raspberry Pi 5 si dispo, codelab rédigé |
-| 13 déc | **J4 : rendu** | Vidéo < 3 min sur YouTube, Devpost rempli, repo public, README final |
-| 15 déc | Deadline | On soumet au plus tard le 14 au soir |
+| Nov 23 | **J0: setup** | All 5 members build and run `sensor-rm` on QEMU (see [SETUP.md](SETUP.md)) |
+| Nov 30 | **J1: critical chain** | `sensor-rm` → `vitals-core` at 250 Hz, jitter measured, `guardian` restarts the sensor, `chaos.sh kill` works |
+| Dec 6 | **J2: complete system** | HR computation + alarms, live dashboard, anomaly v1 (rules), guardian heartbeats |
+| Dec 10 | **J3: polish** | Linux comparison (bonus), Raspberry Pi 5 if available, codelab written |
+| Dec 13 | **J4: submission** | Video < 3 min on YouTube, Devpost filled in, public repo, final README |
+| Dec 15 | Deadline | We submit on the evening of the 14th at the latest |
 
-## Workstreams (à répartir en réunion)
+## Workstreams (to be assigned in a meeting)
 
-Chaque workstream a **un responsable**. Les autres membres peuvent aider, mais le responsable décide et merge.
+Each workstream has **one owner**. Other members can help, but the owner decides and merges.
 
-### W1 : Noyau temps réel (`vitals-core`)
-**Responsable :** Jean-Victor (détails : [VITALS-CORE.md](VITALS-CORE.md))
-- [x] Détection des pics R (Pan-Tompkins simplifié) → HR
-- [x] Logique d'alarmes (HR < 40 / > 140, SpO2 < 90 %, asystolie > 4 s), avec trois niveaux de priorité
-- [x] Histogramme de jitter (buckets de 10 µs) exposé à telemetry (graphes QNX à enregistrer sur la cible)
-- [x] Serveur `name_attach("vigil/core")` pour `GET_STATE` (voir ARCHITECTURE §3.2)
-- [x] Choisir et documenter les priorités finales ; vérifier si QNX 8.0 propose une isolation de budget CPU (partitions) utilisable → [PRIORITIES.md](PRIORITIES.md) (mesures à faire sur la cible)
+### W1: Real-time core (`vitals-core`)
+**Owner:** Jean-Victor (details: [VITALS-CORE.md](VITALS-CORE.md))
+- [x] R-peak detection (simplified Pan-Tompkins) → HR
+- [x] Alarm logic (HR < 40 / > 140, SpO2 < 90 %, asystole > 4 s), with three priority levels
+- [x] Jitter histogram (10 µs buckets) exposed to telemetry (QNX charts to be recorded on the target)
+- [x] `name_attach("vigil/core")` server for `GET_STATE` (see ARCHITECTURE §3.2)
+- [x] Choose and document the final priorities; check whether QNX 8.0 offers a usable CPU budget isolation (partitions) → [PRIORITIES.md](PRIORITIES.md) (measurements to be made on the target)
 
-### W2 : Driver et capteur (`sensor-rm`)
-**Responsable :** Darel
-- [x] Rejouer des scénarios : rythme normal, tachycardie, bradycardie, FA (fibrillation auriculaire), désaturation (choisis par `devctl` ou en écrivant dans `/dev/vigil/ctl`)
-- [x] Ajouter du bruit réaliste et la respiration
-- [ ] Bonus : vrai capteur MAX30102 en I2C sur Raspberry Pi 5 (pas fait : dans « What's next »)
-- [x] Tests : `cat`, `devctl`, plusieurs clients en parallèle → [SENSOR-TESTS.md](SENSOR-TESTS.md)
+### W2: Driver and sensor (`sensor-rm`)
+**Owner:** Darel
+- [x] Replay scenarios: normal rhythm, tachycardia, bradycardia, AFib (atrial fibrillation), desaturation (selected with `devctl` or by writing to `/dev/vigil/ctl`)
+- [x] Add realistic noise and breathing
+- [ ] Bonus: real MAX30102 sensor over I2C on a Raspberry Pi 5 (not done: listed in "What's next")
+- [x] Tests: `cat`, `devctl`, several clients in parallel → [SENSOR-TESTS.md](SENSOR-TESTS.md)
 
-### W3 : Résilience (`guardian` + `chaos`)
-**Responsable :** Raoul
-- [x] Heartbeats par pulses → détection des process bloqués (ARCHITECTURE §3.4)
-- [x] Budget de redémarrages et escalade
-- [x] Logs via `slog2`
-- [x] Hog CPU en C (priorité configurable) à la place de la boucle shell
-- [x] Scénario `chaos.sh demo` qui enchaîne toutes les pannes pour la vidéo
+### W3: Resilience (`guardian` + `chaos`)
+**Owner:** Raoul
+- [x] Heartbeats with pulses → detection of hung processes (ARCHITECTURE §3.4)
+- [x] Restart budget and escalation
+- [x] Logs through `slog2`
+- [x] CPU hog in C (configurable priority) instead of the shell loop
+- [x] `chaos.sh demo` scenario that chains every fault for the video
 
-### W4 : Telemetry et dashboard
-**Responsable :** Shalom
-- [x] `telemetry` : agrégation + JSON lines sur TCP 7070
-- [x] Petit pont host (WebSocket) si besoin
-- [x] `dashboard/` : tracé ECG défilant, jauge de jitter, compteur `missed`, timeline des redémarrages, bandeau d'alarmes
-- [x] Rendu propre pour la vidéo (dark, lisible en 1080p)
+### W4: Telemetry and dashboard
+**Owner:** Shalom
+- [x] `telemetry`: aggregation + JSON lines over TCP 7070
+- [x] Small host bridge (WebSocket) if needed
+- [x] `dashboard/`: scrolling ECG trace, jitter gauge, `missed` counter, restart timeline, alarm banner
+- [x] Clean look for the video (dark, readable in 1080p)
 
-### W5 : IA, docs et pitch (`anomaly` + Devpost)
-**Responsable :** Yanis
-- [x] `anomaly` v1 : règles sur les intervalles RR (irrégularité → FA suspectée)
-- [x] `anomaly` v2 (bonus) : petit modèle entraîné hors ligne sur des données synthétiques, exporté en C
-- [x] Codelab ([CODELAB.md](CODELAB.md)) pour viser le bonus *Best Codelab*
-- [x] Script vidéo ([DEMO.md](DEMO.md)), montage, texte Devpost ([SUBMISSION.md](SUBMISSION.md))
+### W5: AI, docs and pitch (`anomaly` + Devpost)
+**Owner:** Yanis
+- [x] `anomaly` v1: rules on RR intervals (irregularity → suspected AFib)
+- [x] `anomaly` v2 (bonus): small model trained offline on synthetic data, exported to C
+- [x] Codelab ([CODELAB.md](CODELAB.md)), aiming for the *Best Codelab* bonus
+- [x] Video script ([DEMO.md](DEMO.md)), editing, Devpost text ([SUBMISSION.md](SUBMISSION.md))
 
-## Règles d'équipe
+## Team rules
 
-- Une branche par tâche (`w1/r-peak`, `w4/dashboard-ecg`, …), PR vers `main`, avec au moins une relecture.
-- `include/vigil/protocol.h` est le contrat commun : toute modification doit être annoncée à toute l'équipe.
-- Point d'équipe de 15 min tous les deux jours : ce qui est fait, ce qui bloque.
+- One branch per task (`w1/r-peak`, `w4/dashboard-ecg`, …), PR to `main`, with at least one review.
+- `include/vigil/protocol.h` is the shared contract: announce any change to the whole team.
+- A 15-minute team check-in every two days: what is done, what is blocked.
