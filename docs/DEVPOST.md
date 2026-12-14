@@ -9,7 +9,7 @@
 - **Category:** Robotics & Medical
 - **Bonus prizes:** Best use of QNX-specific technologies; Best Codelab / Tutorial
 - **Built with:** `qnx` `qnx-os-8.0` `qnx-sdp` `c` `qemu` `posix` `javascript` `node.js` `websocket` *(add `raspberry-pi` if the Pi 5 is used)*
-- **Repository:** https://github.com/Jean-Victor-vinksmark/vigil-qnx *(make it public first)*
+- **Repository:** https://github.com/Jean-Victor-vinksmark/vigil-qnx
 - **Video:** *YouTube link, < 3 min*
 
 ## Inspiration

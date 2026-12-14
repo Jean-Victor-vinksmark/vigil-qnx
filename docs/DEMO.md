@@ -4,6 +4,19 @@ The video must be public on YouTube and shorter than three minutes. The voice-ov
 
 **Rule:** film only what really runs. Every time and number below was measured in a full rehearsal on QNX on 13 December. If a take shows something else, say what the take shows.
 
+## Final cut (13 December)
+
+**2 min 26 s**, 1080p, English voice-over and English captions (`.srt`, uploaded to YouTube rather than burned in, so they do not hide the restart table). Every shot was filmed on QNX 8.0 in QEMU, one take each, `missed = 0` in all of them:
+
+| Shot | What the take shows |
+|---|---|
+| `uname -a`, then `make` | `QNX vigil 8.0.0 … x86pc x86_64`, every binary built with `qcc -Vgcc_ntox86_64` |
+| Dashboard live | Normal rhythm, 72 bpm, `missed 0` in 11,487 ticks, no restart |
+| `chaos.sh demo` | First driver restart 0.74 ms. Summary: **54 kills, 54 restarts by guardian, slowest restart 1.15 ms (sensor-rm), missed 0**, exit 0. The dashboard stays live through the 15 s CPU flood |
+| AFib | "AFib suspected – 98 %" about 5 s after `echo afib > /dev/vigil/ctl`, `missed 0` in 24,078 ticks |
+
+The voice-over is synthetic (Kokoro TTS, voice `am_puck`), read from the lines below with small wording changes for speech ("let's", "Right now? Zero."). The hog lines in the final cut: "Flood every CPU with a real-time task, for fifteen seconds. The AI is starved, and that's by design. The screen stays live, and the heart loop stays on time. … The flood is over. The counter hasn't moved."
+
 ## Script
 
 Total: 2 min 42 s. These are times in the **edited** video. The shots are recorded one by one, so the waits between them (such as the 16 s before the AFib switch) are cut and don't count here.
@@ -44,18 +57,19 @@ Total: 2 min 42 s. These are times in the **edited** video. The shots are record
 | `chaos.sh demo` | `guardian -r 100`, its log in `/tmp/guardian.log` | ready, 11 runs in a row with `missed = 0` |
 | AFib banner | "Normal rhythm" on screen first: after the chaos shot, wait about 16 s before the switch (cut in the edit) | ready, 5 to 7 s after the switch |
 | Chart | [qnx-priorities.svg](jitter/qnx-priorities.svg) | ready |
-| Beep, diagram, end card, captions | editing | to do |
+| Beep, diagram, end card, captions | editing | done |
 
 ## Recording checklist
 
-- [ ] 1080p, dark dashboard, terminal font size ≥ 18, nothing personal on screen (notifications off)
-- [ ] QNX shown on screen: `uname -a` on the target and the `qcc` build
-- [ ] **Before each take**, a fresh start, so that every counter is at 0: stop `guardian` and its processes, start `./guardian -r 100 /tmp > /tmp/guardian.log 2>&1 &`, restart `bridge.js`, reload the page
-- [ ] Wait for the AI to say "Normal rhythm" (20 s after the start), then run `./chaos.sh demo`. It ends with a summary (kills, slowest restart, missed deadlines). It exits with status 1 if anything went wrong: do another take
-- [ ] Nothing heavy on the host during a take. The target is a VM: if its CPUs are taken away, `missed` can move. Give the VM its own CPUs if you can (`taskset`)
-- [ ] Record each shot separately (screen capture of the dashboard and of the terminal at the same time), then edit
-- [ ] Voice recorded separately in a quiet room, read from this script
-- [ ] Captions in English (burned in or uploaded as `.srt`)
-- [ ] Every number said aloud is one measured in the recording
-- [ ] Final length checked: **< 3:00**
+- [x] 1080p, dark dashboard, terminal font size ≥ 18, nothing personal on screen (notifications off)
+- [x] QNX shown on screen: `uname -a` on the target and the `qcc` build
+- [x] **Before each take**, a fresh start, so that every counter is at 0: stop `guardian` and its processes, start `./guardian -r 100 /tmp > /tmp/guardian.log 2>&1 &`, restart `bridge.js`, reload the page
+- [x] Wait for the AI to say "Normal rhythm" (20 s after the start), then run `./chaos.sh demo`. It ends with a summary (kills, slowest restart, missed deadlines). It exits with status 1 if anything went wrong: do another take
+- [x] **Feed the dashboard through QEMU's port forward** (`hostfwd=…7070-:7070`, as in [SETUP.md](SETUP.md)), **not an SSH tunnel** (`ssh -L 7070:…`). `sshd` runs at priority 10 in the VM, below the hog: through a tunnel the screen froze for the whole 15 s flood (longest gap 15.04 s), against 0.05 s with the port forward, measured during the same `chaos.sh hog 15 20`. The heart loop is not affected either way
+- [x] Nothing heavy on the host during a take. The target is a VM: if its CPUs are taken away, `missed` can move. Give the VM its own CPUs if you can (`taskset`)
+- [x] Record each shot separately (screen capture of the dashboard and of the terminal at the same time), then edit
+- [x] Voice generated separately from this script (synthetic, see Final cut)
+- [x] Captions in English (burned in or uploaded as `.srt`)
+- [x] Every number said aloud is one measured in the recording
+- [x] Final length checked: **< 3:00**
 - [ ] Uploaded as **public** (not unlisted) on YouTube; link in the README and on Devpost
