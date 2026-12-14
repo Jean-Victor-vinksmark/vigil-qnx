@@ -31,6 +31,7 @@
         const HZ = 250;
         const T0 = Date.now();
         const PERIOD = 60;
+        const MAX_BATCH = 500;         /* ticks in one line, ARCHITECTURE §3.3 */
         const corePid = 4100;
         const pids = { 'sensor-rm': 4097, anomaly: 4120, telemetry: 4131 };
         const counts = { 'sensor-rm': 0, anomaly: 0, telemetry: 0 };
@@ -65,7 +66,8 @@
                  + g(-0.18, 0.025, afib ? 0 : 140);                    /* P wave (none in AFib) */
         }
 
-        /* The end of the last beat plus the start of the next one: they
+        /* The end of the last beat (its R peak was beatPhase ago) plus the
+         * start of the next one (its R peak is rr - beatPhase ahead): they
          * overlap when the heart is fast. */
         function ecgNow(afib) {
             let v = beat(beatPhase, afib) + beat(beatPhase - rr, afib);
@@ -87,7 +89,7 @@
             emit(JSON.stringify({ type: 'restart', t: round3(now()), proc, cause, detail,
                                   ms: round3(0.30 + rand() * 0.35), count: counts[proc], pid: pids[proc] }));
             if (proc === 'sensor-rm') {
-                gapLeft = 2 + Math.floor(rand() * 3);
+                gapLeft += 2 + Math.floor(rand() * 3);      /* kills can pile up */
                 reconnects += 1;
             }
         }
@@ -124,6 +126,11 @@
                 if (lastCycleT < at && s >= at) fire();
             lastCycleT = s;
 
+            /* A browser slows the timers of a hidden tab: what is too old to
+             * be sent is skipped, and the trace shows a gap. */
+            const skipped = Math.max(0, target - tick - MAX_BATCH);
+            tick += skipped;
+            lastSent += skipped;
             while (tick < target) {
                 tick += 1;
                 beatPhase += 1 / HZ;
@@ -144,10 +151,11 @@
                 jitterWin = Math.max(jitterWin, late * 10 + Math.floor(rand() * 10));
                 execWin = Math.max(execWin, 9 + Math.floor(rand() * 6));
             }
+            return skipped;
         }
 
         function coreLine() {
-            generate();
+            const dropped = generate();
             const s = scenarioT();
             const spo2Target = inDesat(s) ? 83 : 98.4;
             spo2 += (spo2Target - spo2) * 0.02;            /* ~2.5 s time constant */
@@ -170,7 +178,7 @@
                 alarm: level, alarms,
                 jitter_us: jitterWin, jitter_max_us: jitterMax, exec_us: execWin,
                 missed: 0, lost, reconnects, sensor_ok: gapLeft === 0,
-                ecg_first: first, ecg_dropped: 0, ecg,
+                ecg_first: first, ecg_dropped: dropped, ecg,
             });
         }
 

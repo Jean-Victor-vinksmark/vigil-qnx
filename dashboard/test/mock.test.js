@@ -47,3 +47,30 @@ test('AFib and low oxygen start and stop on demand only', (t) => {
     assert.strictEqual(of('anomaly').at(-1).rhythm, 'normal');
     assert.strictEqual(of('core').at(-1).alarm, 0);
 });
+
+test('after a long pause, one line of at most 500 samples, then no hole', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+    const { of } = start(t);
+    t.mock.timers.tick(1000);
+    const before = of('core').at(-1);
+    t.mock.timers.setTime(Date.now() + 3600 * 1000);     /* the tab was hidden for 1 h */
+    t.mock.timers.tick(50);
+    const all = of('core');
+    const after = all[all.indexOf(before) + 1];
+    assert.strictEqual(after.ecg.length, 500);
+    assert.strictEqual(after.ecg_first + after.ecg.length - 1, after.seq);
+    assert.strictEqual(after.ecg_first, before.seq + after.ecg_dropped + 1);
+    t.mock.timers.tick(50);
+    assert.strictEqual(of('core').at(-1).ecg_dropped, 0);
+});
+
+test('kills between two lines add up their gaps', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+    const { mock, of } = start(t);
+    for (let i = 0; i < 5; i++)
+        mock.kill('sensor-rm');
+    t.mock.timers.tick(1000);
+    const last = of('core').at(-1);
+    assert.strictEqual(last.reconnects, 5);
+    assert.ok(last.lost >= 10, `${last.lost} samples lost`);
+});
