@@ -12,6 +12,20 @@
 - **Repository:** https://github.com/Jean-Victor-vinksmark/vigil-qnx
 - **Video:** https://youtu.be/ON2o95Gel6g (2 min 26 s)
 
+## In 30 seconds
+
+**We kill the processes around a heart monitor 54 times while it runs. The heart loop never misses a deadline.**
+
+- **54 kills, 54 restarts, 0 missed deadlines**, in 3 full runs out of 3 on QNX OS 8.0 (QEMU).
+- **What QNX changes:** the same 250 Hz loop, with every CPU flooded. Only the priority is different.
+
+| Loop priority | Worst delay (2 runs) | Missed deadlines |
+|---|---|---|
+| Default (10, round-robin) | 3,043 and 4,006 µs | 0 and 1 |
+| `SCHED_FIFO` 50 | 61 and 382 µs | 0 and 0 |
+
+Measured on QNX OS 8.0 in QEMU with 4 vCPUs. You can reproduce it in step 5 of our [codelab](https://github.com/Jean-Victor-vinksmark/vigil-qnx/blob/main/docs/CODELAB.md).
+
 ## Inspiration
 
 In an intensive care unit, one box runs two very different kinds of software. Life-critical code samples the ECG and raises alarms, and it has to run on time, every time. Next to it, a growing pile of "nice-to-have" code handles the UI, networking, logging and now AI. On a monolithic system, a crash or a CPU hog in the nice-to-have part can delay the critical part. A missed alarm can cost a life. And software does fail: in the United States, software problems cause about 20 medical device recalls a month ([IEEE Spectrum](https://spectrum.ieee.org/medical-device-recalls)). In 2021, a bedside patient monitor was corrected because a software error could make it reboot at random; after three reboots in 10 minutes it stopped and had to be set up again by hand ([FDA recall record](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRES/res.cfm?id=185487)). When the whole monitor is one unit of failure, one bug means seconds or minutes without monitoring.
