@@ -39,6 +39,8 @@ See [Why it matters](#why-it-matters) below.
 | Open source | [LICENSE](../LICENSE) (Apache-2.0), [third-party software](../README.md#tools-and-third-party-software) | `tests/`, `make test` |
 | AI on the device | [ANOMALY-MODEL.md](ANOMALY-MODEL.md): data, method, limits | `tools/anomaly-train/`, `src/anomaly/` |
 
+**With nothing to install:** [break it yourself in your browser](https://jean-victor-vinksmark.github.io/vigil-qnx/dashboard/?demo). It is the real dashboard on simulated data, with buttons for the faults of `chaos.sh`. It shows the product; the proof is in the video and the measurements.
+
 **Without a QNX target,** from the root of the repository:
 
 ```sh

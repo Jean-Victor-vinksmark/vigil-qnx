@@ -82,7 +82,15 @@ The page is designed for a 1920 × 1080 screen read from 2 m. Everything follows
 - **Restarts timeline:** one row per process, with its restart count, the last cause, the time it took and the time of day, then every restart of the last 2 minutes. A process that `guardian` gave up on is red.
 - **`telemetry`**: its own restart arrives when the page is connected again. If the stream was lost for another reason (network, VM paused), the page shows "stream lost" in amber, with the time until data came back, and does not count it as a restart.
 
+## The web demo
+
+`index.html?demo` needs no bridge and no target: `demo.js` runs the mock stream in the browser and adds buttons to kill the driver, crash or freeze the AI, and change the patient. A bar says at all times that the data is simulated. Online: <https://jean-victor-vinksmark.github.io/vigil-qnx/dashboard/?demo>.
+
+To try it on your PC, serve the repository with any static server, for example `python3 -m http.server 8000`, then open <http://localhost:8000/dashboard/?demo>.
+
 ## The mock scenario
+
+The stream of `bridge.js --mock` comes from `mock.js`.
 
 Same format as the real `telemetry`, ECG at 250 Hz in batches at 20 Hz:
 
@@ -102,6 +110,8 @@ Same format as the real `telemetry`, ECG at 250 Hz in batches at 20 Hz:
 ```sh
 node --test dashboard/test/*.test.js
 ```
+
+`mock.test.js` checks the mock without its script, as the web demo uses it.
 
 `bridge.test.js` checks the mock against the §3.3 format (no hole between ECG batches, ~250 samples/s), forwarding from a fake `telemetry` (lines split across TCP packets, bad lines, a message over 64 KiB), and reconnection in under 2 s.
 

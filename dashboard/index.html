@@ -173,6 +173,11 @@
   <script src="metrics.js"></script>
   <script src="events.js"></script>
   <script>
+    /* index.html?demo: no bridge, a simulated stream and buttons (demo.js). */
+    if (new URLSearchParams(location.search).has('demo'))
+      document.write('<script src="mock.js"><\/script><script src="demo.js"><\/script>');
+  </script>
+  <script>
     /* Live link to dashboard/bridge.js (W4 #23). Format: docs/ARCHITECTURE.md §3.3.
      * The three .js files decide what to say, this one only displays it. */
     'use strict';

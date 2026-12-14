@@ -7,6 +7,8 @@
 
 **▶ Demo video (2 min 26 s, filmed on QNX OS 8.0): https://youtu.be/ON2o95Gel6g**
 
+**🖱 [Break it yourself in your browser](https://jean-victor-vinksmark.github.io/vigil-qnx/dashboard/?demo)**: the same dashboard with buttons to kill the driver or crash the AI. Simulated data, nothing to install. The measured runs are in the video and in [Results](#results).
+
 ---
 
 ## The problem
