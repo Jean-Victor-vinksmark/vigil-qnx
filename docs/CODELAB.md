@@ -47,11 +47,19 @@ In seven steps of about 10 minutes each, you build the core of **Vigil**, a pati
    qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 1G -overcommit cpu-pm=on \
      -kernel output/ifs.bin -drive file=output/disk-qemu,format=raw,if=ide \
      -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22 -device virtio-net-pci,netdev=net0 \
-     -display none -serial file:output/serial.log -daemonize
+     -display none -serial file:output/serial.log -pidfile output/qemu.pid -daemonize
    ssh -p 2222 root@127.0.0.1          # scp needs -P 2222 -O
    ```
 
    `-overcommit cpu-pm=on` keeps the virtual CPUs awake on the host. Without it, the guest sometimes gets its timer interrupt several milliseconds late, which shows up as jitter in steps 4 and 5 and is not QNX's fault.
+
+   **To stop the VM** when you are done, from `~/qnx-vm` on your PC:
+
+   ```sh
+   kill $(cat output/qemu.pid)
+   ```
+
+   This is like pulling the plug, so first copy off the VM any file you want to keep. To start it again, run the same `qemu-system-x86_64` command.
 
 5. Write `hello.c`:
 
@@ -198,6 +206,8 @@ ls: /dev/hello: No such file or directory
 
 **Goal:** let clients fetch a binary struct from the driver with one call, without parsing any text.
 
+You don't write a driver in this step. `sensor-rm`, Vigil's real driver, already has the `devctl()` code: parts 1 and 2 show you how it works, then you build it and call it from a small client. Your `hello-rm.c` from step 2 does not change.
+
 Text is good for humans, but a 250 Hz control loop shouldn't parse strings. `devctl()` sends a command code and a buffer to the resource manager and gets a buffer back, in a single synchronous message.
 
 **1. Define the command in a header shared by the driver and its clients.** This is [`include/vigil/protocol.h`](../include/vigil/protocol.h):
@@ -216,7 +226,7 @@ typedef struct vigil_sample {
 #define DCMD_VIGIL_GET_SAMPLE  __DIOF(_DCMD_MISC, 0x01, vigil_sample_t)
 ```
 
-**2. Handle it in the driver.** Add an `io_devctl` handler and set `io_funcs.devctl = io_devctl;` in `main()`:
+**2. Handle it in the driver.** This is a simplified extract of [`src/sensor-rm/main.c`](../src/sensor-rm/main.c), to read, not to type. The driver has an `io_devctl` handler next to its `io_read`, and registers it in `main()` with `io_funcs.devctl = io_devctl;`:
 
 ```c
 static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
@@ -251,13 +261,27 @@ else
     printf("seq=%llu ecg=%d uV\n", (unsigned long long)s.seq, s.ecg_uv);
 ```
 
-The full client is [`docs/codelab/devctl-client.c`](codelab/devctl-client.c). It calls `devctl()` five times, 4 ms apart, against the real `sensor-rm` (start it, or the whole system with `./guardian /tmp`, first):
+The full client is [`docs/codelab/devctl-client.c`](codelab/devctl-client.c). It calls `devctl()` five times, 4 ms apart, against the real `sensor-rm`.
+
+**4. Build and run both.** On your PC, get the repository, build the driver and the client, and copy them to the target:
 
 ```sh
-qcc -Vgcc_ntox86_64 -Iinclude -o devctl-client docs/codelab/devctl-client.c   # from the repo root
+git clone https://github.com/Jean-Victor-vinksmark/vigil-qnx.git && cd vigil-qnx
+make build/x86_64/sensor-rm
+qcc -Vgcc_ntox86_64 -Iinclude -o devctl-client docs/codelab/devctl-client.c
+scp -O -P 2222 build/x86_64/sensor-rm devctl-client root@127.0.0.1:/tmp/
 ```
 
-**Expected:** each call prints a new `seq` and an ECG value.
+On the target, start the driver first, then the client:
+
+```sh
+/tmp/sensor-rm &
+/tmp/devctl-client
+cat /dev/vigil/vitals
+slay sensor-rm       # step 6 starts its own
+```
+
+**Expected:** each call prints a new `seq` and an ECG value. Your numbers will differ.
 
 ```
 # /tmp/devctl-client
@@ -271,6 +295,8 @@ seq=459529 ecg_uv=-139 spo2=98.5% resp=16 bp=120/80
 ```
 
 `seq` jumps from 459524 to 459526: `usleep(4000)` plus the call took a bit more than one 4 ms sample period. `vitals-core` doesn't sleep, it uses the timer of step 4.
+
+**Pitfall:** `open: No such file or directory` means that `sensor-rm` is not running: `/dev/vigil/vitals` only exists while its driver does.
 
 **Pitfall:** `devctl()` returns `EOK` (0) or an error number. It does **not** return -1 and set `errno` like `read()` does.
 
@@ -356,6 +382,14 @@ int main(void)
 }
 ```
 
+**Run it.** The same code is in [`docs/codelab/loop.c`](codelab/loop.c). From the root of the repository:
+
+```sh
+qcc -Vgcc_ntox86_64 -o loop docs/codelab/loop.c && scp -O -P 2222 loop root@127.0.0.1:/tmp/
+# on the target (Ctrl-C to stop):
+/tmp/loop
+```
+
 **Expected:** one line per second, with a jitter of a few tens of microseconds and `missed=0`.
 
 ```
@@ -397,6 +431,8 @@ Also pass `50` instead of `SIGEV_PULSE_PRIO_INHERIT` in `SIGEV_PULSE_INIT`, so t
 **Experiment.** You need a hog that really fills **every** CPU: on a 4-CPU target, a single busy process just runs on another core and the loop doesn't notice. [`docs/codelab/hog.c`](codelab/hog.c) starts one spinning thread per CPU at the default priority:
 
 ```sh
+qcc -Vgcc_ntox86_64 -o hog docs/codelab/hog.c && scp -O -P 2222 hog root@127.0.0.1:/tmp/
+# on the target:
 /tmp/loop &
 pidin -p loop                  # shows the priority: 10r (default), 50f with FIFO
 /tmp/hog & sleep 10; slay hog  # every CPU busy for 10 s
@@ -478,9 +514,11 @@ for (;;) {
 }
 ```
 
-**Run it:**
+**Run it.** Build the whole system and copy it to the target, then start the guardian:
 
 ```sh
+make && scp -O -P 2222 build/x86_64/* tools/chaos/chaos.sh root@127.0.0.1:/tmp/
+# on the target:
 cd /tmp && ./guardian /tmp &
 slay -s KILL sensor-rm
 ```
