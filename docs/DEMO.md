@@ -6,7 +6,7 @@ The video must be public on YouTube and shorter than three minutes. The voice-ov
 
 ## Final cut (13 December)
 
-**2 min 26 s**, 1080p, English voice-over and English captions (`.srt`, uploaded to YouTube rather than burned in, so they do not hide the restart table). Every shot was filmed on QNX 8.0 in QEMU, one take each, `missed = 0` in all of them:
+**2 min 26 s** ([watch it on YouTube](https://youtu.be/ON2o95Gel6g)), 1080p, English voice-over and English captions (`.srt`, uploaded to YouTube rather than burned in, so they do not hide the restart table). Every shot was filmed on QNX 8.0 in QEMU, one take each, `missed = 0` in all of them:
 
 | Shot | What the take shows |
 |---|---|
@@ -72,4 +72,4 @@ Total: 2 min 42 s. These are times in the **edited** video. The shots are record
 - [x] Captions in English (burned in or uploaded as `.srt`)
 - [x] Every number said aloud is one measured in the recording
 - [x] Final length checked: **< 3:00**
-- [ ] Uploaded as **public** (not unlisted) on YouTube; link in the README and on Devpost
+- [x] Uploaded as **public** (not unlisted) on YouTube: https://youtu.be/ON2o95Gel6g. Link in the README and on Devpost

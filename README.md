@@ -5,6 +5,8 @@
 > QNX Global Hackathon 2026: *Robotics & Medical* category.
 > Also aiming for the *Best use of QNX-specific technologies* and *Best Codelab / Tutorial* bonus prizes.
 
+**▶ Demo video (2 min 26 s, filmed on QNX OS 8.0): https://youtu.be/ON2o95Gel6g**
+
 ---
 
 ## The problem
