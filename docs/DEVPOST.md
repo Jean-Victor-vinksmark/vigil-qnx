@@ -10,7 +10,7 @@
 - **Bonus prizes:** Best use of QNX-specific technologies; Best Codelab / Tutorial
 - **Built with:** `qnx` `qnx-os-8.0` `qnx-sdp` `c` `qemu` `posix` `javascript` `node.js` `websocket`
 - **Repository:** https://github.com/Jean-Victor-vinksmark/vigil-qnx
-- **Video:** *YouTube link, < 3 min*
+- **Video:** https://youtu.be/ON2o95Gel6g (2 min 26 s)
 
 ## Inspiration
 

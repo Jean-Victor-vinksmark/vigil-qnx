@@ -4,13 +4,13 @@
 
 ## Required
 
-- [ ] Project runs on or targets **QNX OS 8.0**. Show it in the video: `uname -a` on the target, the `qcc` build.
-- [ ] **Public** code repository with an open-source license (Apache-2.0, `LICENSE` at the root and shown in the GitHub About box).
-- [ ] The repository proves the project builds for or runs on QNX 8.0 (Makefile with `qcc`, build instructions, screenshots or logs in `docs/`).
-- [ ] **Demo video under 3 minutes**, public on YouTube. Script in [DEMO.md](DEMO.md).
-- [ ] The description tells judges **where the QNX-specific code is** (files and functions). Use the "QNX technologies used" table in the README.
+- [x] Project runs on or targets **QNX OS 8.0**. Show it in the video: `uname -a` on the target, the `qcc` build.
+- [x] **Public** code repository with an open-source license (Apache-2.0, `LICENSE` at the root and shown in the GitHub About box).
+- [x] The repository proves the project builds for or runs on QNX 8.0 (Makefile with `qcc`, build instructions, screenshots or logs in `docs/`).
+- [x] **Demo video under 3 minutes**, public on YouTube. Script in [DEMO.md](DEMO.md).
+- [x] The description tells judges **where the QNX-specific code is** (files and functions). Use the "QNX technologies used" table in the README.
 - [ ] Category selected: **Robotics & Medical**.
-- [ ] Every team member has joined the Devpost project (done: 5/5).
+- [x] Every team member has joined the Devpost project (done: 5/5).
 
 ## Judging criteria, and where we answer each
 
