@@ -59,7 +59,11 @@ In seven steps of about 10 minutes each, you build the core of **Vigil**, a pati
    kill $(cat output/qemu.pid)
    ```
 
-   This is like pulling the plug, so first copy off the VM any file you want to keep. To start it again, run the same `qemu-system-x86_64` command.
+   If you started it with `mkqnximage --run`, there is no `qemu.pid`: use `pkill -f qemu-system-x86_64` instead, which stops every QEMU VM of your user.
+
+   This is like pulling the plug, so first copy off the VM any file you want to keep. To start it again, run the same command as the first time.
+
+   **The commands below assume user-mode networking** (`-P 2222` and `127.0.0.1`). With `mkqnximage --run`, the VM has its own address: drop `-P 2222` and use that address instead of `127.0.0.1` in every `ssh` and `scp`.
 
 5. Write `hello.c`:
 
@@ -276,6 +280,7 @@ On the target, start the driver first, then the client:
 
 ```sh
 /tmp/sensor-rm &
+sleep 1              # let it register /dev/vigil/vitals
 /tmp/devctl-client
 cat /dev/vigil/vitals
 slay sensor-rm       # step 6 starts its own
@@ -436,9 +441,16 @@ qcc -Vgcc_ntox86_64 -o hog docs/codelab/hog.c && scp -O -P 2222 hog root@127.0.0
 /tmp/loop &
 pidin -p loop                  # shows the priority: 10r (default), 50f with FIFO
 /tmp/hog & sleep 10; slay hog  # every CPU busy for 10 s
+slay loop
 ```
 
-Do it twice: first without the `pthread_setschedparam` call (default priority), then with it. Two runs of each, on QEMU with 4 vCPUs:
+Do it twice: first with the `loop` from step 4 (default priority), then with the two changes above. For the second run, edit `docs/codelab/loop.c`, then build and copy it again:
+
+```sh
+qcc -Vgcc_ntox86_64 -o loop docs/codelab/loop.c && scp -O -P 2222 loop root@127.0.0.1:/tmp/
+```
+
+Our results, two runs of each on QEMU with 4 vCPUs:
 
 | Run | Worst jitter under the hog | `missed` |
 |---|---|---|
@@ -520,6 +532,7 @@ for (;;) {
 make && scp -O -P 2222 build/x86_64/* tools/chaos/chaos.sh root@127.0.0.1:/tmp/
 # on the target:
 cd /tmp && ./guardian /tmp &
+sleep 2              # let it start every process
 slay -s KILL sensor-rm
 ```
 
